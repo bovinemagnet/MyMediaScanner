@@ -813,6 +813,10 @@ Schema version {schema-version} introduced indexes on frequently queried columns
 | `idx_media_items_barcode`
 | `barcode`
 
+| `media_items`
+| `idx_media_items_status`
+| `ownership_status, deleted, date_added`
+
 | `sync_log`
 | `idx_sync_log_synced`
 | `synced`
@@ -824,6 +828,14 @@ Schema version {schema-version} introduced indexes on frequently queried columns
 | `loans`
 | `idx_loans_active`
 | `returned_at`
+
+| `rip_albums`
+| `idx_rip_albums_media_item`
+| `media_item_id`
+
+| `rip_tracks`
+| `idx_rip_tracks_album`
+| `rip_album_id, disc_number, track_number`
 |===
 
 == PostgreSQL Differences
