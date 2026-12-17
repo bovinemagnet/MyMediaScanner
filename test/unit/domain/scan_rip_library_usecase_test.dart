@@ -40,6 +40,8 @@ void main() {
 
   setUp(() async {
     mockRepo = MockRipLibraryRepository();
+    when(() => mockRepo.runInTransaction(any())).thenAnswer(
+        (inv) => (inv.positionalArguments.first as Future<void> Function())());
     tempDir = await Directory.systemTemp.createTemp('mms_scan_cover_');
     when(() => mockRepo.getAllNonDeleted())
         .thenAnswer((_) async => <RipAlbum>[]);

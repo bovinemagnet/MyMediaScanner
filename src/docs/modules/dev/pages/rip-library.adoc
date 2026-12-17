@@ -224,3 +224,20 @@ The selection is persisted to secure storage and applied to subsequent analysis 
 `quality_checked_at` records when analysis was last run for a given track.
 Tracks with a `NULL` value have never been analysed.
 Tracks with a stale timestamp (older than 30 days by default) are highlighted as candidates for re-analysis if their file modification time has changed since the last check.
+
+[[rip-write-batching]]
+== Write Batching
+
+The rips screens listen to library-wide Drift streams: all tracks grouped by album, all albums, ripped media item IDs, and tracks by media item.
+Every commit to `rip_albums` or `rip_tracks` re-runs them, and each one reads every track.
+Bulk writes are therefore grouped with `IRipLibraryRepository.runInTransaction`.
+
+* *Scan or rescan* (`ScanRipLibraryUseCase`): albums are written in chunks of 100 per transaction, and removed albums are soft-deleted in one transaction.
+* *Quality analysis* (`AnalyseRipQualityUseCase`): each album's track results are buffered and written in one transaction when the album finishes or the analysis stops early.
+
+Per-track quality statuses therefore appear when an album finishes, not track by track.
+A failure part-way through a chunk rolls back that chunk.
+
+On a synthetic library of 2,000 albums (24,000 tracks) with those streams listened to, an unchanged rescan took about 220 s with one commit per album and about 10 s with 20 commits.
+Analysing 120 tracks took about 19 s with one commit per track and about 2 s with one per album.
+`benchmark/rip_write_benchmark_test.dart` measures this; run it with `flutter test benchmark/`.

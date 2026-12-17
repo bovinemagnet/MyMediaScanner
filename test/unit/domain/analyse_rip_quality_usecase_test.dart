@@ -76,6 +76,8 @@ void main() {
 
   setUp(() {
     mockRepo = MockRipLibraryRepository();
+    when(() => mockRepo.runInTransaction(any())).thenAnswer(
+        (inv) => (inv.positionalArguments.first as Future<void> Function())());
     mockFlacDecoder = MockFlacDecoder();
     mockArClient = MockAccurateRipClient();
 
