@@ -18,6 +18,7 @@ import 'package:mymediascanner/presentation/widgets/empty_state.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class WishlistSuggestionsScreen extends ConsumerWidget {
   const WishlistSuggestionsScreen({super.key});
@@ -104,6 +105,7 @@ class _SuggestionTile extends ConsumerWidget {
                 width: 48,
                 height: 72,
                 fit: BoxFit.cover,
+                cacheWidth: coverDecodeWidth(context, width: 48, height: 72),
                 errorBuilder: (_, _, _) =>
                     const Icon(Icons.image_not_supported),
               ),

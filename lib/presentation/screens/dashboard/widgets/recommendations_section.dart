@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/domain/entities/recommendation.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class RecommendationsSection extends ConsumerWidget {
   const RecommendationsSection({super.key});
@@ -94,6 +95,8 @@ class _RecommendationTile extends StatelessWidget {
                   width: 36,
                   height: 54,
                   fit: BoxFit.cover,
+                  cacheWidth:
+                      coverDecodeWidth(context, width: 36, height: 54),
                   errorBuilder: (_, _, _) => const SizedBox(width: 36),
                 ),
               )

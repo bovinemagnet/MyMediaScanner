@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/media_item_card.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 MediaItem _createItem({
   MediaType mediaType = MediaType.film,
@@ -173,6 +175,36 @@ void main() {
 
       await tester.tap(find.byType(MediaItemCard));
       expect(tapped, isTrue);
+    });
+
+    testWidgets('decodes the cover at card size, not full size',
+        (tester) async {
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              height: 300,
+              width: 200,
+              child: MediaItemCard(
+                item: _createItem(coverUrl: 'https://example.com/c.jpg'),
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      ));
+
+      final cover = tester.widget<CachedNetworkImage>(
+          find.byType(CachedNetworkImage));
+      final box = tester.getSize(find.byType(CachedNetworkImage));
+      expect(cover.memCacheWidth, isNotNull);
+      expect(
+        cover.memCacheWidth,
+        coverDecodeWidthFor(
+            width: box.width, height: box.height, devicePixelRatio: 2),
+      );
     });
   });
 }
