@@ -1,19 +1,45 @@
-// Unit tests for insights data computation.
+// Unit tests for the insights aggregates, run against an in-memory database.
 //
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mymediascanner/data/local/database/app_database.dart';
+import 'package:mymediascanner/data/repositories/insights_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/borrower.dart';
+import 'package:mymediascanner/domain/entities/insights_data.dart';
 import 'package:mymediascanner/domain/entities/loan.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
-import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
+
+import '../../helpers/insights_seed.dart';
 
 void main() {
-  group('computeInsightsData', () {
+  group('InsightsRepositoryImpl', () {
+    late AppDatabase db;
+    setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    /// Stores the rows, then aggregates them as of now.
+    Future<InsightsData> insightsFor({
+      required List<MediaItem> items,
+      required List<Loan> loans,
+      required List<Borrower> borrowers,
+      required List<RipAlbum> ripAlbums,
+      int overdueDays = 30,
+    }) async {
+      await seedInsights(db,
+          items: items,
+          loans: loans,
+          borrowers: borrowers,
+          ripAlbums: ripAlbums);
+      return InsightsRepositoryImpl(db)
+          .load(now: DateTime.now(), overdueDays: overdueDays);
+    }
+
     final now = DateTime.now().millisecondsSinceEpoch;
     final thirtyOneDaysAgo =
         DateTime.now().subtract(const Duration(days: 31)).millisecondsSinceEpoch;
@@ -49,7 +75,7 @@ void main() {
       );
     }
 
-    test('monthly growth groups items by yyyy-MM', () {
+    test('monthly growth groups items by yyyy-MM', () async {
       final jan = DateTime(2026, 1, 15).millisecondsSinceEpoch;
       final feb = DateTime(2026, 2, 10).millisecondsSinceEpoch;
       final items = [
@@ -58,20 +84,18 @@ void main() {
         makeItem(id: '3', dateAdded: feb),
       ];
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: items,
-        activeLoans: [],
-        allLoans: [],
+        loans: [],
         borrowers: [],
         ripAlbums: [],
-        rippedItemIds: {},
       );
 
       expect(result.monthlyGrowth['2026-01'], 2);
       expect(result.monthlyGrowth['2026-02'], 1);
     });
 
-    test('overdue loan detection with custom threshold', () {
+    test('overdue loan detection with custom threshold', () async {
       final overdueLoan = Loan(
         id: 'l1',
         mediaItemId: 'i1',
@@ -87,23 +111,21 @@ void main() {
         updatedAt: now,
       );
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: [makeItem(id: 'i1'), makeItem(id: 'i2')],
-        activeLoans: [overdueLoan, recentLoan],
-        allLoans: [overdueLoan, recentLoan],
+        loans: [overdueLoan, recentLoan],
         borrowers: [
           Borrower(id: 'b1', name: 'Alice', updatedAt: now),
         ],
         ripAlbums: [],
-        rippedItemIds: {},
-        overdueThreshold: 30,
+        overdueDays: 30,
       );
 
       expect(result.overdueCount, 1);
       expect(result.activeLoansCount, 2);
     });
 
-    test('top borrowers ranked by active loan count', () {
+    test('top borrowers ranked by active loan count', () async {
       final loans = [
         Loan(
             id: 'l1',
@@ -129,17 +151,15 @@ void main() {
         Borrower(id: 'b2', name: 'Bob', updatedAt: now),
       ];
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: [
           makeItem(id: 'i1'),
           makeItem(id: 'i2'),
           makeItem(id: 'i3'),
         ],
-        activeLoans: loans,
-        allLoans: loans,
+        loans: loans,
         borrowers: borrowers,
         ripAlbums: [],
-        rippedItemIds: {},
       );
 
       expect(result.topBorrowers.keys.first, 'Alice');
@@ -147,7 +167,7 @@ void main() {
       expect(result.topBorrowers['Bob'], 1);
     });
 
-    test('most borrowed items ranked by total loan count', () {
+    test('most borrowed items ranked by total loan count', () async {
       final activeLoan = Loan(
           id: 'l1',
           mediaItemId: 'i1',
@@ -168,13 +188,11 @@ void main() {
           lentAt: now,
           updatedAt: now);
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: [makeItem(id: 'i1'), makeItem(id: 'i2')],
-        activeLoans: [activeLoan, otherLoan],
-        allLoans: [activeLoan, returnedLoan, otherLoan],
+        loans: [activeLoan, returnedLoan, otherLoan],
         borrowers: [Borrower(id: 'b1', name: 'Alice', updatedAt: now)],
         ripAlbums: [],
-        rippedItemIds: {},
       );
 
       expect(result.mostBorrowedItems.keys.first, 'Item i1');
@@ -182,7 +200,7 @@ void main() {
       expect(result.mostBorrowedItems['Item i2'], 1);
     });
 
-    test('rip coverage counts matched vs unmatched', () {
+    test('rip coverage counts matched vs unmatched', () async {
       final rips = [
         RipAlbum(
           id: 'r1',
@@ -204,16 +222,14 @@ void main() {
         ),
       ];
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: [
           makeItem(id: 'i1', mediaType: MediaType.music),
           makeItem(id: 'i2', mediaType: MediaType.music),
         ],
-        activeLoans: [],
-        allLoans: [],
+        loans: [],
         borrowers: [],
         ripAlbums: rips,
-        rippedItemIds: {'i1'},
       );
 
       expect(result.totalRipAlbums, 2);
@@ -224,14 +240,12 @@ void main() {
       expect(result.totalMusicItems, 2);
     });
 
-    test('empty collection edge case', () {
-      final result = computeInsightsData(
+    test('empty collection edge case', () async {
+      final result = await insightsFor(
         items: [],
-        activeLoans: [],
-        allLoans: [],
+        loans: [],
         borrowers: [],
         ripAlbums: [],
-        rippedItemIds: {},
       );
 
       expect(result.totalItems, 0);
@@ -250,7 +264,7 @@ void main() {
       expect(result.averageRating, isNull);
     });
 
-    test('deleted items are excluded from statistics', () {
+    test('deleted items are excluded from statistics', () async {
       final items = [
         makeItem(id: 'i1'),
         MediaItem(
@@ -266,39 +280,35 @@ void main() {
         ),
       ];
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: items,
-        activeLoans: [],
-        allLoans: [],
+        loans: [],
         borrowers: [],
         ripAlbums: [],
-        rippedItemIds: {},
       );
 
       expect(result.totalItems, 1);
     });
 
     group('totalValue', () {
-      test('sums pricePaid over owned items, ignoring nulls', () {
+      test('sums pricePaid over owned items, ignoring nulls', () async {
         final items = [
           makeItem(id: 'i1', pricePaid: 10.5),
           makeItem(id: 'i2', pricePaid: 4.25),
           makeItem(id: 'i3'), // null pricePaid
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.totalValue, closeTo(14.75, 1e-9));
       });
 
-      test('excludes wishlist items from total value', () {
+      test('excludes wishlist items from total value', () async {
         final items = [
           makeItem(id: 'i1', pricePaid: 10.0),
           makeItem(
@@ -307,31 +317,27 @@ void main() {
               ownershipStatus: OwnershipStatus.wishlist),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.totalValue, 10.0);
       });
 
-      test('returns null when no owned item has a price', () {
+      test('returns null when no owned item has a price', () async {
         final items = [
           makeItem(id: 'i1'),
           makeItem(id: 'i2'),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.totalValue, isNull);
@@ -339,7 +345,7 @@ void main() {
     });
 
     group('valuation breakdowns', () {
-      test('topValueItems lists owned items by pricePaid descending', () {
+      test('topValueItems lists owned items by pricePaid descending', () async {
         final items = [
           makeItem(id: 'a', pricePaid: 5.0),
           makeItem(id: 'b', pricePaid: 50.0),
@@ -347,13 +353,11 @@ void main() {
           makeItem(id: 'd'),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.topValueItems.map((e) => e.id).toList(),
@@ -362,26 +366,24 @@ void main() {
         expect(result.topValueItems.first.title, 'Item b');
       });
 
-      test('topValueItems caps at five entries', () {
+      test('topValueItems caps at five entries', () async {
         final items = List.generate(
           8,
           (i) => makeItem(id: 'i$i', pricePaid: (i + 1).toDouble()),
         );
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.topValueItems.length, 5);
         expect(result.topValueItems.first.pricePaid, 8.0);
       });
 
-      test('topValueItems excludes wishlist items', () {
+      test('topValueItems excludes wishlist items', () async {
         final items = [
           makeItem(id: 'owned', pricePaid: 10.0),
           makeItem(
@@ -391,19 +393,17 @@ void main() {
           ),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.topValueItems.map((e) => e.id), equals(['owned']));
       });
 
-      test('valueByMediaType sums pricePaid per type', () {
+      test('valueByMediaType sums pricePaid per type', () async {
         final items = [
           makeItem(id: 'f1', mediaType: MediaType.film, pricePaid: 10.0),
           makeItem(id: 'f2', mediaType: MediaType.film, pricePaid: 5.0),
@@ -411,13 +411,11 @@ void main() {
           makeItem(id: 'b1', mediaType: MediaType.book),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.valueByMediaType[MediaType.film], 15.0);
@@ -427,7 +425,7 @@ void main() {
 
       test(
           'valueByAcquisitionMonth groups by acquiredAt (yyyy-MM), '
-          'falling back to dateAdded when null', () {
+          'falling back to dateAdded when null', () async {
         final jan = DateTime(2026, 1, 15).millisecondsSinceEpoch;
         final feb = DateTime(2026, 2, 10).millisecondsSinceEpoch;
         final items = [
@@ -436,13 +434,11 @@ void main() {
           makeItem(id: 'c', dateAdded: feb, pricePaid: 7.0),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.valueByAcquisitionMonth['2026-01'], 10.0);
@@ -450,19 +446,17 @@ void main() {
       });
 
       test('valuation breakdowns are empty when no owned item has a price',
-          () {
+          () async {
         final items = [
           makeItem(id: 'a'),
           makeItem(id: 'b'),
         ];
 
-        final result = computeInsightsData(
+        final result = await insightsFor(
           items: items,
-          activeLoans: [],
-          allLoans: [],
+          loans: [],
           borrowers: [],
           ripAlbums: [],
-          rippedItemIds: {},
         );
 
         expect(result.topValueItems, isEmpty);
@@ -471,7 +465,7 @@ void main() {
       });
     });
 
-    test('deleted rip albums are excluded', () {
+    test('deleted rip albums are excluded', () async {
       final rips = [
         RipAlbum(
           id: 'r1',
@@ -494,13 +488,11 @@ void main() {
         ),
       ];
 
-      final result = computeInsightsData(
+      final result = await insightsFor(
         items: [],
-        activeLoans: [],
-        allLoans: [],
+        loans: [],
         borrowers: [],
         ripAlbums: rips,
-        rippedItemIds: {},
       );
 
       expect(result.totalRipAlbums, 1);

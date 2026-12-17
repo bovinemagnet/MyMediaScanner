@@ -8,7 +8,18 @@ import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/dashboard_screen.dart';
+
+/// The dashboard's counters, without a database behind them.
+const _emptyStats = CollectionStatistics(
+  totalItems: 0,
+  byMediaType: {},
+  byYear: {},
+  byGenre: {},
+  averageRating: null,
+  ratedCount: 0,
+);
 
 class _MockMediaItemRepository extends Mock implements IMediaItemRepository {}
 
@@ -62,7 +73,10 @@ Widget _wrap(_MockMediaItemRepository repo, double scale) {
   );
 
   return ProviderScope(
-    overrides: [mediaItemRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      mediaItemRepositoryProvider.overrideWithValue(repo),
+      statisticsProvider.overrideWith((ref) async => _emptyStats),
+    ],
     child: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(scale)),
       child: MaterialApp.router(routerConfig: router),
