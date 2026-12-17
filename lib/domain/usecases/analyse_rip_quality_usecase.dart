@@ -116,6 +116,52 @@ class AnalyseRipQualityUseCase {
     final tracks = await _repository.getTracksForAlbum(ripAlbumId);
     if (tracks.isEmpty) return;
 
+    // Track results are buffered and written in one transaction when the
+    // album is done or the analysis stops early: every commit re-runs the
+    // library-wide track streams, so one commit per track made a batch
+    // analysis crawl on a large library. The buffer holds plain values,
+    // not closures, so nothing in this generator's frames captures the
+    // repository for the isolate closures below to drag along.
+    final pending = <_QualityWrite>[];
+    try {
+      yield* _analyse(tracks, pending);
+    } finally {
+      if (pending.isNotEmpty) await _flush(pending);
+    }
+  }
+
+  /// Writes [pending] in order, in one transaction. Order matters: a later
+  /// write may refine a track that the rip-log step already wrote.
+  Future<void> _flush(List<_QualityWrite> pending) {
+    final repository = _repository;
+    return repository.runInTransaction(() async {
+      for (final w in pending) {
+        await repository.updateTrackQuality(
+          w.trackId,
+          arStatus: w.arStatus,
+          arConfidence: w.arConfidence,
+          arCrcV1: w.arCrcV1,
+          arCrcV2: w.arCrcV2,
+          peakLevel: w.peakLevel,
+          trackQuality: w.trackQuality,
+          copyCrc: w.copyCrc,
+          clickCount: w.clickCount,
+          popCount: w.popCount,
+          clippingCount: w.clippingCount,
+          dropoutCount: w.dropoutCount,
+          defectConfidence: w.defectConfidence,
+          ripLogSource: w.ripLogSource,
+          qualityCheckedAt: w.qualityCheckedAt,
+        );
+      }
+    });
+  }
+
+  Stream<QualityAnalysisProgress> _analyse(
+    List<RipTrack> tracks,
+    List<_QualityWrite> pending,
+  ) async* {
+
     final totalTracks = tracks.length;
 
     // Step 1: Try to parse a rip log file
@@ -137,7 +183,7 @@ class AnalyseRipQualityUseCase {
 
       if (logResult != null &&
           logResult.accurateRipStatus == rl.AccurateRipStatus.verified) {
-        await _repository.updateTrackQuality(
+        pending.add(_QualityWrite(
           track.id,
           arStatus: 'verified',
           arConfidence: logResult.accurateRipConfidence,
@@ -148,16 +194,16 @@ class AnalyseRipQualityUseCase {
           copyCrc: logResult.copyCrc,
           ripLogSource: logResult.logFormat.name.toUpperCase(),
           qualityCheckedAt: now,
-        );
+        ));
       } else if (logResult != null) {
         // Log exists but track not verified — still save log data, continue
-        await _repository.updateTrackQuality(
+        pending.add(_QualityWrite(
           track.id,
           peakLevel: logResult.peakLevel,
           trackQuality: logResult.trackQuality,
           copyCrc: logResult.copyCrc,
           ripLogSource: logResult.logFormat.name.toUpperCase(),
-        );
+        ));
         tracksNeedingAnalysis.add(track);
       } else {
         tracksNeedingAnalysis.add(track);
@@ -171,11 +217,11 @@ class AnalyseRipQualityUseCase {
     if (!flacAvailable) {
       // Cannot decode — mark all remaining as not_checked
       for (final track in tracksNeedingAnalysis) {
-        await _repository.updateTrackQuality(
+        pending.add(_QualityWrite(
           track.id,
           arStatus: 'not_checked',
           qualityCheckedAt: now,
-        );
+        ));
       }
       return;
     }
@@ -240,11 +286,11 @@ class AnalyseRipQualityUseCase {
         // and count the failure so it reaches the UI via the final
         // progress event rather than vanishing silently.
         failedTracks++;
-        await _repository.updateTrackQuality(
+        pending.add(_QualityWrite(
           track.id,
           arStatus: 'not_checked',
           qualityCheckedAt: now,
-        );
+        ));
         continue;
       }
 
@@ -285,24 +331,24 @@ class AnalyseRipQualityUseCase {
               crcV2.toRadixString(16).padLeft(8, '0').toUpperCase();
 
           if (match != null) {
-            await _repository.updateTrackQuality(
+            pending.add(_QualityWrite(
               track.id,
               arStatus: 'verified',
               arConfidence: match.confidence,
               arCrcV1: v1Hex,
               arCrcV2: v2Hex,
               qualityCheckedAt: now,
-            );
+            ));
             continue;
           } else {
             // CRC mismatch — all entries checked, none match
-            await _repository.updateTrackQuality(
+            pending.add(_QualityWrite(
               track.id,
               arStatus: 'mismatch',
               arCrcV1: v1Hex,
               arCrcV2: v2Hex,
               qualityCheckedAt: now,
-            );
+            ));
             continue;
           }
         }
@@ -343,7 +389,7 @@ class AnalyseRipQualityUseCase {
         byType[defect.type] = (byType[defect.type] ?? 0) + 1;
       }
 
-      await _repository.updateTrackQuality(
+      pending.add(_QualityWrite(
         track.id,
         arStatus: 'not_found',
         clickCount: byType[add.DefectType.click] ?? 0,
@@ -352,7 +398,7 @@ class AnalyseRipQualityUseCase {
         dropoutCount: byType[add.DefectType.dropout] ?? 0,
         defectConfidence: detectionResult.aggregateConfidence,
         qualityCheckedAt: now,
-      );
+      ));
     }
 
     // Final event so callers always see the failure tally, even when the
@@ -388,4 +434,42 @@ class AnalyseRipQualityUseCase {
 
     return null;
   }
+}
+
+/// One buffered [IRipLibraryRepository.updateTrackQuality] call; a null
+/// field leaves that column unchanged, as it does there.
+class _QualityWrite {
+  const _QualityWrite(
+    this.trackId, {
+    this.arStatus,
+    this.arConfidence,
+    this.arCrcV1,
+    this.arCrcV2,
+    this.peakLevel,
+    this.trackQuality,
+    this.copyCrc,
+    this.clickCount,
+    this.popCount,
+    this.clippingCount,
+    this.dropoutCount,
+    this.defectConfidence,
+    this.ripLogSource,
+    this.qualityCheckedAt,
+  });
+
+  final String trackId;
+  final String? arStatus;
+  final int? arConfidence;
+  final String? arCrcV1;
+  final String? arCrcV2;
+  final double? peakLevel;
+  final double? trackQuality;
+  final String? copyCrc;
+  final int? clickCount;
+  final int? popCount;
+  final int? clippingCount;
+  final int? dropoutCount;
+  final double? defectConfidence;
+  final String? ripLogSource;
+  final int? qualityCheckedAt;
 }

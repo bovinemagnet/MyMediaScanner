@@ -12,6 +12,10 @@ class RipLibraryRepositoryImpl implements IRipLibraryRepository {
   final RipLibraryDao _dao;
 
   @override
+  Future<void> runInTransaction(Future<void> Function() action) =>
+      _dao.transaction(action);
+
+  @override
   Stream<List<RipAlbum>> watchAll() {
     return _dao.watchAll().map((rows) => rows.map(_albumFromRow).toList());
   }

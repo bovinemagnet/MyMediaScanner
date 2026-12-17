@@ -124,75 +124,107 @@ class ScanRipLibraryUseCase {
     // Track which paths we've seen, for soft-deleting removed directories
     final seenPaths = <String>{};
 
+    // Albums are written in chunks, one transaction per chunk: every
+    // commit re-runs the library-wide album and track streams, so one
+    // commit per album made a rescan of a large library take minutes
+    // while the rips screens were open.
     var albumsScanned = 0;
-    for (final result in scanResults) {
-      albumsScanned++;
-      yield RipScanProgress(
-        albumsScanned: albumsScanned,
-        totalDirectories: scanResults.length,
-        currentDirectory: result.directoryPath,
+    for (var start = 0; start < scanResults.length; start += _albumsPerCommit) {
+      final chunk = scanResults.sublist(
+        start,
+        (start + _albumsPerCommit).clamp(0, scanResults.length),
       );
-
-      seenPaths.add(result.directoryPath);
-      final now = DateTime.now().millisecondsSinceEpoch;
-
-      final existing = existingByPath[result.directoryPath];
-      if (existing != null) {
-        // Update existing album. The album row update + delete-existing
-        // tracks + insert-new tracks are committed in a single
-        // transaction so a crash mid-rescan can't leave the album row
-        // pointing at a half-written track list.
-        final updated = RipAlbum(
-          id: existing.id,
-          libraryPath: result.directoryPath,
-          artist: result.artist,
-          albumTitle: result.albumTitle,
-          barcode: result.barcode,
-          trackCount: result.trackCount,
-          discCount: result.discCount,
-          totalSizeBytes: result.totalSizeBytes,
-          mediaItemId: existing.mediaItemId,
-          lastScannedAt: now,
-          updatedAt: now,
-          cueFilePath: result.cueFilePath,
-          coverPath: result.coverPath,
-        );
-        await _repo.updateAlbumAndReplaceTracks(
-          updated,
-          _buildTracks(existing.id, result.tracks, now),
-        );
-      } else {
-        // Insert new album. Album row + tracks are committed atomically
-        // — the prior split inserts could leave a track-less orphan
-        // album visible in the UI that fell over on first play.
-        final albumId = _uuid.v7();
-        final album = RipAlbum(
-          id: albumId,
-          libraryPath: result.directoryPath,
-          artist: result.artist,
-          albumTitle: result.albumTitle,
-          barcode: result.barcode,
-          trackCount: result.trackCount,
-          discCount: result.discCount,
-          totalSizeBytes: result.totalSizeBytes,
-          lastScannedAt: now,
-          updatedAt: now,
-          cueFilePath: result.cueFilePath,
-          coverPath: result.coverPath,
-        );
-        await _repo.insertAlbumWithTracks(
-          album,
-          _buildTracks(albumId, result.tracks, now),
+      await _upsertAlbums(chunk, existingByPath);
+      for (final result in chunk) {
+        seenPaths.add(result.directoryPath);
+        albumsScanned++;
+        yield RipScanProgress(
+          albumsScanned: albumsScanned,
+          totalDirectories: scanResults.length,
+          currentDirectory: result.directoryPath,
         );
       }
     }
 
     // Soft-delete albums whose directories were not found in the scan
-    for (final existing in existingAlbums) {
-      if (!seenPaths.contains(existing.libraryPath) && !existing.deleted) {
-        await _repo.softDeleteAlbum(existing.id);
+    final removedIds = [
+      for (final existing in existingAlbums)
+        if (!seenPaths.contains(existing.libraryPath) && !existing.deleted)
+          existing.id,
+    ];
+    if (removedIds.isNotEmpty) await _softDeleteAlbums(removedIds);
+  }
+
+  /// Albums written per transaction during a scan.
+  static const _albumsPerCommit = 100;
+
+  /// Inserts or updates [results] in one transaction.
+  ///
+  /// A plain method rather than inline in [execute], so the transaction
+  /// closure is not created in the generator frame that also builds the
+  /// [Isolate.run] closure.
+  Future<void> _upsertAlbums(
+    List<_AlbumScanResult> results,
+    Map<String, RipAlbum> existingByPath,
+  ) {
+    return _repo.runInTransaction(() async {
+      for (final result in results) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final existing = existingByPath[result.directoryPath];
+        if (existing != null) {
+          // Update the album row and reconcile its tracks.
+          final updated = RipAlbum(
+            id: existing.id,
+            libraryPath: result.directoryPath,
+            artist: result.artist,
+            albumTitle: result.albumTitle,
+            barcode: result.barcode,
+            trackCount: result.trackCount,
+            discCount: result.discCount,
+            totalSizeBytes: result.totalSizeBytes,
+            mediaItemId: existing.mediaItemId,
+            lastScannedAt: now,
+            updatedAt: now,
+            cueFilePath: result.cueFilePath,
+            coverPath: result.coverPath,
+          );
+          await _repo.updateAlbumAndReplaceTracks(
+            updated,
+            _buildTracks(existing.id, result.tracks, now),
+          );
+        } else {
+          // Insert the album row together with its tracks, so no album is
+          // ever visible without them.
+          final albumId = _uuid.v7();
+          final album = RipAlbum(
+            id: albumId,
+            libraryPath: result.directoryPath,
+            artist: result.artist,
+            albumTitle: result.albumTitle,
+            barcode: result.barcode,
+            trackCount: result.trackCount,
+            discCount: result.discCount,
+            totalSizeBytes: result.totalSizeBytes,
+            lastScannedAt: now,
+            updatedAt: now,
+            cueFilePath: result.cueFilePath,
+            coverPath: result.coverPath,
+          );
+          await _repo.insertAlbumWithTracks(
+            album,
+            _buildTracks(albumId, result.tracks, now),
+          );
+        }
       }
-    }
+    });
+  }
+
+  Future<void> _softDeleteAlbums(List<String> ids) {
+    return _repo.runInTransaction(() async {
+      for (final id in ids) {
+        await _repo.softDeleteAlbum(id);
+      }
+    });
   }
 
   List<RipTrack> _buildTracks(

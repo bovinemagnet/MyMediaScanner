@@ -2,6 +2,12 @@ import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 
 abstract interface class IRipLibraryRepository {
+  /// Runs [action]'s writes as one transaction.
+  ///
+  /// Every commit re-runs the library-wide album and track streams, so
+  /// group bulk writes (rescans, analysis results) into one commit.
+  Future<void> runInTransaction(Future<void> Function() action);
+
   Stream<List<RipAlbum>> watchAll();
   Stream<RipAlbum?> watchByMediaItemId(String mediaItemId);
   Future<RipAlbum?> getByLibraryPath(String path);
