@@ -7,9 +7,6 @@ on:
   workflow_call:
   workflow_dispatch:
 
-env:
-  FLUTTER_CHANNEL: stable
-
 jobs:
   build-linux-appimage:
     name: Build Linux AppImage
@@ -44,10 +41,18 @@ jobs:
             libgstreamer-plugins-base1.0-dev \
             libsecret-1-dev
 
+      # Every workflow builds with the version in .flutter-version, so a new
+      # stable release cannot break CI or a release build unannounced. Bump it
+      # deliberately, in a PR of its own.
+      - name: Read pinned Flutter version
+        shell: bash
+        run: echo "FLUTTER_VERSION=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_ENV"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Cache pub packages

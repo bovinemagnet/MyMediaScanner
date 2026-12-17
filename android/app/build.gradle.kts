@@ -25,16 +25,17 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId = "com.paulsnow.mymediascanner"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // AGP 9 disables resValue by default; the flavours use it for app_name.
+    buildFeatures {
+        resValues = true
     }
 
     flavorDimensions += "environment"
@@ -69,10 +70,15 @@ android {
             // Locally we fall back to debug keys so `flutter run --release`
             // still works, but on CI a missing keystore is a hard error — a
             // debug-signed artefact would be rejected by Play and is worse
-            // than a failed build.
+            // than a failed build. This block is configured for every build,
+            // so only fail when a release task was asked for: CI also builds
+            // debug APKs, without the keystore.
+            val releaseRequested = gradle.startParameter.taskNames.any {
+                it.contains("Release", ignoreCase = true)
+            }
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
-            } else if (System.getenv("CI") != null) {
+            } else if (System.getenv("CI") != null && releaseRequested) {
                 throw GradleException(
                     "Release build on CI without android/key.properties. " +
                         "Set the ANDROID_KEYSTORE_* secrets — see docs/PLAY_STORE_RELEASE.md."
@@ -89,6 +95,12 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
