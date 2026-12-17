@@ -895,5 +895,44 @@ void main() {
       });
     });
   });
-}
 
+  group('watchAllTracksByAlbum', () {
+    // The rips table plays and queues albums from this stream, so each
+    // album's tracks must come back in disc and track order, whatever
+    // order they were stored in.
+    test('returns each album in disc then track order', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await dao.insertAlbum(RipAlbumsTableCompanion(
+        id: const Value('rip-1'),
+        libraryPath: const Value('Artist/rip-1'),
+        trackCount: const Value(4),
+        totalSizeBytes: const Value(1000),
+        lastScannedAt: Value(now),
+        updatedAt: Value(now),
+      ));
+
+      RipTracksTableCompanion track(String id, int disc, int number) =>
+          RipTracksTableCompanion(
+            id: Value(id),
+            ripAlbumId: const Value('rip-1'),
+            discNumber: Value(disc),
+            trackNumber: Value(number),
+            filePath: Value('/music/$id.flac'),
+            fileSizeBytes: const Value(100),
+            updatedAt: Value(now),
+          );
+
+      await dao.insertTracks([
+        track('d2t1', 2, 1),
+        track('d1t2', 1, 2),
+        track('d2t2', 2, 2),
+        track('d1t1', 1, 1),
+      ]);
+
+      final grouped = await dao.watchAllTracksByAlbum().first;
+
+      expect(grouped['rip-1']!.map((t) => t.id),
+          ['d1t1', 'd1t2', 'd2t1', 'd2t2']);
+    });
+  });
+}

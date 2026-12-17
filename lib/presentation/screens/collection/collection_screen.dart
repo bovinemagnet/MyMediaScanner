@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,8 +45,14 @@ class CollectionScreen extends ConsumerStatefulWidget {
 class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   final _searchFocusNode = FocusNode();
 
+  /// Each search change rebuilds the collection query, so wait for
+  /// typing to pause rather than querying on every keystroke.
+  static const _searchDebounce = Duration(milliseconds: 300);
+  Timer? _searchTimer;
+
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -117,8 +125,15 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
             focusNode: _searchFocusNode,
             hintText: 'Search collection...',
             leading: const Icon(Icons.search),
-            onChanged: (query) =>
-                ref.read(collectionFilterProvider.notifier).setSearch(query),
+            onChanged: (query) {
+              _searchTimer?.cancel();
+              _searchTimer = Timer(
+                _searchDebounce,
+                () => ref
+                    .read(collectionFilterProvider.notifier)
+                    .setSearch(query),
+              );
+            },
           ),
         ),
         if (!isDesktop)

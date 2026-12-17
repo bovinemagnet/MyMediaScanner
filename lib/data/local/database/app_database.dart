@@ -101,7 +101,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -410,6 +410,9 @@ class AppDatabase extends _$AppDatabase {
       // Persisted sync conflicts (#131), previously held only in memory.
       await m.createTable(syncConflictsTable);
     }
+    if (from < 27) {
+      await _createScalingIndexes();
+    }
   }
 
   /// Creates the FTS5 virtual table and sync triggers for full-text search.
@@ -548,6 +551,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _createIndexes() async {
     await _createBaseIndexes();
     await _createTmdbIndexes();
+    await _createScalingIndexes();
   }
 
   /// Indexes on tables that have existed since schema v7 or earlier —
@@ -574,6 +578,28 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_loans_active '
         'ON loans (returned_at)');
+  }
+
+  /// Indexes for large libraries (schema v27): per-album track lookups
+  /// on the rips screen, rip-to-item links, and the collection's
+  /// ownership-status query. Each is skipped when its table is absent,
+  /// as in the stub schemas the migration tests upgrade from.
+  Future<void> _createScalingIndexes() async {
+    const indexes = {
+      'media_items': 'CREATE INDEX IF NOT EXISTS idx_media_items_status '
+          'ON media_items (ownership_status, deleted, date_added)',
+      'rip_albums': 'CREATE INDEX IF NOT EXISTS idx_rip_albums_media_item '
+          'ON rip_albums (media_item_id)',
+      'rip_tracks': 'CREATE INDEX IF NOT EXISTS idx_rip_tracks_album '
+          'ON rip_tracks (rip_album_id, disc_number, track_number)',
+    };
+    for (final MapEntry(key: table, value: sql) in indexes.entries) {
+      final exists = await customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        variables: [Variable.withString(table)],
+      ).get();
+      if (exists.isNotEmpty) await customStatement(sql);
+    }
   }
 
   /// Indexes on `tmdb_account_sync_items`, which only exists from
