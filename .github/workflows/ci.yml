@@ -10,9 +10,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLUTTER_CHANNEL: stable
-
 jobs:
   analyse-and-test:
     name: Analyse & Test
@@ -25,10 +22,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Every workflow builds with the version in .flutter-version, so a new
+      # stable release cannot break CI or a release build unannounced. Bump it
+      # deliberately, in a PR of its own.
+      - name: Read pinned Flutter version
+        shell: bash
+        run: echo "FLUTTER_VERSION=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_ENV"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Cache pub packages
@@ -52,6 +57,54 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+  # analyse-and-test never compiles native code, so a Flutter or plugin
+  # release that raises the Android toolchain floor (#144) would otherwise
+  # only surface when a release build fails.
+  build-android:
+    name: Build Android (debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Same Java as release-android.yml: AGP 9 needs 21.
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Read pinned Flutter version
+        shell: bash
+        run: echo "FLUTTER_VERSION=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_ENV"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run code generation
+        timeout-minutes: 10
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build debug APK
+        run: flutter build apk --debug --flavor dev
 
   privacy-policy:
     name: Privacy policy up to date
