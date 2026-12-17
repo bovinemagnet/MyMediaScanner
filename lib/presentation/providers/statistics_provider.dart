@@ -236,47 +236,62 @@ InsightsData computeInsightsData({
   );
 }
 
-/// Debounced insights provider that caches results and only recomputes
-/// after 500ms of no upstream changes.
+/// Insights provider that caches results and recomputes 500ms after the
+/// media items stop changing. Loan, borrower and rip changes rebuild it
+/// straight away.
 class DebouncedInsightsNotifier extends AsyncNotifier<InsightsData> {
+  static const _debounceDelay = Duration(milliseconds: 500);
+
   Timer? _debounce;
 
   @override
   Future<InsightsData> build() async {
-    // Cancel any pending debounce timer on provider dispose so the callback
-    // can't invalidateSelf after the notifier has been torn down.
+    // Cancel any pending debounce timer on dispose or rebuild so the
+    // callback can't write state for a build that has been replaced.
     ref.onDispose(() {
       _debounce?.cancel();
       _debounce = null;
     });
 
-    // Watch all upstream providers
-    final itemRepo = ref.watch(mediaItemRepositoryProvider);
-    final items = await itemRepo.watchAll().first;
     final activeLoans = ref.watch(activeLoansProvider).value ?? [];
     final allLoans = ref.watch(allLoansProvider).value ?? [];
     final borrowers = ref.watch(allBorrowersProvider).value ?? [];
     final ripAlbums = ref.watch(allRipAlbumsProvider).value ?? [];
     final rippedIds = ref.watch(rippedItemIdsProvider).value ?? {};
 
-    return computeInsightsData(
-      items: items,
-      activeLoans: activeLoans,
-      allLoans: allLoans,
-      borrowers: borrowers,
-      ripAlbums: ripAlbums,
-      rippedItemIds: rippedIds,
-    );
-  }
+    InsightsData compute(List<MediaItem> items) => computeInsightsData(
+          items: items,
+          activeLoans: activeLoans,
+          allLoans: allLoans,
+          borrowers: borrowers,
+          ripAlbums: ripAlbums,
+          rippedItemIds: rippedIds,
+        );
 
-  /// Trigger a debounced refresh.
-  void scheduleRefresh() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
-      // Between scheduling and firing, the provider may have been disposed.
-      if (!ref.mounted) return;
-      ref.invalidateSelf();
-    });
+    // Media items are listened to rather than watched, so a burst of
+    // writes (a batch save, a sync) recomputes once instead of once per
+    // write. The first emission feeds this build; each later one restarts
+    // the debounce and the last of a burst replaces the state in place.
+    final firstItems = Completer<List<MediaItem>>();
+    final itemsSub =
+        ref.watch(mediaItemRepositoryProvider).watchAll().listen(
+      (items) {
+        if (!firstItems.isCompleted) {
+          firstItems.complete(items);
+          return;
+        }
+        _debounce?.cancel();
+        _debounce = Timer(_debounceDelay, () {
+          if (ref.mounted) state = AsyncData(compute(items));
+        });
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!firstItems.isCompleted) firstItems.completeError(error, stack);
+      },
+    );
+    ref.onDispose(itemsSub.cancel);
+
+    return compute(await firstItems.future);
   }
 }
 
