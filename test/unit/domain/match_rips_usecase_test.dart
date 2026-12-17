@@ -62,6 +62,113 @@ void main() {
       ripRepository: mockRipRepo,
       mediaItemRepository: mockMediaRepo,
     );
+    when(() => mockRipRepo.runInTransaction(any())).thenAnswer(
+        (inv) => (inv.positionalArguments.first as Future<void> Function())());
+    when(() => mockRipRepo.linkToMediaItem(any(), any()))
+        .thenAnswer((_) async {});
+  });
+
+  /// Runs matching for [rips] against [items] and returns the links made,
+  /// as `rip id -> item id`.
+  Future<Map<String, String>> links(
+      List<RipAlbum> rips, List<MediaItem> items) async {
+    when(() => mockRipRepo.getAllNonDeleted()).thenAnswer((_) async => rips);
+    when(() => mockMediaRepo.watchAll(mediaType: MediaType.music))
+        .thenAnswer((_) => Stream.value(items));
+    await useCase.execute();
+    final calls = verify(() => mockRipRepo.linkToMediaItem(
+        captureAny(), captureAny())).captured;
+    return {
+      for (var i = 0; i < calls.length; i += 2)
+        calls[i] as String: calls[i + 1] as String,
+    };
+  }
+
+  group('choosing between candidates', () {
+    test('a barcode match wins over an earlier title match', () async {
+      final result = await links(
+        [_ripAlbum(id: 'r', albumTitle: 'Blue', barcode: '123')],
+        [
+          _musicItem(id: 'title', barcode: '999', title: 'Blue'),
+          _musicItem(id: 'code', barcode: '123', title: 'Other'),
+        ],
+      );
+      expect(result, {'r': 'code'});
+    });
+
+    test('the first item with the barcode wins', () async {
+      final result = await links(
+        [_ripAlbum(id: 'r', barcode: '123')],
+        [
+          _musicItem(id: 'a', barcode: '123', title: 'A'),
+          _musicItem(id: 'b', barcode: '123', title: 'B'),
+        ],
+      );
+      expect(result, {'r': 'a'});
+    });
+
+    test('skips a same-title item by another artist for a later one',
+        () async {
+      final result = await links(
+        [_ripAlbum(id: 'r', artist: 'Joni Mitchell', albumTitle: 'Blue')],
+        [
+          _musicItem(id: 'other', barcode: '1', title: 'Blue',
+              publisher: 'Someone Else'),
+          _musicItem(id: 'joni', barcode: '2', title: 'The Blue!',
+              publisher: 'Joni Mitchell'),
+        ],
+      );
+      expect(result, {'r': 'joni'});
+    });
+
+    test('takes the first same-title item when it has no artist', () async {
+      final result = await links(
+        [_ripAlbum(id: 'r', artist: 'Joni Mitchell', albumTitle: 'Blue')],
+        [
+          _musicItem(id: 'anon', barcode: '1', title: 'Blue'),
+          _musicItem(id: 'joni', barcode: '2', title: 'Blue',
+              publisher: 'Joni Mitchell'),
+        ],
+      );
+      expect(result, {'r': 'anon'});
+    });
+
+    test('matches artists from extraMetadata', () async {
+      final result = await links(
+        [_ripAlbum(id: 'r', artist: 'Simon, Garfunkel', albumTitle: 'Bookends')],
+        [
+          _musicItem(id: 'x', barcode: '1', title: 'Bookends', extraMetadata: {
+            'artists': ['Simon', 'Garfunkel'],
+          }),
+        ],
+      );
+      expect(result, {'r': 'x'});
+    });
+
+    test('several rips can link to the same item', () async {
+      final result = await links(
+        [
+          _ripAlbum(id: 'r1', albumTitle: 'Blue'),
+          _ripAlbum(id: 'r2', albumTitle: 'blue.'),
+        ],
+        [_musicItem(id: 'x', barcode: '1', title: 'Blue')],
+      );
+      expect(result, {'r1': 'x', 'r2': 'x'});
+    });
+  });
+
+  test('links every match in one transaction', () async {
+    await links(
+      [
+        for (var n = 0; n < 5; n++)
+          _ripAlbum(id: 'r$n', albumTitle: 'Album $n'),
+      ],
+      [
+        for (var n = 0; n < 5; n++)
+          _musicItem(id: 'i$n', barcode: '$n', title: 'Album $n'),
+      ],
+    );
+    verify(() => mockRipRepo.runInTransaction(any())).called(1);
   });
 
   group('barcode matching', () {
