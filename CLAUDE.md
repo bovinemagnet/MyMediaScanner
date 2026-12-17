@@ -76,6 +76,8 @@ flutter build macos --debug
 
 The project has ~1,790 unit/widget tests covering domain logic, data layer, presentation providers, and widget tests, plus integration tests (18 files) covering full-app user flows. Run `flutter test` to execute the unit/widget suite. Integration tests run individually per file: `flutter test integration_test/<file>.dart -d linux`. Tests use `mocktail` for mocking and `ProviderContainer` with overrides for provider testing.
 
+Query timings on a synthetic large library (20,000 items, 2,000 rip albums) live in `benchmark/`, outside the default suite: run `flutter test benchmark/` before and after a change to the database or the collection/rips queries, on the same machine.
+
 ### Runtime UI Automation (Marionette MCP)
 
 The app is instrumented with [Marionette](https://github.com/leancodepl/marionette_mcp) so AI agents can drive a running debug build (inspect the widget tree, tap, enter text, scroll, screenshot, read logs, hot reload). Intended primarily for exploratory/smoke testing of the desktop app; codify anything worth keeping as a real integration test.
@@ -221,7 +223,7 @@ Shape tokens live in `AppShapes` (chunkier Popcorn radii) and the hero-numeric `
 - Metadata lookup follows a tiered strategy: cache check → barcode type detection → specialist API → UPCitemdb fallback
 - Sync uses last-write-wins per-field conflict resolution based on `updated_at` timestamps, with user-facing conflict resolution UI for concurrent edits within a configurable threshold
 - Database schema changes require a new migration branch in `AppDatabase._runUpgrade` (runs inside a transaction). Any `addColumn` there must use `_addColumnIfMissing` — the v2/v4/v17 branches create tables from the *current* Dart definition, so later columns may already exist and an unguarded add bricks the upgrade with `duplicate column name`
-- Current schema version is 24 with 18 tables: `media_items`, `tags`, `media_item_tags`, `shelves`, `shelf_items`, `barcode_cache`, `sync_log`, `borrowers`, `loans`, `rip_albums`, `rip_tracks`, `batch_sessions`, `batch_queue_items`, `playlists`, `playlist_tracks`, `locations`, `series`, `tmdb_account_sync_items` (plus the `media_items_fts` FTS5 virtual table)
+- Current schema version is 27 with 19 tables: `media_items`, `tags`, `media_item_tags`, `shelves`, `shelf_items`, `barcode_cache`, `sync_log`, `borrowers`, `loans`, `rip_albums`, `rip_tracks`, `batch_sessions`, `batch_queue_items`, `playlists`, `playlist_tracks`, `locations`, `series`, `tmdb_account_sync_items`, `sync_conflicts` (plus the `media_items_fts` FTS5 virtual table)
 - Desktop screens use inline `ScreenHeader` widget instead of AppBar; mobile screens keep AppBar for back navigation
 - Sections use tonal containers (`surfaceContainerHigh`) with uppercase label headers, not dividers
 

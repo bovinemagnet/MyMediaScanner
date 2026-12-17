@@ -35,7 +35,7 @@ void main() {
   }
 
   test('schemaVersion is 26', () {
-    expect(db.schemaVersion, 26);
+    expect(db.schemaVersion, 27);
   });
 
   test('upsertByTmdbId inserts a new row when none exists', () async {

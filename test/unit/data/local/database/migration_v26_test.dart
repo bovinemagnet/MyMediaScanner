@@ -12,12 +12,6 @@ import 'package:sqlite3/sqlite3.dart';
 /// Author: Paul Snow
 /// Since: 0.0.0
 void main() {
-  test('schema version is 26', () {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
-    expect(db.schemaVersion, 26);
-  });
-
   test('fresh schema has sync_conflicts', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
