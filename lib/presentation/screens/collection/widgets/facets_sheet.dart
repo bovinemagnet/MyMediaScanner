@@ -213,12 +213,10 @@ class _GenreChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final allItems = ref.watch(collectionProvider).value ?? const [];
-    final genres = <String>{};
-    for (final item in allItems) {
-      genres.addAll(item.genres);
-    }
-    final sorted = genres.toList()..sort();
+    final available = ref.watch(collectionGenresProvider).value ?? const [];
+    // A saved search can select a genre no item has any more; keep it on
+    // offer so it can be deselected.
+    final sorted = {...available, ...filter.selectedGenres}.toList()..sort();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
