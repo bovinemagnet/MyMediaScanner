@@ -261,3 +261,22 @@ final collectionProvider = StreamProvider<List<MediaItem>>((ref) {
     }).toList(),
   );
 });
+
+/// Every genre among the owned items of the selected media type, sorted.
+///
+/// Built from the owned items before search, lending, rip and facet
+/// filters, so that choosing a genre or a year range does not hide the
+/// other genres in the facets sheet.
+final collectionGenresProvider =
+    StreamProvider.autoDispose<List<String>>((ref) {
+  final mediaType =
+      ref.watch(collectionFilterProvider.select((f) => f.mediaType));
+  final repo = ref.watch(mediaItemRepositoryProvider);
+  return repo.watchByStatus(OwnershipStatus.owned).map((items) {
+    final genres = <String>{
+      for (final item in items)
+        if (mediaType == null || item.mediaType == mediaType) ...item.genres,
+    };
+    return genres.toList()..sort();
+  });
+});
