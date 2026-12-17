@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/usecases/detect_duplicate_usecase.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 /// Shows the duplicate warning dialog.
 ///
@@ -89,6 +90,8 @@ class _CandidateCard extends StatelessWidget {
             child: item.coverUrl != null && item.coverUrl!.isNotEmpty
                 ? Image.network(item.coverUrl!,
                     fit: BoxFit.cover,
+                    cacheWidth:
+                        coverDecodeWidth(context, width: 40, height: 56),
                     errorBuilder: (_, _, _) =>
                         Container(color: theme.colorScheme.surfaceContainerHigh))
                 : Container(color: theme.colorScheme.surfaceContainerHigh),
