@@ -13,7 +13,7 @@ image::screenshots/11-series.png[Series screen listing grouped releases with com
 A *series* is a named grouping of related releases identified by a qualified external ID.
 Each item in the catalogue may belong to at most one series and carries an optional `series_position` to define its order within that series.
 
-Series data is introduced in schema version {schema-version} via two additions: a new `series` table and two new columns on `media_items`.
+Series data is introduced in schema version 14 via two additions: a new `series` table and two new columns on `media_items`.
 
 == Database Schema
 

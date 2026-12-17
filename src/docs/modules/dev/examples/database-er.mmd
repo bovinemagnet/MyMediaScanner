@@ -147,6 +147,49 @@ erDiagram
         INTEGER sort_order
     }
 
+    playlists {
+        TEXT id PK
+        TEXT name
+        TEXT description
+        TEXT cover_album_id
+        INTEGER created_at
+        INTEGER updated_at
+        INTEGER deleted
+    }
+
+    playlist_tracks {
+        TEXT id PK
+        TEXT playlist_id FK
+        TEXT rip_track_id FK
+        INTEGER sort_order
+        INTEGER added_at
+    }
+
+    tmdb_account_sync_items {
+        TEXT id PK
+        TEXT media_item_id
+        INTEGER tmdb_id
+        TEXT tmdb_media_type
+        TEXT barcode
+        REAL tmdb_rating
+        INTEGER watchlist
+        INTEGER favorite
+        INTEGER local_dirty
+        INTEGER remote_dirty
+        INTEGER updated_at
+    }
+
+    sync_conflicts {
+        TEXT entity_type PK
+        TEXT entity_id PK
+        TEXT field_name PK
+        TEXT local_value_json
+        TEXT remote_value_json
+        INTEGER local_updated_at
+        INTEGER remote_updated_at
+        INTEGER detected_at
+    }
+
     media_items ||--o{ media_item_tags : "tagged with"
     tags ||--o{ media_item_tags : "applied to"
     media_items ||--o{ shelf_items : "placed on"
@@ -156,3 +199,6 @@ erDiagram
     media_items ||--o| rip_albums : "ripped as"
     rip_albums ||--o{ rip_tracks : "contains"
     batch_sessions ||--o{ batch_queue_items : "queues"
+    playlists ||--o{ playlist_tracks : "contains"
+    rip_tracks ||--o{ playlist_tracks : "listed in"
+    media_items ||--o| tmdb_account_sync_items : "bridged to"

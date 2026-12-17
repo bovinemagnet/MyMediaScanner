@@ -9,9 +9,9 @@ asciidoc:
   attributes:
     project-name: MyMediaScanner
     project-version: '0.0.0'
-    schema-version: '8'
-    dart-version: '3'
-    flutter-version: '3'
+    schema-version: '27'
+    dart-version: '3.13'
+    flutter-version: '3.47'
     author: Paul Snow
     source-highlighter: highlight.js
     icons: font

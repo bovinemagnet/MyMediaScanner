@@ -15,7 +15,7 @@ Once you tap *Start* on an item, a started timestamp is recorded and the item ap
 
 == Schema Additions
 
-Schema version {schema-version} adds six nullable columns to `media_items`:
+Schema version 15 adds six nullable columns to `media_items`:
 
 [cols="2,1,4", options="header"]
 |===

@@ -9,8 +9,8 @@ This guide walks you through setting up a development environment for MyMediaSca
 
 You will need the following tools installed before working with this project:
 
-* *Flutter SDK* — version {flutter-version}.x or later
-* *Dart SDK* — version {dart-version}.x or later (bundled with Flutter)
+* *Flutter SDK* — version {flutter-version} or later. CI and the release builds use the version pinned in `.flutter-version` at the repository root; install that version.
+* *Dart SDK* — version {dart-version} or later (bundled with Flutter)
 * *Android SDK* — required for Android builds (install via Android Studio or `sdkmanager`)
 * *JDK 21* — required for Android builds (see <<android,Android>> for why other JDK versions fail)
 * *Xcode* — required for iOS and macOS builds (macOS only)

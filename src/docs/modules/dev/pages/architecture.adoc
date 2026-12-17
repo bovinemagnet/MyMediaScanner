@@ -53,7 +53,7 @@ The infrastructure layer.
 It implements the abstract repository interfaces defined in `domain/` and manages all I/O.
 
 `data/local/`:: Drift (SQLite) database, typed table definitions, and DAOs.
-Schema version {schema-version} contains 17 tables: `media_items`, `tags`, `media_item_tags`, `shelves`, `shelf_items`, `barcode_cache`, `sync_log`, `borrowers`, `loans`, `rip_albums`, `rip_tracks`, `batch_sessions`, `batch_queue_items`, `playlists`, `playlist_tracks`, `locations`, and `series`.
+Schema version {schema-version} contains 19 tables: `media_items`, `tags`, `media_item_tags`, `shelves`, `shelf_items`, `barcode_cache`, `sync_log`, `borrowers`, `loans`, `rip_albums`, `rip_tracks`, `batch_sessions`, `batch_queue_items`, `playlists`, `playlist_tracks`, `locations`, `series`, `tmdb_account_sync_items`, and `sync_conflicts`, plus the `media_items_fts` FTS5 virtual table.
 `data/remote/api/`:: API clients for TMDB, Discogs, MusicBrainz, Cover Art Archive, Google Books, Open Library, and UPCitemdb.
 Users supply their own API keys stored in `flutter_secure_storage`.
 `data/remote/sync/`:: PostgreSQL sync client (direct connection via the `postgres` Dart package) with last-write-wins conflict resolution.
@@ -106,6 +106,27 @@ The diagram below shows the dependency edges between representative providers.
 include::example$provider-graph.mmd[]
 ....
 
+=== Insights and Dashboard Counters
+
+`IInsightsRepository` (implemented by `InsightsRepositoryImpl`) computes `InsightsData` with aggregate SQL queries in one read transaction, using `COUNT`, `SUM`, `AVG` and `GROUP BY`, `json_each` over the genres JSON, and `strftime(..., 'localtime')` for months.
+It does not read every media item, loan and rip album and aggregate them in Dart.
+
+`insightsProvider` (`DebouncedInsightsNotifier`) loads once, then listens to `watchChanges()`, which reports Drift table-update notifications for `media_items`, `loans`, `borrowers` and `rip_albums` without reading any rows.
+It reloads 500 ms after the last commit, so a burst of writes costs one reload.
+Each reload takes a generation number and only the newest may set state, so a slow load cannot overwrite a newer one; a failed reload shows as an error.
+The dashboard's `statisticsProvider` derives from `insightsProvider`, so both share the same queries.
+
+The queries reproduce how the row mappers read data:
+
+* `media_type` is folded through `MediaType.fromString`, so mixed case and unknown values are handled as the mappers handle them.
+* An unrecognised `ownership_status` counts as owned.
+* Genres count only the strings inside a JSON array; anything else counts as no genres rather than failing.
+* Loans to a deleted or missing item or borrower are counted under "Unknown".
+* Top-N lists order by count, then by key ascending.
+
+Measured with `benchmark/insights_benchmark_test.dart` on 20,000 items, 2,000 rip albums and 300 loans (file database on a background isolate), one full load fell from about 420 to 480 ms (80 to 130 ms longest stall on the calling isolate) to about 40 ms (about 17 ms, so no frame is missed).
+Saving 200 single items while Insights is open fell from 36 to 44 s to about 0.2 s.
+
 == Key Conventions
 
 The following conventions are enforced across the entire codebase.
@@ -115,6 +136,8 @@ Platform detection:: Always use `core/utils/platform_utils.dart`.
 Never import `dart:io Platform` directly in the presentation layer, as it throws on web and behaves inconsistently across build contexts.
 Soft deletes:: Rows are never hard-deleted from the database.
 Deleted records have `deleted = 1` and are included in sync payloads so that deletions propagate to the PostgreSQL replica.
+Material import:: Import Material from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.50; CI's analyser treats the deprecation as fatal).
+Its types are distinct from the SDK copy, so a dependency whose public API takes Material types (for example `data_table_2`'s `DataRow` and `DataCell`, or `go_router` detecting `MaterialApp`) must be on its `material_ui` release, otherwise you get type mismatches.
 Desktop screen headers:: Desktop screens use the inline `ScreenHeader` widget instead of an `AppBar`, which is reserved for mobile screens that need back-navigation affordance.
 Section layout:: Content sections use tonal containers (`surfaceContainerHigh` colour role) with uppercase label headers.
 Dividers are not used.
