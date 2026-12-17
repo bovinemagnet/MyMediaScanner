@@ -7,7 +7,7 @@ import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
 import 'package:mymediascanner/presentation/providers/playlist_provider.dart';
 import 'package:mymediascanner/presentation/providers/queue_provider.dart';
-import 'package:mymediascanner/presentation/providers/rip_provider.dart';
+import 'package:mymediascanner/presentation/providers/rip_health_provider.dart';
 import 'package:mymediascanner/presentation/providers/selected_rip_album_provider.dart';
 import 'package:mymediascanner/presentation/widgets/desktop_context_menu.dart';
 import 'package:mymediascanner/presentation/widgets/table_keyboard_navigation.dart';
@@ -76,6 +76,10 @@ class _RipTableViewState extends ConsumerState<RipTableView> {
       nowPlayingProvider.select((s) => s.album?.id),
     );
     final albumIds = _sorted.map((a) => a.id).toList();
+    // One library-wide stream rather than a track query per row: the
+    // table builds every row at once.
+    final tracksByAlbum =
+        ref.watch(ripAllTracksByAlbumProvider).value ?? const {};
 
     return TableKeyboardNavigation(
       onMoveUp: () =>
@@ -144,8 +148,7 @@ class _RipTableViewState extends ConsumerState<RipTableView> {
         ),
       ],
       rows: _sorted.map((album) {
-        final tracksAsync = ref.watch(ripTracksProvider(album.id));
-        final tracks = tracksAsync.whenOrNull(data: (t) => t) ?? [];
+        final tracks = tracksByAlbum[album.id] ?? const <RipTrack>[];
         final arVerified =
             tracks.where((t) => t.accurateRipStatus == 'verified').length;
 

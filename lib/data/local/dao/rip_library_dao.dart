@@ -226,7 +226,14 @@ class RipLibraryDao extends DatabaseAccessor<AppDatabase>
         useColumns: false,
       ),
     ])
-      ..where(ripAlbumsTable.deleted.equals(0));
+      ..where(ripAlbumsTable.deleted.equals(0))
+      // Callers play and queue albums from this, so keep disc/track order
+      // (served by idx_rip_tracks_album).
+      ..orderBy([
+        OrderingTerm.asc(ripTracksTable.ripAlbumId),
+        OrderingTerm.asc(ripTracksTable.discNumber),
+        OrderingTerm.asc(ripTracksTable.trackNumber),
+      ]);
     return query.watch().map((rows) {
       final grouped = <String, List<RipTracksTableData>>{};
       for (final row in rows) {
