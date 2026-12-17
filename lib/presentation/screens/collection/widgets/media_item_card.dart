@@ -8,6 +8,7 @@ import 'package:mymediascanner/domain/entities/tmdb_media_type.dart';
 import 'package:mymediascanner/presentation/widgets/desktop_context_menu.dart';
 import 'package:mymediascanner/presentation/widgets/procedural_cover_placeholder.dart';
 import 'package:mymediascanner/presentation/widgets/tmdb_bridge_badge.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class MediaItemCard extends ConsumerWidget {
   const MediaItemCard({
@@ -64,16 +65,24 @@ class MediaItemCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: item.coverUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: item.coverUrl!,
-                            fit: BoxFit.cover,
-                            placeholder: (_, _) => Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.primary,
+                        ? LayoutBuilder(
+                            builder: (context, constraints) =>
+                                CachedNetworkImage(
+                              imageUrl: item.coverUrl!,
+                              fit: BoxFit.cover,
+                              memCacheWidth: coverDecodeWidth(
+                                context,
+                                width: constraints.maxWidth,
+                                height: constraints.maxHeight,
                               ),
+                              placeholder: (_, _) => Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colors.primary,
+                                ),
+                              ),
+                              errorWidget: (_, _, _) => placeholder(),
                             ),
-                            errorWidget: (_, _, _) => placeholder(),
                           )
                         : placeholder(),
                   ),

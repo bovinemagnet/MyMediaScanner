@@ -26,6 +26,7 @@ import 'package:mymediascanner/presentation/screens/collection/widgets/time_peri
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -1472,13 +1473,20 @@ class _GalleryItemCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (imageUrl != null)
-                      CachedNetworkImage(
-                        imageUrl: imageUrl!,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) => const SizedBox.shrink(),
-                        errorWidget: (_, _, _) => Icon(
-                          Icons.image_not_supported,
-                          color: colors.onSurfaceVariant,
+                      LayoutBuilder(
+                        builder: (context, constraints) => CachedNetworkImage(
+                          imageUrl: imageUrl!,
+                          fit: BoxFit.cover,
+                          memCacheWidth: coverDecodeWidth(
+                            context,
+                            width: constraints.maxWidth,
+                            height: constraints.maxHeight,
+                          ),
+                          placeholder: (_, _) => const SizedBox.shrink(),
+                          errorWidget: (_, _, _) => Icon(
+                            Icons.image_not_supported,
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       )
                     else

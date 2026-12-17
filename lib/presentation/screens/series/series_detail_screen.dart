@@ -11,6 +11,7 @@ import 'package:mymediascanner/domain/entities/series.dart';
 import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class SeriesDetailScreen extends ConsumerWidget {
   const SeriesDetailScreen({super.key, required this.seriesId});
@@ -86,6 +87,8 @@ class SeriesDetailScreen extends ConsumerWidget {
                                     width: 36,
                                     height: 54,
                                     fit: BoxFit.cover,
+                                    cacheWidth: coverDecodeWidth(context,
+                                        width: 36, height: 54),
                                     errorBuilder: (_, _, _) =>
                                         const Icon(Icons.image_not_supported))
                                 : const Icon(Icons.movie_outlined),

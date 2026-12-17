@@ -7,6 +7,7 @@ import 'package:mymediascanner/presentation/providers/repository_providers.dart'
 import 'package:mymediascanner/presentation/providers/shelf_provider.dart';
 import 'package:mymediascanner/presentation/widgets/empty_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class ShelfDetailScreen extends ConsumerWidget {
   const ShelfDetailScreen({super.key, required this.shelfId});
@@ -126,6 +127,8 @@ class _ShelfItemTile extends StatelessWidget {
                           ? CachedNetworkImage(
                               imageUrl: item.coverUrl!,
                               fit: BoxFit.cover,
+                              memCacheWidth: coverDecodeWidth(context,
+                                  width: 40, height: 56),
                               errorWidget: (_, _, _) => Icon(
                                 Icons.image,
                                 size: 18,

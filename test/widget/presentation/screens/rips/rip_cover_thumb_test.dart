@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_cover_thumb.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) {
@@ -42,5 +43,22 @@ void main() {
     final box = tester.getSize(find.byType(RipCoverThumb));
     expect(box.width, 120);
     expect(box.height, 120);
+  });
+
+  testWidgets('decodes the cover at thumbnail size, not full size',
+      (tester) async {
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pump(
+      tester,
+      const RipCoverThumb(coverPath: '/covers/large.jpg', size: 56),
+    );
+
+    final image = tester.widget<Image>(find.byType(Image)).image;
+    expect(image, isA<ResizeImage>());
+    expect(
+      (image as ResizeImage).width,
+      coverDecodeWidthFor(width: 56, height: 56, devicePixelRatio: 2),
+    );
   });
 }

@@ -11,6 +11,7 @@ library;
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class RipCoverThumb extends StatelessWidget {
   const RipCoverThumb({
@@ -50,6 +51,8 @@ class RipCoverThumb extends StatelessWidget {
               width: size,
               height: size,
               fit: BoxFit.cover,
+              cacheWidth:
+                  coverDecodeWidth(context, width: size, height: size),
               errorBuilder: (_, _, _) => placeholder,
             ),
     );

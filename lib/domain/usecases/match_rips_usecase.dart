@@ -30,25 +30,44 @@ class MatchRipsUseCase {
         .watchAll(mediaType: MediaType.music)
         .first;
 
-    var matchCount = 0;
-
-    for (final rip in unmatchedRips) {
-      final match = _findMatch(rip, musicItems);
-      if (match != null) {
-        await _ripRepo.linkToMediaItem(rip.id, match.id);
-        matchCount++;
-      }
+    // Index the items once, rather than normalising every item's title
+    // for every rip. Each index keeps the items in their original order,
+    // so the first candidate still wins, as with a linear scan.
+    final byBarcode = <String, MediaItem>{};
+    final byTitle = <String, List<MediaItem>>{};
+    for (final item in musicItems) {
+      byBarcode.putIfAbsent(item.barcode, () => item);
+      byTitle.putIfAbsent(normalise(item.title), () => []).add(item);
     }
 
-    return matchCount;
+    final links = <(String, String)>[];
+    for (final rip in unmatchedRips) {
+      final match = _findMatch(rip, byBarcode, byTitle);
+      if (match != null) links.add((rip.id, match.id));
+    }
+
+    // One commit for all the links: each commit re-runs the library-wide
+    // rip streams.
+    if (links.isNotEmpty) await _link(links);
+    return links.length;
   }
 
-  MediaItem? _findMatch(RipAlbum rip, List<MediaItem> items) {
+  Future<void> _link(List<(String, String)> links) {
+    return _ripRepo.runInTransaction(() async {
+      for (final (ripId, itemId) in links) {
+        await _ripRepo.linkToMediaItem(ripId, itemId);
+      }
+    });
+  }
+
+  MediaItem? _findMatch(
+    RipAlbum rip,
+    Map<String, MediaItem> byBarcode,
+    Map<String, List<MediaItem>> byTitle,
+  ) {
     // Strategy 1: Barcode match
     if (rip.barcode != null && rip.barcode!.isNotEmpty) {
-      final barcodeMatch = items
-          .where((item) => item.barcode == rip.barcode)
-          .firstOrNull;
+      final barcodeMatch = byBarcode[rip.barcode];
       if (barcodeMatch != null) return barcodeMatch;
     }
 
@@ -58,10 +77,7 @@ class MatchRipsUseCase {
 
     if (normRipTitle.isEmpty) return null;
 
-    for (final item in items) {
-      final normItemTitle = normalise(item.title);
-      if (normItemTitle != normRipTitle) continue;
-
+    for (final item in byTitle[normRipTitle] ?? const <MediaItem>[]) {
       // Compare artist
       final itemArtist = _extractArtist(item);
       final normItemArtist = normalise(itemArtist);

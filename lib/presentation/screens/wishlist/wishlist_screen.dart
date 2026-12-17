@@ -8,6 +8,7 @@ import 'package:mymediascanner/presentation/widgets/empty_state.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});
@@ -91,10 +92,17 @@ class _WishlistTile extends ConsumerWidget {
                 aspectRatio: 2 / 3,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: Image.network(
-                    item.coverUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => const Icon(Icons.image),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Image.network(
+                      item.coverUrl!,
+                      fit: BoxFit.cover,
+                      cacheWidth: coverDecodeWidth(
+                        context,
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                      ),
+                      errorBuilder: (_, e, s) => const Icon(Icons.image),
+                    ),
                   ),
                 ),
               )

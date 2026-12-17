@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
@@ -116,4 +118,122 @@ void main() {
     final groups = await useCase.execute();
     expect(groups, isEmpty);
   });
+
+  group('matches the original all-pairs algorithm', () {
+    const words = [
+      'Blue', 'Night', 'River', 'Silver', 'Heart', 'Storm', 'Echo', 'Fire',
+      'Glass', 'Paper', 'Iron', 'Dream', 'Wild', 'City', 'Café', 'Ünder',
+    ];
+
+    for (final seed in [1, 2, 3, 4, 5]) {
+      test('on a seeded library ($seed)', () async {
+        final random = Random(seed);
+        String title() => List.generate(1 + random.nextInt(3),
+            (_) => words[random.nextInt(words.length)]).join(' ');
+        final items = <MediaItem>[];
+        for (var n = 0; n < 400; n++) {
+          final roll = random.nextInt(10);
+          final source = items.isEmpty ? null : items[random.nextInt(items.length)];
+          items.add(_i(
+            id: 'i$n',
+            // A few shared barcodes.
+            barcode: roll == 0 && source != null ? source.barcode : 'b$n',
+            // Near copies of an earlier title, exact copies, and fresh ones.
+            title: switch (roll) {
+              1 || 2 when source != null => '${source.title}!',
+              3 when source != null => source.title.toUpperCase(),
+              4 when source != null => source.title.substring(1),
+              _ => title(),
+            },
+            // Mostly a handful of years, sometimes none.
+            year: random.nextInt(8) == 0 ? null : 1990 + random.nextInt(4),
+            deleted: random.nextInt(40) == 0,
+            ownership: random.nextInt(30) == 0
+                ? OwnershipStatus.wishlist
+                : OwnershipStatus.owned,
+          ));
+        }
+        when(() => repo.watchAll()).thenAnswer((_) => Stream.value(items));
+
+        final actual = await useCase.execute();
+        final expected = _referenceGroups(items, 0.85);
+
+        String describe(List<DuplicateGroup> groups) => groups
+            .map((g) => '${g.kind.name}:${g.items.map((i) => i.id).join(',')}')
+            .join('\n');
+        expect(describe(actual), describe(expected));
+        expect(expected.length, greaterThan(10), reason: 'seed too sparse');
+      });
+    }
+  });
+}
+
+/// The duplicate finder as first written: every pair compared, on the
+/// calling isolate. Kept here as the specification for the faster one.
+List<DuplicateGroup> _referenceGroups(List<MediaItem> all, double threshold) {
+  final owned = all
+      .where((i) => !i.deleted && i.ownershipStatus == OwnershipStatus.owned)
+      .toList();
+  final groups = <DuplicateGroup>[];
+  final assigned = <String>{};
+  final byBarcode = <String, List<MediaItem>>{};
+  for (final item in owned) {
+    byBarcode.putIfAbsent(item.barcode, () => []).add(item);
+  }
+  for (final entry in byBarcode.entries) {
+    if (entry.value.length < 2) continue;
+    groups.add(
+        DuplicateGroup(kind: DuplicateKind.exactBarcode, items: entry.value));
+    for (final item in entry.value) {
+      assigned.add(item.id);
+    }
+  }
+  final remaining = owned.where((i) => !assigned.contains(i.id)).toList();
+  for (var i = 0; i < remaining.length; i++) {
+    if (assigned.contains(remaining[i].id)) continue;
+    final bucket = <MediaItem>[remaining[i]];
+    for (var j = i + 1; j < remaining.length; j++) {
+      if (assigned.contains(remaining[j].id)) continue;
+      if (remaining[i].year != remaining[j].year) continue;
+      if (_refSimilarity(remaining[i].title, remaining[j].title) >= threshold) {
+        bucket.add(remaining[j]);
+      }
+    }
+    if (bucket.length >= 2) {
+      for (final item in bucket) {
+        assigned.add(item.id);
+      }
+      groups.add(DuplicateGroup(kind: DuplicateKind.fuzzyTitle, items: bucket));
+    }
+  }
+  return groups;
+}
+
+double _refSimilarity(String a, String b) {
+  final s1 = a.toLowerCase();
+  final s2 = b.toLowerCase();
+  final d = _refLevenshtein(s1, s2);
+  final maxLen = s1.length > s2.length ? s1.length : s2.length;
+  if (maxLen == 0) return 1.0;
+  return 1.0 - d / maxLen;
+}
+
+int _refLevenshtein(String a, String b) {
+  if (a == b) return 0;
+  if (a.isEmpty) return b.length;
+  if (b.isEmpty) return a.length;
+  final prev = List<int>.generate(b.length + 1, (i) => i);
+  final cur = List<int>.filled(b.length + 1, 0);
+  for (var i = 0; i < a.length; i++) {
+    cur[0] = i + 1;
+    for (var j = 0; j < b.length; j++) {
+      final cost = a[i] == b[j] ? 0 : 1;
+      cur[j + 1] = [cur[j] + 1, prev[j + 1] + 1, prev[j] + cost]
+          .reduce((a, b) => a < b ? a : b);
+    }
+    for (var k = 0; k < cur.length; k++) {
+      prev[k] = cur[k];
+    }
+  }
+  return prev[b.length];
 }

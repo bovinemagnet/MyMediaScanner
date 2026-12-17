@@ -20,6 +20,7 @@ import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/gradient_button.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
+import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
 // ── Filter tabs ──────────────────────────────────────────────────────
 
@@ -1206,6 +1207,7 @@ class _CoverThumbnail extends StatelessWidget {
             CachedNetworkImage(
               imageUrl: imageUrl!,
               fit: BoxFit.cover,
+              memCacheWidth: coverDecodeWidth(context, width: 44, height: 60),
               placeholder: (_, _) => const SizedBox.shrink(),
               errorWidget: (_, _, _) => Icon(
                 Icons.broken_image,
@@ -1388,6 +1390,8 @@ class _ConflictResolutionDialog extends ConsumerWidget {
                           width: 40,
                           height: 56,
                           fit: BoxFit.cover,
+                          memCacheWidth: coverDecodeWidth(context,
+                              width: 40, height: 56),
                           errorWidget: (_, _, _) =>
                               const Icon(Icons.image, size: 24),
                         ),
