@@ -12,6 +12,7 @@ You will need the following tools installed before working with this project:
 * *Flutter SDK* — version {flutter-version}.x or later
 * *Dart SDK* — version {dart-version}.x or later (bundled with Flutter)
 * *Android SDK* — required for Android builds (install via Android Studio or `sdkmanager`)
+* *JDK 21* — required for Android builds (see <<android,Android>> for why other JDK versions fail)
 * *Xcode* — required for iOS and macOS builds (macOS only)
 * A connected device or emulator for `flutter run`
 
@@ -80,6 +81,16 @@ flutter analyze
 == Platform Build Commands
 
 === Android
+
+NOTE: Android builds need JDK 21 (Gradle 9.5.0, Android Gradle Plugin 9.3.1 and Kotlin 2.4.20).
+JDK 17 fails because the release lint task (`lintVitalAnalyzeRelease`) crashes with `NoSuchMethodError: java.util.List.removeLast()`.
+JDK 25 fails because `camera_android_camerax` does not compile ("Cannot attach type annotations").
+Flutter prefers the JDK bundled with Android Studio over `JAVA_HOME`, and current Android Studio bundles JDK 25, so point Flutter at a JDK 21 explicitly and confirm it with `flutter doctor -v`, which shows the Java binary in use:
+
+[source,bash]
+----
+flutter config --jdk-dir=<path to JDK 21>
+----
 
 Build a debug APK using the `dev` flavour:
 
