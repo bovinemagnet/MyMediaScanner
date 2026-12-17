@@ -76,7 +76,7 @@ flutter build macos --debug
 
 The project has ~1,790 unit/widget tests covering domain logic, data layer, presentation providers, and widget tests, plus integration tests (18 files) covering full-app user flows. Run `flutter test` to execute the unit/widget suite. Integration tests run individually per file: `flutter test integration_test/<file>.dart -d linux`. Tests use `mocktail` for mocking and `ProviderContainer` with overrides for provider testing.
 
-Query timings on a synthetic large library (20,000 items, 2,000 rip albums) live in `benchmark/`, outside the default suite, together with the rip write paths (rescan, quality analysis) timed while the library-wide streams are listened to: run `flutter test benchmark/` before and after a change to the database, the collection/rips queries or the rip writes, on the same machine.
+Query timings on a synthetic large library (20,000 items, 2,000 rip albums) live in `benchmark/`, outside the default suite, together with the rip write paths (rescan, quality analysis) timed while the library-wide streams are listened to, and the library-wide matching jobs (duplicate finder, rip matching) with the longest stall they cause on the calling isolate: run `flutter test benchmark/` before and after a change to the database, the collection/rips queries or the rip writes, on the same machine.
 
 ### Runtime UI Automation (Marionette MCP)
 
@@ -220,6 +220,7 @@ Shape tokens live in `AppShapes` (chunkier Popcorn radii) and the hero-numeric `
 - Import Material from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.50). Its types are distinct from the SDK copy, so a dependency whose public API takes Material types (e.g. `data_table_2`'s `DataRow`/`DataCell`, or `go_router` detecting `MaterialApp`) must be on its `material_ui` release. `MaterialApp` takes `GlobalMaterialLocalizations.delegates` from `material_ui`; the gen-l10n output (`lib/l10n/app_localizations.dart`) still references the deprecated `flutter_localizations` delegates, so it is excluded from analysis and its `localizationsDelegates` list is not used
 - Platform checks use `core/utils/platform_utils.dart` — never use `dart:io Platform` directly in presentation layer
 - Bulk rip-library writes go through `IRipLibraryRepository.runInTransaction`: every commit to `rip_albums` or `rip_tracks` re-runs the library-wide streams behind the rips screens, each reading every track, so a rescan commits per chunk of albums and quality analysis per album, never per row
+- Cover thumbnails in grids and lists pass `coverDecodeWidth` (`presentation/widgets/cover_decode_width.dart`) as `cacheWidth` / `memCacheWidth`, so a 1000 px poster is not held in memory at full size behind a 40 px tile; full-size views (item-detail hero, metadata-confirm previews) leave it out
 - Soft deletes only: set `deleted = 1`, never hard-delete rows; deleted records are included in sync
 - Metadata lookup follows a tiered strategy: cache check → barcode type detection → specialist API → UPCitemdb fallback
 - Sync uses last-write-wins per-field conflict resolution based on `updated_at` timestamps, with user-facing conflict resolution UI for concurrent edits within a configurable threshold
