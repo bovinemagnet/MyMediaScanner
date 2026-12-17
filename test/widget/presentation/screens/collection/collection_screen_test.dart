@@ -363,6 +363,69 @@ void main() {
     );
 
     testWidgets(
+      'search waits for typing to pause before querying',
+      (tester) async {
+        _configureDesktopViewport(tester);
+
+        final items = [_item(id: 's1', title: 'Blade Runner')];
+        when(() => mediaRepo.watchByStatus(OwnershipStatus.owned))
+            .thenAnswer((_) => Stream.value(items));
+        when(() => mediaRepo.watchAll(
+              mediaType: any(named: 'mediaType'),
+              searchQuery: any(named: 'searchQuery'),
+              tagIds: any(named: 'tagIds'),
+              sortBy: any(named: 'sortBy'),
+              ascending: any(named: 'ascending'),
+            )).thenAnswer((_) => Stream.value(items));
+        when(() => loanRepo.watchActiveLoans())
+            .thenAnswer((_) => Stream.value([]));
+        when(() => loanRepo.watchAll()).thenAnswer((_) => Stream.value([]));
+        when(() => ripRepo.watchRippedMediaItemIds())
+            .thenAnswer((_) => Stream.value(<String>{}));
+
+        await tester.pumpWidget(
+          _wrap(
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Future<void> typed(String text) =>
+            tester.enterText(find.byType(SearchBar), text);
+        int queriesFor(String q) => verify(() => mediaRepo.watchAll(
+              mediaType: any(named: 'mediaType'),
+              searchQuery: q,
+              tagIds: any(named: 'tagIds'),
+              sortBy: any(named: 'sortBy'),
+              ascending: any(named: 'ascending'),
+            )).callCount;
+        void noQueriesFor(String q) => verifyNever(() => mediaRepo.watchAll(
+              mediaType: any(named: 'mediaType'),
+              searchQuery: q,
+              tagIds: any(named: 'tagIds'),
+              sortBy: any(named: 'sortBy'),
+              ascending: any(named: 'ascending'),
+            ));
+
+        await typed('B');
+        await tester.pump(const Duration(milliseconds: 100));
+        await typed('Blade');
+        await tester.pump(const Duration(milliseconds: 100));
+        noQueriesFor('B');
+        noQueriesFor('Blade');
+
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        noQueriesFor('B');
+        expect(queriesFor('Blade'), 1);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets(
       'mobile AppBar lays out without overflowing on a phone-width screen',
       (tester) async {
         _configureMobileViewport(tester);
