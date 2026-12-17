@@ -3,6 +3,9 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'dart:isolate';
+import 'dart:typed_data';
+
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
@@ -56,62 +59,124 @@ class ScanDuplicatesUseCase {
     }
 
     // Fuzzy title within same year, excluding items already exact-matched.
+    // Comparing titles is the expensive part, so it runs on another
+    // isolate with just the titles and years; the result is index groups.
     final remaining =
         owned.where((i) => !assigned.contains(i.id)).toList();
-    for (var i = 0; i < remaining.length; i++) {
-      if (assigned.contains(remaining[i].id)) continue;
-      final bucket = <MediaItem>[remaining[i]];
-      for (var j = i + 1; j < remaining.length; j++) {
-        if (assigned.contains(remaining[j].id)) continue;
-        if (remaining[i].year != remaining[j].year) continue;
-        if (_similarity(remaining[i].title, remaining[j].title) >=
-            _fuzzyThreshold) {
-          bucket.add(remaining[j]);
-        }
-      }
-      if (bucket.length >= 2) {
-        for (final item in bucket) {
-          assigned.add(item.id);
-        }
-        groups.add(DuplicateGroup(
-          kind: DuplicateKind.fuzzyTitle,
-          items: bucket,
-        ));
-      }
+    final fuzzy = await _fuzzyTitleGroupsOffIsolate(
+      [for (final item in remaining) item.title],
+      [for (final item in remaining) item.year],
+      _fuzzyThreshold,
+    );
+    for (final indices in fuzzy) {
+      groups.add(DuplicateGroup(
+        kind: DuplicateKind.fuzzyTitle,
+        items: [for (final i in indices) remaining[i]],
+      ));
     }
 
     return groups;
   }
 
-  double _similarity(String a, String b) {
-    final s1 = a.toLowerCase();
-    final s2 = b.toLowerCase();
-    final d = _levenshtein(s1, s2);
-    final maxLen = s1.length > s2.length ? s1.length : s2.length;
-    if (maxLen == 0) return 1.0;
-    return 1.0 - d / maxLen;
+  /// Static, so the [Isolate.run] closure captures only its arguments.
+  static Future<List<List<int>>> _fuzzyTitleGroupsOffIsolate(
+    List<String> titles,
+    List<int?> years,
+    double threshold,
+  ) =>
+      Isolate.run(() => fuzzyTitleGroups(titles, years, threshold));
+}
+
+/// Groups items whose titles are at least [threshold] similar
+/// (1 − Levenshtein distance ÷ longer length, case-insensitive) and whose
+/// years are equal, including both null.
+///
+/// Greedy, like the original all-pairs scan: in index order, each item not
+/// yet grouped collects every later ungrouped item similar to it. Returns
+/// the groups as index lists, ordered by their first index. Only items of
+/// the same year are compared, pairs whose lengths alone rule out a match
+/// are skipped, and the distance stops early once a match is impossible,
+/// none of which changes the result.
+List<List<int>> fuzzyTitleGroups(
+  List<String> titles,
+  List<int?> years,
+  double threshold,
+) {
+  final lowered = [for (final t in titles) t.toLowerCase()];
+  final byYear = <int?, List<int>>{};
+  for (var i = 0; i < titles.length; i++) {
+    byYear.putIfAbsent(years[i], () => []).add(i);
   }
 
-  int _levenshtein(String a, String b) {
-    if (a == b) return 0;
-    if (a.isEmpty) return b.length;
-    if (b.isEmpty) return a.length;
-    final prev = List<int>.generate(b.length + 1, (i) => i);
-    final cur = List<int>.filled(b.length + 1, 0);
-    for (var i = 0; i < a.length; i++) {
-      cur[0] = i + 1;
-      for (var j = 0; j < b.length; j++) {
-        final cost = a[i] == b[j] ? 0 : 1;
-        cur[j + 1] = [
-          cur[j] + 1,
-          prev[j + 1] + 1,
-          prev[j] + cost,
-        ].reduce((a, b) => a < b ? a : b);
+  final groups = <List<int>>[];
+  final assigned = List<bool>.filled(titles.length, false);
+  final distance = _BoundedLevenshtein();
+  for (final bucket in byYear.values) {
+    for (var x = 0; x < bucket.length; x++) {
+      final i = bucket[x];
+      if (assigned[i]) continue;
+      final group = [i];
+      for (var y = x + 1; y < bucket.length; y++) {
+        final j = bucket[y];
+        if (assigned[j]) continue;
+        if (distance.similarEnough(lowered[i], lowered[j], threshold)) {
+          group.add(j);
+        }
       }
-      for (var k = 0; k < cur.length; k++) {
-        prev[k] = cur[k];
+      if (group.length >= 2) {
+        for (final k in group) {
+          assigned[k] = true;
+        }
+        groups.add(group);
       }
     }
-    return prev[b.length];
+  }
+  groups.sort((a, b) => a.first.compareTo(b.first));
+  return groups;
+}
+
+/// Levenshtein distance over UTF-16 code units with reusable rows.
+class _BoundedLevenshtein {
+  Int32List _prev = Int32List(64);
+  Int32List _cur = Int32List(64);
+
+  /// Whether `1 − distance(a, b) ÷ max(length)` is at least [threshold].
+  bool similarEnough(String a, String b, double threshold) {
+    final maxLen = a.length > b.length ? a.length : b.length;
+    if (maxLen == 0 || a == b) return 1.0 >= threshold;
+    final diff = (a.length - b.length).abs();
+    // The distance is at least the difference in length.
+    if (1.0 - diff / maxLen < threshold) return false;
+
+    if (_prev.length <= b.length) {
+      _prev = Int32List(b.length + 1);
+      _cur = Int32List(b.length + 1);
+    }
+    var prev = _prev;
+    var cur = _cur;
+    for (var j = 0; j <= b.length; j++) {
+      prev[j] = j;
+    }
+    for (var i = 0; i < a.length; i++) {
+      cur[0] = i + 1;
+      var rowMin = cur[0];
+      final ai = a.codeUnitAt(i);
+      for (var j = 0; j < b.length; j++) {
+        final cost = ai == b.codeUnitAt(j) ? 0 : 1;
+        var best = cur[j] + 1;
+        final up = prev[j + 1] + 1;
+        if (up < best) best = up;
+        final diag = prev[j] + cost;
+        if (diag < best) best = diag;
+        cur[j + 1] = best;
+        if (best < rowMin) rowMin = best;
+      }
+      // The final distance is at least this row's minimum.
+      if (1.0 - rowMin / maxLen < threshold) return false;
+      final swap = prev;
+      prev = cur;
+      cur = swap;
+    }
+    return 1.0 - prev[b.length] / maxLen >= threshold;
   }
 }
