@@ -20,13 +20,12 @@ import 'package:mymediascanner/domain/usecases/save_media_item_usecase.dart';
 /// third-party API quotas.
 class ImportCollectionUseCase {
   ImportCollectionUseCase({
-    required ICollectionImportParser parser,
+    required this._parser,
     required IMetadataRepository metadataRepository,
     required IMediaItemRepository mediaItemRepository,
     required SaveMediaItemUseCase saveMediaItem,
     Duration lookupDelay = const Duration(milliseconds: 250),
-  })  : _parser = parser,
-        _metadata = metadataRepository,
+  })  : _metadata = metadataRepository,
         _media = mediaItemRepository,
         _save = saveMediaItem,
         _delay = lookupDelay;

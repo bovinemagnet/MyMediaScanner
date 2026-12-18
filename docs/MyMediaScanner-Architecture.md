@@ -609,7 +609,7 @@ Flutter/Dart cross-platform media barcode scanning app.
 - Clean architecture: domain/ has no dependencies on data/ or presentation/
 - All repository interfaces live in domain/repositories/ and are prefixed with I
 - Providers are always code-generated with @riverpod annotation
-- Run `dart run build_runner build --delete-conflicting-outputs` after any schema or annotation change
+- Run `dart run build_runner build` after any schema or annotation change
 - Use AsyncNotifier for stateful controllers, not StateNotifier
 - Platform checks for desktop vs mobile via `core/utils/platform_utils.dart`; never use dart:io Platform directly in presentation/
 

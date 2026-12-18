@@ -17,9 +17,8 @@ class TmdbAccountRateLimitInterceptor extends Interceptor {
   TmdbAccountRateLimitInterceptor({
     this.maxRetries = 3,
     this.maxConcurrent = 5,
-    Dio? dio,
-  })  : _semaphore = _Semaphore(maxConcurrent),
-        _dio = dio;
+    this._dio,
+  })  : _semaphore = _Semaphore(maxConcurrent);
 
   final int maxRetries;
   final int maxConcurrent;

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'loan.dart';
@@ -9,6 +9,7 @@ part of 'loan.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $LoanCopyWith<Loan> get copyWith => _$LoanCopyWithImpl<Loan>(this as Loan, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Loan&&(identical(other.id, id) || other.id == id)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.borrowerId, borrowerId) || other.borrowerId == borrowerId)&&(identical(other.lentAt, lentAt) || other.lentAt == lentAt)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+  final _this = this as Loan;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Loan&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.mediaItemId, _this.mediaItemId) || other.mediaItemId == _this.mediaItemId)&&(identical(other.borrowerId, _this.borrowerId) || other.borrowerId == _this.borrowerId)&&(identical(other.lentAt, _this.lentAt) || other.lentAt == _this.lentAt)&&(identical(other.returnedAt, _this.returnedAt) || other.returnedAt == _this.returnedAt)&&(identical(other.dueAt, _this.dueAt) || other.dueAt == _this.dueAt)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.deleted, _this.deleted) || other.deleted == _this.deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,mediaItemId,borrowerId,lentAt,returnedAt,dueAt,notes,updatedAt,deleted);
+int get hashCode {
+  final _this = this as Loan;
+  return Object.hash(runtimeType,_this.id,_this.mediaItemId,_this.borrowerId,_this.lentAt,_this.returnedAt,_this.dueAt,_this.notes,_this.updatedAt,_this.deleted);
+}
 
 @override
 String toString() {
-  return 'Loan(id: $id, mediaItemId: $mediaItemId, borrowerId: $borrowerId, lentAt: $lentAt, returnedAt: $returnedAt, dueAt: $dueAt, notes: $notes, updatedAt: $updatedAt, deleted: $deleted)';
+  final _this = this as Loan;
+  return 'Loan(id: ${_this.id}, mediaItemId: ${_this.mediaItemId}, borrowerId: ${_this.borrowerId}, lentAt: ${_this.lentAt}, returnedAt: ${_this.returnedAt}, dueAt: ${_this.dueAt}, notes: ${_this.notes}, updatedAt: ${_this.updatedAt}, deleted: ${_this.deleted})';
 }
 
 
@@ -63,7 +69,7 @@ class _$LoanCopyWithImpl<$Res>
 /// Create a copy of Loan
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? mediaItemId = null,Object? borrowerId = null,Object? lentAt = null,Object? returnedAt = freezed,Object? dueAt = freezed,Object? notes = freezed,Object? updatedAt = null,Object? deleted = null,}) {
-  return _then(_self.copyWith(
+  return _then(Loan(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,mediaItemId: null == mediaItemId ? _self.mediaItemId : mediaItemId // ignore: cast_nullable_to_non_nullable
 as String,borrowerId: null == borrowerId ? _self.borrowerId : borrowerId // ignore: cast_nullable_to_non_nullable
@@ -231,16 +237,18 @@ _$LoanCopyWith<_Loan> get copyWith => __$LoanCopyWithImpl<_Loan>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loan&&(identical(other.id, id) || other.id == id)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.borrowerId, borrowerId) || other.borrowerId == borrowerId)&&(identical(other.lentAt, lentAt) || other.lentAt == lentAt)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Loan&&(identical(other.id, id) || other.id == id)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.borrowerId, borrowerId) || other.borrowerId == borrowerId)&&(identical(other.lentAt, lentAt) || other.lentAt == lentAt)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,mediaItemId,borrowerId,lentAt,returnedAt,dueAt,notes,updatedAt,deleted);
+int get hashCode {
+    return Object.hash(runtimeType,id,mediaItemId,borrowerId,lentAt,returnedAt,dueAt,notes,updatedAt,deleted);
+}
 
 @override
 String toString() {
-  return 'Loan(id: $id, mediaItemId: $mediaItemId, borrowerId: $borrowerId, lentAt: $lentAt, returnedAt: $returnedAt, dueAt: $dueAt, notes: $notes, updatedAt: $updatedAt, deleted: $deleted)';
+    return 'Loan(id: $id, mediaItemId: $mediaItemId, borrowerId: $borrowerId, lentAt: $lentAt, returnedAt: $returnedAt, dueAt: $dueAt, notes: $notes, updatedAt: $updatedAt, deleted: $deleted)';
 }
 
 

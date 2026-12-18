@@ -17,10 +17,9 @@ import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart'
 /// @since 0.0.0
 class LookupCurrentValueUseCase {
   const LookupCurrentValueUseCase({
-    required ICurrentValueSource source,
+    required this._source,
     required IMediaItemRepository repository,
-  })  : _source = source,
-        _repo = repository;
+  })  : _repo = repository;
 
   final ICurrentValueSource _source;
   final IMediaItemRepository _repo;

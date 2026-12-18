@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'batch_analysis_provider.dart';
@@ -9,6 +9,7 @@ part of 'batch_analysis_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $BatchAnalysisStateCopyWith<BatchAnalysisState> get copyWith => _$BatchAnalysisS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BatchAnalysisState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.albumStatuses, albumStatuses)&&(identical(other.usingNativeDecoder, usingNativeDecoder) || other.usingNativeDecoder == usingNativeDecoder));
+  final _this = this as BatchAnalysisState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BatchAnalysisState&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.albumStatuses, _this.albumStatuses)&&(identical(other.usingNativeDecoder, _this.usingNativeDecoder) || other.usingNativeDecoder == _this.usingNativeDecoder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(albumStatuses),usingNativeDecoder);
+int get hashCode {
+  final _this = this as BatchAnalysisState;
+  return Object.hash(runtimeType,_this.status,const DeepCollectionEquality().hash(_this.albumStatuses),_this.usingNativeDecoder);
+}
 
 @override
 String toString() {
-  return 'BatchAnalysisState(status: $status, albumStatuses: $albumStatuses, usingNativeDecoder: $usingNativeDecoder)';
+  final _this = this as BatchAnalysisState;
+  return 'BatchAnalysisState(status: ${_this.status}, albumStatuses: ${_this.albumStatuses}, usingNativeDecoder: ${_this.usingNativeDecoder})';
 }
 
 
@@ -63,7 +69,7 @@ class _$BatchAnalysisStateCopyWithImpl<$Res>
 /// Create a copy of BatchAnalysisState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? albumStatuses = null,Object? usingNativeDecoder = null,}) {
-  return _then(_self.copyWith(
+  return _then(BatchAnalysisState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as BatchStatus,albumStatuses: null == albumStatuses ? _self.albumStatuses : albumStatuses // ignore: cast_nullable_to_non_nullable
 as Map<String, AlbumAnalysisStatus>,usingNativeDecoder: null == usingNativeDecoder ? _self.usingNativeDecoder : usingNativeDecoder // ignore: cast_nullable_to_non_nullable
@@ -202,7 +208,7 @@ return $default(_that.status,_that.albumStatuses,_that.usingNativeDecoder);case 
 
 
 class _BatchAnalysisState implements BatchAnalysisState {
-  const _BatchAnalysisState({this.status = BatchStatus.idle, final  Map<String, AlbumAnalysisStatus> albumStatuses = const {}, this.usingNativeDecoder = false}): _albumStatuses = albumStatuses;
+  const _BatchAnalysisState({this.status = BatchStatus.idle,  Map<String, AlbumAnalysisStatus> albumStatuses = const {}, this.usingNativeDecoder = false}): _albumStatuses = albumStatuses;
   
 
 @override@JsonKey() final  BatchStatus status;
@@ -225,16 +231,18 @@ _$BatchAnalysisStateCopyWith<_BatchAnalysisState> get copyWith => __$BatchAnalys
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BatchAnalysisState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._albumStatuses, _albumStatuses)&&(identical(other.usingNativeDecoder, usingNativeDecoder) || other.usingNativeDecoder == usingNativeDecoder));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BatchAnalysisState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.albumStatuses, _albumStatuses)&&(identical(other.usingNativeDecoder, usingNativeDecoder) || other.usingNativeDecoder == usingNativeDecoder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_albumStatuses),usingNativeDecoder);
+int get hashCode {
+    return Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_albumStatuses),usingNativeDecoder);
+}
 
 @override
 String toString() {
-  return 'BatchAnalysisState(status: $status, albumStatuses: $albumStatuses, usingNativeDecoder: $usingNativeDecoder)';
+    return 'BatchAnalysisState(status: $status, albumStatuses: $albumStatuses, usingNativeDecoder: $usingNativeDecoder)';
 }
 
 

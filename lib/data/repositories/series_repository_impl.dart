@@ -11,10 +11,9 @@ import 'package:uuid/uuid.dart';
 
 class SeriesRepositoryImpl implements ISeriesRepository {
   SeriesRepositoryImpl({
-    required SeriesDao dao,
-    required SyncLogDao syncLogDao,
-  })  : _dao = dao,
-        _syncLogDao = syncLogDao;
+    required this._dao,
+    required this._syncLogDao,
+  });
 
   final SeriesDao _dao;
   final SyncLogDao _syncLogDao;

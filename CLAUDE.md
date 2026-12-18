@@ -42,7 +42,7 @@ Cross-platform Flutter/Dart application for scanning barcodes on physical media 
 
 ```bash
 # Run code generation after schema, annotation, or model changes
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # Run all tests
 flutter test
@@ -254,7 +254,7 @@ Users supply their own API keys (stored in secure storage) for TMDB, Discogs, UP
 - Android builds need JDK 21 (Gradle 9.5 / AGP 9.3 / Kotlin 2.4). On 17, release lint crashes (`List.removeLast()`); on 25, `camera_android_camerax` fails to compile. Flutter prefers Android Studio's bundled JDK (currently 25) over `JAVA_HOME`, so set `flutter config --jdk-dir=<JDK 21>`. CI and `release-android.yml` use 21
 - `android/gradle.properties` keeps `android.builtInKotlin=false` and `android.newDsl=false` (Flutter's own template does too) because `camera_android_camerax`, `file_picker`, `mobile_scanner` and `package_info_plus` still apply the Kotlin Gradle Plugin; the build prints a "migrate to Built-in Kotlin" warning until they move
 - Every workflow reads the Flutter version from `.flutter-version`; bump it deliberately, in its own PR
-- `pubspec.yaml` sets `flutter: ">=3.47.0"` (the locked dependencies' floor) but keeps `sdk: ^3.11.1` below their Dart 3.13 floor: the `sdk` lower bound sets the language version, and from 3.13 the `final` parameters in freezed 3's generated code stop compiling (the analyser does not flag it; `flutter test` does). Raise it together with a move to freezed 4 and a full regenerate
+- Code generation is freezed 4 / drift_dev 2.36 / build_runner 2.17 on `sdk: ^3.13.0`. Keep `drift` and `drift_dev` on the same minor version: a newer `drift_dev` emits calls the older runtime lacks (e.g. `$_getPrefetchedDataByColumns`), and neither this nor a language-version break in generated code shows up in `flutter analyze` — only `flutter test` / a build catches it. build_runner 2.17 dropped `--delete-conflicting-outputs`
 - iOS deployment target is 15.5 (required by google_mlkit_commons)
 - Google ML Kit ships no arm64-**simulator** binary, so Flutter builds the iOS simulator app as x86_64 — which cannot run on Apple-Silicon iOS 26+ simulators. Physical devices (arm64) build and run normally. To run on a simulator, use `scripts/ios_sim.sh`, which temporarily overrides `google_mlkit_text_recognition` with the pure-Dart stub in `tool/mlkit_text_recognition_stub` (cover OCR returns no text on the simulator; barcode scanning is unaffected)
 - Google ML Kit text recognition not available on desktop — macOS uses Vision framework via method channel; Windows/Linux desktop OCR is not currently wired (`TesseractOcrService` is a no-op; `flutter_tesseract_ocr` was removed because it had no desktop native implementation and its `SwiftyTesseract` pod lacked an arm64-simulator slice, breaking iOS simulator builds)

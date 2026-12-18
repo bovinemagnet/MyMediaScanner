@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'label_target.dart';
@@ -9,6 +9,7 @@ part of 'label_target.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $LabelTargetCopyWith<LabelTarget> get copyWith => _$LabelTargetCopyWithImpl<Labe
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabelTarget&&(identical(other.qrPayload, qrPayload) || other.qrPayload == qrPayload)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle));
+  final _this = this as LabelTarget;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabelTarget&&(identical(other.qrPayload, _this.qrPayload) || other.qrPayload == _this.qrPayload)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,qrPayload,title,subtitle);
+int get hashCode {
+  final _this = this as LabelTarget;
+  return Object.hash(runtimeType,_this.qrPayload,_this.title,_this.subtitle);
+}
 
 @override
 String toString() {
-  return 'LabelTarget(qrPayload: $qrPayload, title: $title, subtitle: $subtitle)';
+  final _this = this as LabelTarget;
+  return 'LabelTarget(qrPayload: ${_this.qrPayload}, title: ${_this.title}, subtitle: ${_this.subtitle})';
 }
 
 
@@ -63,7 +69,7 @@ class _$LabelTargetCopyWithImpl<$Res>
 /// Create a copy of LabelTarget
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? qrPayload = null,Object? title = null,Object? subtitle = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(LabelTarget(
 qrPayload: null == qrPayload ? _self.qrPayload : qrPayload // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
@@ -219,16 +225,18 @@ _$LabelTargetCopyWith<_LabelTarget> get copyWith => __$LabelTargetCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabelTarget&&(identical(other.qrPayload, qrPayload) || other.qrPayload == qrPayload)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabelTarget&&(identical(other.qrPayload, qrPayload) || other.qrPayload == qrPayload)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,qrPayload,title,subtitle);
+int get hashCode {
+    return Object.hash(runtimeType,qrPayload,title,subtitle);
+}
 
 @override
 String toString() {
-  return 'LabelTarget(qrPayload: $qrPayload, title: $title, subtitle: $subtitle)';
+    return 'LabelTarget(qrPayload: $qrPayload, title: $title, subtitle: $subtitle)';
 }
 
 

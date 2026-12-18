@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'rip_track.dart';
@@ -9,15 +9,13 @@ part of 'rip_track.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RipTrack {
 
- String get id; String get ripAlbumId; int get discNumber; int get trackNumber; String? get title; String get filePath; int? get durationMs; int get fileSizeBytes; int get updatedAt;// Span inside [filePath] for CUE tracks sharing one audio file;
-// null means the start / end of the file.
- int? get startMs; int? get endMs;// Audio quality analysis fields (Phase B)
- String? get accurateRipStatus; int? get accurateRipConfidence; String? get accurateRipCrcV1; String? get accurateRipCrcV2; double? get peakLevel; double? get trackQuality; String? get copyCrc; int? get clickCount; int? get popCount; int? get clippingCount; int? get dropoutCount; double? get defectConfidence; String? get ripLogSource; int? get qualityCheckedAt;
+ String get id; String get ripAlbumId; int get discNumber; int get trackNumber; String? get title; String get filePath; int? get durationMs; int get fileSizeBytes; int get updatedAt; int? get startMs; int? get endMs; String? get accurateRipStatus; int? get accurateRipConfidence; String? get accurateRipCrcV1; String? get accurateRipCrcV2; double? get peakLevel; double? get trackQuality; String? get copyCrc; int? get clickCount; int? get popCount; int? get clippingCount; int? get dropoutCount; double? get defectConfidence; String? get ripLogSource; int? get qualityCheckedAt;
 /// Create a copy of RipTrack
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +26,21 @@ $RipTrackCopyWith<RipTrack> get copyWith => _$RipTrackCopyWithImpl<RipTrack>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RipTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.ripAlbumId, ripAlbumId) || other.ripAlbumId == ripAlbumId)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.trackNumber, trackNumber) || other.trackNumber == trackNumber)&&(identical(other.title, title) || other.title == title)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.accurateRipStatus, accurateRipStatus) || other.accurateRipStatus == accurateRipStatus)&&(identical(other.accurateRipConfidence, accurateRipConfidence) || other.accurateRipConfidence == accurateRipConfidence)&&(identical(other.accurateRipCrcV1, accurateRipCrcV1) || other.accurateRipCrcV1 == accurateRipCrcV1)&&(identical(other.accurateRipCrcV2, accurateRipCrcV2) || other.accurateRipCrcV2 == accurateRipCrcV2)&&(identical(other.peakLevel, peakLevel) || other.peakLevel == peakLevel)&&(identical(other.trackQuality, trackQuality) || other.trackQuality == trackQuality)&&(identical(other.copyCrc, copyCrc) || other.copyCrc == copyCrc)&&(identical(other.clickCount, clickCount) || other.clickCount == clickCount)&&(identical(other.popCount, popCount) || other.popCount == popCount)&&(identical(other.clippingCount, clippingCount) || other.clippingCount == clippingCount)&&(identical(other.dropoutCount, dropoutCount) || other.dropoutCount == dropoutCount)&&(identical(other.defectConfidence, defectConfidence) || other.defectConfidence == defectConfidence)&&(identical(other.ripLogSource, ripLogSource) || other.ripLogSource == ripLogSource)&&(identical(other.qualityCheckedAt, qualityCheckedAt) || other.qualityCheckedAt == qualityCheckedAt));
+  final _this = this as RipTrack;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RipTrack&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ripAlbumId, _this.ripAlbumId) || other.ripAlbumId == _this.ripAlbumId)&&(identical(other.discNumber, _this.discNumber) || other.discNumber == _this.discNumber)&&(identical(other.trackNumber, _this.trackNumber) || other.trackNumber == _this.trackNumber)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.filePath, _this.filePath) || other.filePath == _this.filePath)&&(identical(other.durationMs, _this.durationMs) || other.durationMs == _this.durationMs)&&(identical(other.fileSizeBytes, _this.fileSizeBytes) || other.fileSizeBytes == _this.fileSizeBytes)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.startMs, _this.startMs) || other.startMs == _this.startMs)&&(identical(other.endMs, _this.endMs) || other.endMs == _this.endMs)&&(identical(other.accurateRipStatus, _this.accurateRipStatus) || other.accurateRipStatus == _this.accurateRipStatus)&&(identical(other.accurateRipConfidence, _this.accurateRipConfidence) || other.accurateRipConfidence == _this.accurateRipConfidence)&&(identical(other.accurateRipCrcV1, _this.accurateRipCrcV1) || other.accurateRipCrcV1 == _this.accurateRipCrcV1)&&(identical(other.accurateRipCrcV2, _this.accurateRipCrcV2) || other.accurateRipCrcV2 == _this.accurateRipCrcV2)&&(identical(other.peakLevel, _this.peakLevel) || other.peakLevel == _this.peakLevel)&&(identical(other.trackQuality, _this.trackQuality) || other.trackQuality == _this.trackQuality)&&(identical(other.copyCrc, _this.copyCrc) || other.copyCrc == _this.copyCrc)&&(identical(other.clickCount, _this.clickCount) || other.clickCount == _this.clickCount)&&(identical(other.popCount, _this.popCount) || other.popCount == _this.popCount)&&(identical(other.clippingCount, _this.clippingCount) || other.clippingCount == _this.clippingCount)&&(identical(other.dropoutCount, _this.dropoutCount) || other.dropoutCount == _this.dropoutCount)&&(identical(other.defectConfidence, _this.defectConfidence) || other.defectConfidence == _this.defectConfidence)&&(identical(other.ripLogSource, _this.ripLogSource) || other.ripLogSource == _this.ripLogSource)&&(identical(other.qualityCheckedAt, _this.qualityCheckedAt) || other.qualityCheckedAt == _this.qualityCheckedAt));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,id,ripAlbumId,discNumber,trackNumber,title,filePath,durationMs,fileSizeBytes,updatedAt,startMs,endMs,accurateRipStatus,accurateRipConfidence,accurateRipCrcV1,accurateRipCrcV2,peakLevel,trackQuality,copyCrc,clickCount,popCount,clippingCount,dropoutCount,defectConfidence,ripLogSource,qualityCheckedAt]);
+int get hashCode {
+  final _this = this as RipTrack;
+  return Object.hashAll([runtimeType,_this.id,_this.ripAlbumId,_this.discNumber,_this.trackNumber,_this.title,_this.filePath,_this.durationMs,_this.fileSizeBytes,_this.updatedAt,_this.startMs,_this.endMs,_this.accurateRipStatus,_this.accurateRipConfidence,_this.accurateRipCrcV1,_this.accurateRipCrcV2,_this.peakLevel,_this.trackQuality,_this.copyCrc,_this.clickCount,_this.popCount,_this.clippingCount,_this.dropoutCount,_this.defectConfidence,_this.ripLogSource,_this.qualityCheckedAt]);
+}
 
 @override
 String toString() {
-  return 'RipTrack(id: $id, ripAlbumId: $ripAlbumId, discNumber: $discNumber, trackNumber: $trackNumber, title: $title, filePath: $filePath, durationMs: $durationMs, fileSizeBytes: $fileSizeBytes, updatedAt: $updatedAt, startMs: $startMs, endMs: $endMs, accurateRipStatus: $accurateRipStatus, accurateRipConfidence: $accurateRipConfidence, accurateRipCrcV1: $accurateRipCrcV1, accurateRipCrcV2: $accurateRipCrcV2, peakLevel: $peakLevel, trackQuality: $trackQuality, copyCrc: $copyCrc, clickCount: $clickCount, popCount: $popCount, clippingCount: $clippingCount, dropoutCount: $dropoutCount, defectConfidence: $defectConfidence, ripLogSource: $ripLogSource, qualityCheckedAt: $qualityCheckedAt)';
+  final _this = this as RipTrack;
+  return 'RipTrack(id: ${_this.id}, ripAlbumId: ${_this.ripAlbumId}, discNumber: ${_this.discNumber}, trackNumber: ${_this.trackNumber}, title: ${_this.title}, filePath: ${_this.filePath}, durationMs: ${_this.durationMs}, fileSizeBytes: ${_this.fileSizeBytes}, updatedAt: ${_this.updatedAt}, startMs: ${_this.startMs}, endMs: ${_this.endMs}, accurateRipStatus: ${_this.accurateRipStatus}, accurateRipConfidence: ${_this.accurateRipConfidence}, accurateRipCrcV1: ${_this.accurateRipCrcV1}, accurateRipCrcV2: ${_this.accurateRipCrcV2}, peakLevel: ${_this.peakLevel}, trackQuality: ${_this.trackQuality}, copyCrc: ${_this.copyCrc}, clickCount: ${_this.clickCount}, popCount: ${_this.popCount}, clippingCount: ${_this.clippingCount}, dropoutCount: ${_this.dropoutCount}, defectConfidence: ${_this.defectConfidence}, ripLogSource: ${_this.ripLogSource}, qualityCheckedAt: ${_this.qualityCheckedAt})';
 }
 
 
@@ -66,7 +69,7 @@ class _$RipTrackCopyWithImpl<$Res>
 /// Create a copy of RipTrack
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? ripAlbumId = null,Object? discNumber = null,Object? trackNumber = null,Object? title = freezed,Object? filePath = null,Object? durationMs = freezed,Object? fileSizeBytes = null,Object? updatedAt = null,Object? startMs = freezed,Object? endMs = freezed,Object? accurateRipStatus = freezed,Object? accurateRipConfidence = freezed,Object? accurateRipCrcV1 = freezed,Object? accurateRipCrcV2 = freezed,Object? peakLevel = freezed,Object? trackQuality = freezed,Object? copyCrc = freezed,Object? clickCount = freezed,Object? popCount = freezed,Object? clippingCount = freezed,Object? dropoutCount = freezed,Object? defectConfidence = freezed,Object? ripLogSource = freezed,Object? qualityCheckedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(RipTrack(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,ripAlbumId: null == ripAlbumId ? _self.ripAlbumId : ripAlbumId // ignore: cast_nullable_to_non_nullable
 as String,discNumber: null == discNumber ? _self.discNumber : discNumber // ignore: cast_nullable_to_non_nullable
@@ -239,11 +242,8 @@ class _RipTrack implements RipTrack {
 @override final  int? durationMs;
 @override final  int fileSizeBytes;
 @override final  int updatedAt;
-// Span inside [filePath] for CUE tracks sharing one audio file;
-// null means the start / end of the file.
 @override final  int? startMs;
 @override final  int? endMs;
-// Audio quality analysis fields (Phase B)
 @override final  String? accurateRipStatus;
 @override final  int? accurateRipConfidence;
 @override final  String? accurateRipCrcV1;
@@ -269,16 +269,18 @@ _$RipTrackCopyWith<_RipTrack> get copyWith => __$RipTrackCopyWithImpl<_RipTrack>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RipTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.ripAlbumId, ripAlbumId) || other.ripAlbumId == ripAlbumId)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.trackNumber, trackNumber) || other.trackNumber == trackNumber)&&(identical(other.title, title) || other.title == title)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.accurateRipStatus, accurateRipStatus) || other.accurateRipStatus == accurateRipStatus)&&(identical(other.accurateRipConfidence, accurateRipConfidence) || other.accurateRipConfidence == accurateRipConfidence)&&(identical(other.accurateRipCrcV1, accurateRipCrcV1) || other.accurateRipCrcV1 == accurateRipCrcV1)&&(identical(other.accurateRipCrcV2, accurateRipCrcV2) || other.accurateRipCrcV2 == accurateRipCrcV2)&&(identical(other.peakLevel, peakLevel) || other.peakLevel == peakLevel)&&(identical(other.trackQuality, trackQuality) || other.trackQuality == trackQuality)&&(identical(other.copyCrc, copyCrc) || other.copyCrc == copyCrc)&&(identical(other.clickCount, clickCount) || other.clickCount == clickCount)&&(identical(other.popCount, popCount) || other.popCount == popCount)&&(identical(other.clippingCount, clippingCount) || other.clippingCount == clippingCount)&&(identical(other.dropoutCount, dropoutCount) || other.dropoutCount == dropoutCount)&&(identical(other.defectConfidence, defectConfidence) || other.defectConfidence == defectConfidence)&&(identical(other.ripLogSource, ripLogSource) || other.ripLogSource == ripLogSource)&&(identical(other.qualityCheckedAt, qualityCheckedAt) || other.qualityCheckedAt == qualityCheckedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RipTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.ripAlbumId, ripAlbumId) || other.ripAlbumId == ripAlbumId)&&(identical(other.discNumber, discNumber) || other.discNumber == discNumber)&&(identical(other.trackNumber, trackNumber) || other.trackNumber == trackNumber)&&(identical(other.title, title) || other.title == title)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.startMs, startMs) || other.startMs == startMs)&&(identical(other.endMs, endMs) || other.endMs == endMs)&&(identical(other.accurateRipStatus, accurateRipStatus) || other.accurateRipStatus == accurateRipStatus)&&(identical(other.accurateRipConfidence, accurateRipConfidence) || other.accurateRipConfidence == accurateRipConfidence)&&(identical(other.accurateRipCrcV1, accurateRipCrcV1) || other.accurateRipCrcV1 == accurateRipCrcV1)&&(identical(other.accurateRipCrcV2, accurateRipCrcV2) || other.accurateRipCrcV2 == accurateRipCrcV2)&&(identical(other.peakLevel, peakLevel) || other.peakLevel == peakLevel)&&(identical(other.trackQuality, trackQuality) || other.trackQuality == trackQuality)&&(identical(other.copyCrc, copyCrc) || other.copyCrc == copyCrc)&&(identical(other.clickCount, clickCount) || other.clickCount == clickCount)&&(identical(other.popCount, popCount) || other.popCount == popCount)&&(identical(other.clippingCount, clippingCount) || other.clippingCount == clippingCount)&&(identical(other.dropoutCount, dropoutCount) || other.dropoutCount == dropoutCount)&&(identical(other.defectConfidence, defectConfidence) || other.defectConfidence == defectConfidence)&&(identical(other.ripLogSource, ripLogSource) || other.ripLogSource == ripLogSource)&&(identical(other.qualityCheckedAt, qualityCheckedAt) || other.qualityCheckedAt == qualityCheckedAt));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,id,ripAlbumId,discNumber,trackNumber,title,filePath,durationMs,fileSizeBytes,updatedAt,startMs,endMs,accurateRipStatus,accurateRipConfidence,accurateRipCrcV1,accurateRipCrcV2,peakLevel,trackQuality,copyCrc,clickCount,popCount,clippingCount,dropoutCount,defectConfidence,ripLogSource,qualityCheckedAt]);
+int get hashCode {
+    return Object.hashAll([runtimeType,id,ripAlbumId,discNumber,trackNumber,title,filePath,durationMs,fileSizeBytes,updatedAt,startMs,endMs,accurateRipStatus,accurateRipConfidence,accurateRipCrcV1,accurateRipCrcV2,peakLevel,trackQuality,copyCrc,clickCount,popCount,clippingCount,dropoutCount,defectConfidence,ripLogSource,qualityCheckedAt]);
+}
 
 @override
 String toString() {
-  return 'RipTrack(id: $id, ripAlbumId: $ripAlbumId, discNumber: $discNumber, trackNumber: $trackNumber, title: $title, filePath: $filePath, durationMs: $durationMs, fileSizeBytes: $fileSizeBytes, updatedAt: $updatedAt, startMs: $startMs, endMs: $endMs, accurateRipStatus: $accurateRipStatus, accurateRipConfidence: $accurateRipConfidence, accurateRipCrcV1: $accurateRipCrcV1, accurateRipCrcV2: $accurateRipCrcV2, peakLevel: $peakLevel, trackQuality: $trackQuality, copyCrc: $copyCrc, clickCount: $clickCount, popCount: $popCount, clippingCount: $clippingCount, dropoutCount: $dropoutCount, defectConfidence: $defectConfidence, ripLogSource: $ripLogSource, qualityCheckedAt: $qualityCheckedAt)';
+    return 'RipTrack(id: $id, ripAlbumId: $ripAlbumId, discNumber: $discNumber, trackNumber: $trackNumber, title: $title, filePath: $filePath, durationMs: $durationMs, fileSizeBytes: $fileSizeBytes, updatedAt: $updatedAt, startMs: $startMs, endMs: $endMs, accurateRipStatus: $accurateRipStatus, accurateRipConfidence: $accurateRipConfidence, accurateRipCrcV1: $accurateRipCrcV1, accurateRipCrcV2: $accurateRipCrcV2, peakLevel: $peakLevel, trackQuality: $trackQuality, copyCrc: $copyCrc, clickCount: $clickCount, popCount: $popCount, clippingCount: $clippingCount, dropoutCount: $dropoutCount, defectConfidence: $defectConfidence, ripLogSource: $ripLogSource, qualityCheckedAt: $qualityCheckedAt)';
 }
 
 

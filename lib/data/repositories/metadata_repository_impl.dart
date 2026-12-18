@@ -47,7 +47,7 @@ import 'package:mymediascanner/domain/repositories/i_metadata_repository.dart';
 
 class MetadataRepositoryImpl implements IMetadataRepository {
   MetadataRepositoryImpl({
-    required BarcodeCacheDao cacheDao,
+    required this._cacheDao,
     this.tmdbApi,
     this.discogsApi,
     this.musicBrainzApi,
@@ -61,8 +61,7 @@ class MetadataRepositoryImpl implements IMetadataRepository {
     this.igdbApi,
     ApiCircuitBreaker? googleBooksBreaker,
     RateLimitAwareClient? discogsLimiter,
-  })  : _cacheDao = cacheDao,
-        googleBooksBreaker = googleBooksBreaker ?? ApiCircuitBreaker(),
+  })  : googleBooksBreaker = googleBooksBreaker ?? ApiCircuitBreaker(),
         // Discogs's authenticated quota is 60 req/min. Without a gate, a
         // batch scan can fan out N parallel requests and burn the bucket
         // in seconds. MusicBrainz already pre-throttles internally; this

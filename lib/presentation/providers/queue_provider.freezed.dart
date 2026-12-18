@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'queue_provider.dart';
@@ -9,6 +9,7 @@ part of 'queue_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -28,16 +29,21 @@ $QueueStateCopyWith<QueueState> get copyWith => _$QueueStateCopyWithImpl<QueueSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueState&&const DeepCollectionEquality().equals(other.items, items)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex)&&const DeepCollectionEquality().equals(other.history, history));
+  final _this = this as QueueState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueState&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.currentIndex, _this.currentIndex) || other.currentIndex == _this.currentIndex)&&const DeepCollectionEquality().equals(other.history, _this.history));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(items),currentIndex,const DeepCollectionEquality().hash(history));
+int get hashCode {
+  final _this = this as QueueState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.currentIndex,const DeepCollectionEquality().hash(_this.history));
+}
 
 @override
 String toString() {
-  return 'QueueState(items: $items, currentIndex: $currentIndex, history: $history)';
+  final _this = this as QueueState;
+  return 'QueueState(items: ${_this.items}, currentIndex: ${_this.currentIndex}, history: ${_this.history})';
 }
 
 
@@ -66,7 +72,7 @@ class _$QueueStateCopyWithImpl<$Res>
 /// Create a copy of QueueState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? currentIndex = null,Object? history = null,}) {
-  return _then(_self.copyWith(
+  return _then(QueueState(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<QueueItem>,currentIndex: null == currentIndex ? _self.currentIndex : currentIndex // ignore: cast_nullable_to_non_nullable
 as int,history: null == history ? _self.history : history // ignore: cast_nullable_to_non_nullable
@@ -205,7 +211,7 @@ return $default(_that.items,_that.currentIndex,_that.history);case _:
 
 
 class _QueueState implements QueueState {
-  const _QueueState({final  List<QueueItem> items = const [], this.currentIndex = -1, final  List<QueueItem> history = const []}): _items = items,_history = history;
+  const _QueueState({ List<QueueItem> items = const [], this.currentIndex = -1,  List<QueueItem> history = const []}): _items = items,_history = history;
   
 
 /// The ordered list of items in the queue.
@@ -239,16 +245,18 @@ _$QueueStateCopyWith<_QueueState> get copyWith => __$QueueStateCopyWithImpl<_Que
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueState&&const DeepCollectionEquality().equals(other._items, _items)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex)&&const DeepCollectionEquality().equals(other._history, _history));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueState&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex)&&const DeepCollectionEquality().equals(other.history, _history));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),currentIndex,const DeepCollectionEquality().hash(_history));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),currentIndex,const DeepCollectionEquality().hash(_history));
+}
 
 @override
 String toString() {
-  return 'QueueState(items: $items, currentIndex: $currentIndex, history: $history)';
+    return 'QueueState(items: $items, currentIndex: $currentIndex, history: $history)';
 }
 
 

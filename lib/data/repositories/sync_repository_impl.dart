@@ -17,12 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SyncRepositoryImpl implements ISyncRepository {
   SyncRepositoryImpl({
-    required MediaItemsDao mediaItemsDao,
-    required SyncLogDao syncLogDao,
-    required PostgresSyncClient syncClient,
-  })  : _mediaItemsDao = mediaItemsDao,
-        _syncLogDao = syncLogDao,
-        _syncClient = syncClient;
+    required this._mediaItemsDao,
+    required this._syncLogDao,
+    required this._syncClient,
+  });
 
   final MediaItemsDao _mediaItemsDao;
   final SyncLogDao _syncLogDao;

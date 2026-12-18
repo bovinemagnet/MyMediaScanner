@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'batch_metadata_edit_provider.dart';
@@ -9,6 +9,7 @@ part of 'batch_metadata_edit_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -31,16 +32,21 @@ $BatchMetadataEditStateCopyWith<BatchMetadataEditState> get copyWith => _$BatchM
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BatchMetadataEditState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.pendingChanges, pendingChanges)&&const DeepCollectionEquality().equals(other.originalValues, originalValues)&&(identical(other.affectedTrackCount, affectedTrackCount) || other.affectedTrackCount == affectedTrackCount)&&(identical(other.affectedAlbumCount, affectedAlbumCount) || other.affectedAlbumCount == affectedAlbumCount)&&(identical(other.error, error) || other.error == error));
+  final _this = this as BatchMetadataEditState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BatchMetadataEditState&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.pendingChanges, _this.pendingChanges)&&const DeepCollectionEquality().equals(other.originalValues, _this.originalValues)&&(identical(other.affectedTrackCount, _this.affectedTrackCount) || other.affectedTrackCount == _this.affectedTrackCount)&&(identical(other.affectedAlbumCount, _this.affectedAlbumCount) || other.affectedAlbumCount == _this.affectedAlbumCount)&&(identical(other.error, _this.error) || other.error == _this.error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(pendingChanges),const DeepCollectionEquality().hash(originalValues),affectedTrackCount,affectedAlbumCount,error);
+int get hashCode {
+  final _this = this as BatchMetadataEditState;
+  return Object.hash(runtimeType,_this.status,const DeepCollectionEquality().hash(_this.pendingChanges),const DeepCollectionEquality().hash(_this.originalValues),_this.affectedTrackCount,_this.affectedAlbumCount,_this.error);
+}
 
 @override
 String toString() {
-  return 'BatchMetadataEditState(status: $status, pendingChanges: $pendingChanges, originalValues: $originalValues, affectedTrackCount: $affectedTrackCount, affectedAlbumCount: $affectedAlbumCount, error: $error)';
+  final _this = this as BatchMetadataEditState;
+  return 'BatchMetadataEditState(status: ${_this.status}, pendingChanges: ${_this.pendingChanges}, originalValues: ${_this.originalValues}, affectedTrackCount: ${_this.affectedTrackCount}, affectedAlbumCount: ${_this.affectedAlbumCount}, error: ${_this.error})';
 }
 
 
@@ -69,7 +75,7 @@ class _$BatchMetadataEditStateCopyWithImpl<$Res>
 /// Create a copy of BatchMetadataEditState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? pendingChanges = null,Object? originalValues = null,Object? affectedTrackCount = null,Object? affectedAlbumCount = null,Object? error = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(BatchMetadataEditState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as BatchEditStatus,pendingChanges: null == pendingChanges ? _self.pendingChanges : pendingChanges // ignore: cast_nullable_to_non_nullable
 as Map<String, Map<String, String>>,originalValues: null == originalValues ? _self.originalValues : originalValues // ignore: cast_nullable_to_non_nullable
@@ -211,7 +217,7 @@ return $default(_that.status,_that.pendingChanges,_that.originalValues,_that.aff
 
 
 class _BatchMetadataEditState implements BatchMetadataEditState {
-  const _BatchMetadataEditState({this.status = BatchEditStatus.idle, final  Map<String, Map<String, String>> pendingChanges = const {}, final  Map<String, Map<String, String>> originalValues = const {}, this.affectedTrackCount = 0, this.affectedAlbumCount = 0, this.error}): _pendingChanges = pendingChanges,_originalValues = originalValues;
+  const _BatchMetadataEditState({this.status = BatchEditStatus.idle,  Map<String, Map<String, String>> pendingChanges = const {},  Map<String, Map<String, String>> originalValues = const {}, this.affectedTrackCount = 0, this.affectedAlbumCount = 0, this.error}): _pendingChanges = pendingChanges,_originalValues = originalValues;
   
 
 /// Current lifecycle status.
@@ -251,16 +257,18 @@ _$BatchMetadataEditStateCopyWith<_BatchMetadataEditState> get copyWith => __$Bat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BatchMetadataEditState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._pendingChanges, _pendingChanges)&&const DeepCollectionEquality().equals(other._originalValues, _originalValues)&&(identical(other.affectedTrackCount, affectedTrackCount) || other.affectedTrackCount == affectedTrackCount)&&(identical(other.affectedAlbumCount, affectedAlbumCount) || other.affectedAlbumCount == affectedAlbumCount)&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BatchMetadataEditState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.pendingChanges, _pendingChanges)&&const DeepCollectionEquality().equals(other.originalValues, _originalValues)&&(identical(other.affectedTrackCount, affectedTrackCount) || other.affectedTrackCount == affectedTrackCount)&&(identical(other.affectedAlbumCount, affectedAlbumCount) || other.affectedAlbumCount == affectedAlbumCount)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_pendingChanges),const DeepCollectionEquality().hash(_originalValues),affectedTrackCount,affectedAlbumCount,error);
+int get hashCode {
+    return Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_pendingChanges),const DeepCollectionEquality().hash(_originalValues),affectedTrackCount,affectedAlbumCount,error);
+}
 
 @override
 String toString() {
-  return 'BatchMetadataEditState(status: $status, pendingChanges: $pendingChanges, originalValues: $originalValues, affectedTrackCount: $affectedTrackCount, affectedAlbumCount: $affectedAlbumCount, error: $error)';
+    return 'BatchMetadataEditState(status: $status, pendingChanges: $pendingChanges, originalValues: $originalValues, affectedTrackCount: $affectedTrackCount, affectedAlbumCount: $affectedAlbumCount, error: $error)';
 }
 
 

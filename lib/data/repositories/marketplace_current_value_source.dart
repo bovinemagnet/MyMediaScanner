@@ -15,10 +15,9 @@ class MarketplaceCurrentValueSource implements ICurrentValueSource {
   const MarketplaceCurrentValueSource({
     required DiscogsApi? discogsApi,
     PriceChartingApi? priceChartingApi,
-    String? priceChartingToken,
+    this._priceChartingToken,
   })  : _discogs = discogsApi,
-        _priceCharting = priceChartingApi,
-        _priceChartingToken = priceChartingToken;
+        _priceCharting = priceChartingApi;
 
   final DiscogsApi? _discogs;
   final PriceChartingApi? _priceCharting;

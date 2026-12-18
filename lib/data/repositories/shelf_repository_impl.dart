@@ -10,10 +10,9 @@ import 'package:uuid/uuid.dart';
 
 class ShelfRepositoryImpl implements IShelfRepository {
   ShelfRepositoryImpl({
-    required ShelvesDao shelvesDao,
-    required SyncLogDao syncLogDao,
-  })  : _shelvesDao = shelvesDao,
-        _syncLogDao = syncLogDao;
+    required this._shelvesDao,
+    required this._syncLogDao,
+  });
 
   final ShelvesDao _shelvesDao;
   final SyncLogDao _syncLogDao;

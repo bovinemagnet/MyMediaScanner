@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'playlist_track.dart';
@@ -9,6 +9,7 @@ part of 'playlist_track.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $PlaylistTrackCopyWith<PlaylistTrack> get copyWith => _$PlaylistTrackCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaylistTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.playlistId, playlistId) || other.playlistId == playlistId)&&(identical(other.ripTrackId, ripTrackId) || other.ripTrackId == ripTrackId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt));
+  final _this = this as PlaylistTrack;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaylistTrack&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.playlistId, _this.playlistId) || other.playlistId == _this.playlistId)&&(identical(other.ripTrackId, _this.ripTrackId) || other.ripTrackId == _this.ripTrackId)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.addedAt, _this.addedAt) || other.addedAt == _this.addedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,playlistId,ripTrackId,sortOrder,addedAt);
+int get hashCode {
+  final _this = this as PlaylistTrack;
+  return Object.hash(runtimeType,_this.id,_this.playlistId,_this.ripTrackId,_this.sortOrder,_this.addedAt);
+}
 
 @override
 String toString() {
-  return 'PlaylistTrack(id: $id, playlistId: $playlistId, ripTrackId: $ripTrackId, sortOrder: $sortOrder, addedAt: $addedAt)';
+  final _this = this as PlaylistTrack;
+  return 'PlaylistTrack(id: ${_this.id}, playlistId: ${_this.playlistId}, ripTrackId: ${_this.ripTrackId}, sortOrder: ${_this.sortOrder}, addedAt: ${_this.addedAt})';
 }
 
 
@@ -63,7 +69,7 @@ class _$PlaylistTrackCopyWithImpl<$Res>
 /// Create a copy of PlaylistTrack
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? playlistId = null,Object? ripTrackId = null,Object? sortOrder = null,Object? addedAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(PlaylistTrack(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,playlistId: null == playlistId ? _self.playlistId : playlistId // ignore: cast_nullable_to_non_nullable
 as String,ripTrackId: null == ripTrackId ? _self.ripTrackId : ripTrackId // ignore: cast_nullable_to_non_nullable
@@ -223,16 +229,18 @@ _$PlaylistTrackCopyWith<_PlaylistTrack> get copyWith => __$PlaylistTrackCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaylistTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.playlistId, playlistId) || other.playlistId == playlistId)&&(identical(other.ripTrackId, ripTrackId) || other.ripTrackId == ripTrackId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaylistTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.playlistId, playlistId) || other.playlistId == playlistId)&&(identical(other.ripTrackId, ripTrackId) || other.ripTrackId == ripTrackId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.addedAt, addedAt) || other.addedAt == addedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,playlistId,ripTrackId,sortOrder,addedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,playlistId,ripTrackId,sortOrder,addedAt);
+}
 
 @override
 String toString() {
-  return 'PlaylistTrack(id: $id, playlistId: $playlistId, ripTrackId: $ripTrackId, sortOrder: $sortOrder, addedAt: $addedAt)';
+    return 'PlaylistTrack(id: $id, playlistId: $playlistId, ripTrackId: $ripTrackId, sortOrder: $sortOrder, addedAt: $addedAt)';
 }
 
 

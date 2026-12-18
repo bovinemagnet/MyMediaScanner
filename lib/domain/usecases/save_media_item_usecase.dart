@@ -13,13 +13,10 @@ import 'package:uuid/uuid.dart';
 class SaveMediaItemUseCase {
   const SaveMediaItemUseCase({
     required IMediaItemRepository repository,
-    ResolveSeriesUseCase? resolveSeries,
-    MirrorOwnershipChangeUseCase? mirror,
-    bool Function()? readMirrorEnabled,
-  })  : _repo = repository,
-        _resolveSeries = resolveSeries,
-        _mirror = mirror,
-        _readMirrorEnabled = readMirrorEnabled;
+    this._resolveSeries,
+    this._mirror,
+    this._readMirrorEnabled,
+  })  : _repo = repository;
 
   final IMediaItemRepository _repo;
   final ResolveSeriesUseCase? _resolveSeries;

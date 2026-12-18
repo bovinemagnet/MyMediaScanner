@@ -10,10 +10,9 @@ import 'package:uuid/uuid.dart';
 
 class LoanRepositoryImpl implements ILoanRepository {
   LoanRepositoryImpl({
-    required LoansDao loansDao,
-    required SyncLogDao syncLogDao,
-  })  : _loansDao = loansDao,
-        _syncLogDao = syncLogDao;
+    required this._loansDao,
+    required this._syncLogDao,
+  });
 
   final LoansDao _loansDao;
   final SyncLogDao _syncLogDao;

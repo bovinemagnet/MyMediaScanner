@@ -29,7 +29,7 @@ final locationActionsProvider = Provider<LocationActions>((ref) {
 });
 
 class LocationActions {
-  LocationActions({required ILocationRepository repo}) : _repo = repo;
+  LocationActions({required this._repo});
 
   final ILocationRepository _repo;
   static const _uuid = Uuid();

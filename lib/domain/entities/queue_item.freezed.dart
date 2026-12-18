@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'queue_item.dart';
@@ -9,6 +9,7 @@ part of 'queue_item.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $QueueItemCopyWith<QueueItem> get copyWith => _$QueueItemCopyWithImpl<QueueItem>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueItem&&(identical(other.album, album) || other.album == album)&&(identical(other.track, track) || other.track == track)&&(identical(other.source, source) || other.source == source));
+  final _this = this as QueueItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueItem&&(identical(other.album, _this.album) || other.album == _this.album)&&(identical(other.track, _this.track) || other.track == _this.track)&&(identical(other.source, _this.source) || other.source == _this.source));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,album,track,source);
+int get hashCode {
+  final _this = this as QueueItem;
+  return Object.hash(runtimeType,_this.album,_this.track,_this.source);
+}
 
 @override
 String toString() {
-  return 'QueueItem(album: $album, track: $track, source: $source)';
+  final _this = this as QueueItem;
+  return 'QueueItem(album: ${_this.album}, track: ${_this.track}, source: ${_this.source})';
 }
 
 
@@ -63,7 +69,7 @@ class _$QueueItemCopyWithImpl<$Res>
 /// Create a copy of QueueItem
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? album = null,Object? track = null,Object? source = null,}) {
-  return _then(_self.copyWith(
+  return _then(QueueItem(
 album: null == album ? _self.album : album // ignore: cast_nullable_to_non_nullable
 as RipAlbum,track: null == track ? _self.track : track // ignore: cast_nullable_to_non_nullable
 as RipTrack,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
@@ -237,16 +243,18 @@ _$QueueItemCopyWith<_QueueItem> get copyWith => __$QueueItemCopyWithImpl<_QueueI
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueItem&&(identical(other.album, album) || other.album == album)&&(identical(other.track, track) || other.track == track)&&(identical(other.source, source) || other.source == source));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueItem&&(identical(other.album, album) || other.album == album)&&(identical(other.track, track) || other.track == track)&&(identical(other.source, source) || other.source == source));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,album,track,source);
+int get hashCode {
+    return Object.hash(runtimeType,album,track,source);
+}
 
 @override
 String toString() {
-  return 'QueueItem(album: $album, track: $track, source: $source)';
+    return 'QueueItem(album: $album, track: $track, source: $source)';
 }
 
 

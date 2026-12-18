@@ -10,10 +10,9 @@ import 'package:uuid/uuid.dart';
 
 class TagRepositoryImpl implements ITagRepository {
   TagRepositoryImpl({
-    required TagsDao tagsDao,
-    required SyncLogDao syncLogDao,
-  })  : _tagsDao = tagsDao,
-        _syncLogDao = syncLogDao;
+    required this._tagsDao,
+    required this._syncLogDao,
+  });
 
   final TagsDao _tagsDao;
   final SyncLogDao _syncLogDao;

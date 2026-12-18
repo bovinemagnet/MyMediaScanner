@@ -15,10 +15,9 @@ import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart
 /// Orchestrates writing metadata to FLAC files and updating the database.
 class EditRipMetadataUseCase {
   const EditRipMetadataUseCase({
-    required IRipLibraryRepository repository,
-    required MetaflacWriter writer,
-  })  : _repository = repository,
-        _writer = writer;
+    required this._repository,
+    required this._writer,
+  });
 
   final IRipLibraryRepository _repository;
   final MetaflacWriter _writer;

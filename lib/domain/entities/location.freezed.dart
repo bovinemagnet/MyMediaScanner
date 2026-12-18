@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'location.dart';
@@ -9,6 +9,7 @@ part of 'location.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $LocationCopyWith<Location> get copyWith => _$LocationCopyWithImpl<Location>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Location&&(identical(other.id, id) || other.id == id)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+  final _this = this as Location;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Location&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.parentId, _this.parentId) || other.parentId == _this.parentId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.deleted, _this.deleted) || other.deleted == _this.deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,parentId,name,sortOrder,updatedAt,deleted);
+int get hashCode {
+  final _this = this as Location;
+  return Object.hash(runtimeType,_this.id,_this.parentId,_this.name,_this.sortOrder,_this.updatedAt,_this.deleted);
+}
 
 @override
 String toString() {
-  return 'Location(id: $id, parentId: $parentId, name: $name, sortOrder: $sortOrder, updatedAt: $updatedAt, deleted: $deleted)';
+  final _this = this as Location;
+  return 'Location(id: ${_this.id}, parentId: ${_this.parentId}, name: ${_this.name}, sortOrder: ${_this.sortOrder}, updatedAt: ${_this.updatedAt}, deleted: ${_this.deleted})';
 }
 
 
@@ -63,7 +69,7 @@ class _$LocationCopyWithImpl<$Res>
 /// Create a copy of Location
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? parentId = freezed,Object? name = null,Object? sortOrder = null,Object? updatedAt = null,Object? deleted = null,}) {
-  return _then(_self.copyWith(
+  return _then(Location(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,parentId: freezed == parentId ? _self.parentId : parentId // ignore: cast_nullable_to_non_nullable
 as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -225,16 +231,18 @@ _$LocationCopyWith<_Location> get copyWith => __$LocationCopyWithImpl<_Location>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Location&&(identical(other.id, id) || other.id == id)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Location&&(identical(other.id, id) || other.id == id)&&(identical(other.parentId, parentId) || other.parentId == parentId)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,parentId,name,sortOrder,updatedAt,deleted);
+int get hashCode {
+    return Object.hash(runtimeType,id,parentId,name,sortOrder,updatedAt,deleted);
+}
 
 @override
 String toString() {
-  return 'Location(id: $id, parentId: $parentId, name: $name, sortOrder: $sortOrder, updatedAt: $updatedAt, deleted: $deleted)';
+    return 'Location(id: $id, parentId: $parentId, name: $name, sortOrder: $sortOrder, updatedAt: $updatedAt, deleted: $deleted)';
 }
 
 

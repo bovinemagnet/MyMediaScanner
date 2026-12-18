@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'recommendation.dart';
@@ -9,6 +9,7 @@ part of 'recommendation.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $RecommendationReasonCopyWith<RecommendationReason> get copyWith => _$Recommenda
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationReason&&(identical(other.label, label) || other.label == label)&&(identical(other.weight, weight) || other.weight == weight));
+  final _this = this as RecommendationReason;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecommendationReason&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.weight, _this.weight) || other.weight == _this.weight));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,label,weight);
+int get hashCode {
+  final _this = this as RecommendationReason;
+  return Object.hash(runtimeType,_this.label,_this.weight);
+}
 
 @override
 String toString() {
-  return 'RecommendationReason(label: $label, weight: $weight)';
+  final _this = this as RecommendationReason;
+  return 'RecommendationReason(label: ${_this.label}, weight: ${_this.weight})';
 }
 
 
@@ -63,7 +69,7 @@ class _$RecommendationReasonCopyWithImpl<$Res>
 /// Create a copy of RecommendationReason
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? weight = null,}) {
-  return _then(_self.copyWith(
+  return _then(RecommendationReason(
 label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,weight: null == weight ? _self.weight : weight // ignore: cast_nullable_to_non_nullable
 as double,
@@ -217,16 +223,18 @@ _$RecommendationReasonCopyWith<_RecommendationReason> get copyWith => __$Recomme
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationReason&&(identical(other.label, label) || other.label == label)&&(identical(other.weight, weight) || other.weight == weight));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecommendationReason&&(identical(other.label, label) || other.label == label)&&(identical(other.weight, weight) || other.weight == weight));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,label,weight);
+int get hashCode {
+    return Object.hash(runtimeType,label,weight);
+}
 
 @override
 String toString() {
-  return 'RecommendationReason(label: $label, weight: $weight)';
+    return 'RecommendationReason(label: $label, weight: $weight)';
 }
 
 
@@ -279,16 +287,21 @@ $RecommendationCopyWith<Recommendation> get copyWith => _$RecommendationCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Recommendation&&(identical(other.item, item) || other.item == item)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, reasons));
+  final _this = this as Recommendation;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Recommendation&&(identical(other.item, _this.item) || other.item == _this.item)&&(identical(other.score, _this.score) || other.score == _this.score)&&const DeepCollectionEquality().equals(other.reasons, _this.reasons));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,item,score,const DeepCollectionEquality().hash(reasons));
+int get hashCode {
+  final _this = this as Recommendation;
+  return Object.hash(runtimeType,_this.item,_this.score,const DeepCollectionEquality().hash(_this.reasons));
+}
 
 @override
 String toString() {
-  return 'Recommendation(item: $item, score: $score, reasons: $reasons)';
+  final _this = this as Recommendation;
+  return 'Recommendation(item: ${_this.item}, score: ${_this.score}, reasons: ${_this.reasons})';
 }
 
 
@@ -317,7 +330,7 @@ class _$RecommendationCopyWithImpl<$Res>
 /// Create a copy of Recommendation
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? item = null,Object? score = null,Object? reasons = null,}) {
-  return _then(_self.copyWith(
+  return _then(Recommendation(
 item: null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
 as MediaItem,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as double,reasons: null == reasons ? _self.reasons : reasons // ignore: cast_nullable_to_non_nullable
@@ -465,7 +478,7 @@ return $default(_that.item,_that.score,_that.reasons);case _:
 
 
 class _Recommendation implements Recommendation {
-  const _Recommendation({required this.item, required this.score, required final  List<RecommendationReason> reasons}): _reasons = reasons;
+  const _Recommendation({required this.item, required this.score, required  List<RecommendationReason> reasons}): _reasons = reasons;
   
 
 @override final  MediaItem item;
@@ -488,16 +501,18 @@ _$RecommendationCopyWith<_Recommendation> get copyWith => __$RecommendationCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Recommendation&&(identical(other.item, item) || other.item == item)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other._reasons, _reasons));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Recommendation&&(identical(other.item, item) || other.item == item)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, _reasons));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,item,score,const DeepCollectionEquality().hash(_reasons));
+int get hashCode {
+    return Object.hash(runtimeType,item,score,const DeepCollectionEquality().hash(_reasons));
+}
 
 @override
 String toString() {
-  return 'Recommendation(item: $item, score: $score, reasons: $reasons)';
+    return 'Recommendation(item: $item, score: $score, reasons: $reasons)';
 }
 
 
@@ -560,16 +575,21 @@ $WishlistSuggestionCopyWith<WishlistSuggestion> get copyWith => _$WishlistSugges
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WishlistSuggestion&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.genres, genres)&&(identical(other.source, source) || other.source == source)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, reasons));
+  final _this = this as WishlistSuggestion;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WishlistSuggestion&&(identical(other.externalId, _this.externalId) || other.externalId == _this.externalId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.year, _this.year) || other.year == _this.year)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.score, _this.score) || other.score == _this.score)&&const DeepCollectionEquality().equals(other.reasons, _this.reasons));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,externalId,title,subtitle,coverUrl,year,const DeepCollectionEquality().hash(genres),source,score,const DeepCollectionEquality().hash(reasons));
+int get hashCode {
+  final _this = this as WishlistSuggestion;
+  return Object.hash(runtimeType,_this.externalId,_this.title,_this.subtitle,_this.coverUrl,_this.year,const DeepCollectionEquality().hash(_this.genres),_this.source,_this.score,const DeepCollectionEquality().hash(_this.reasons));
+}
 
 @override
 String toString() {
-  return 'WishlistSuggestion(externalId: $externalId, title: $title, subtitle: $subtitle, coverUrl: $coverUrl, year: $year, genres: $genres, source: $source, score: $score, reasons: $reasons)';
+  final _this = this as WishlistSuggestion;
+  return 'WishlistSuggestion(externalId: ${_this.externalId}, title: ${_this.title}, subtitle: ${_this.subtitle}, coverUrl: ${_this.coverUrl}, year: ${_this.year}, genres: ${_this.genres}, source: ${_this.source}, score: ${_this.score}, reasons: ${_this.reasons})';
 }
 
 
@@ -598,7 +618,7 @@ class _$WishlistSuggestionCopyWithImpl<$Res>
 /// Create a copy of WishlistSuggestion
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? externalId = null,Object? title = null,Object? subtitle = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? genres = null,Object? source = null,Object? score = null,Object? reasons = null,}) {
-  return _then(_self.copyWith(
+  return _then(WishlistSuggestion(
 externalId: null == externalId ? _self.externalId : externalId // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
@@ -743,7 +763,7 @@ return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that
 
 
 class _WishlistSuggestion implements WishlistSuggestion {
-  const _WishlistSuggestion({required this.externalId, required this.title, this.subtitle, this.coverUrl, this.year, final  List<String> genres = const [], required this.source, required this.score, required final  List<RecommendationReason> reasons}): _genres = genres,_reasons = reasons;
+  const _WishlistSuggestion({required this.externalId, required this.title, this.subtitle, this.coverUrl, this.year,  List<String> genres = const [], required this.source, required this.score, required  List<RecommendationReason> reasons}): _genres = genres,_reasons = reasons;
   
 
 @override final  String externalId;
@@ -778,16 +798,18 @@ _$WishlistSuggestionCopyWith<_WishlistSuggestion> get copyWith => __$WishlistSug
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WishlistSuggestion&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other._genres, _genres)&&(identical(other.source, source) || other.source == source)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other._reasons, _reasons));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WishlistSuggestion&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.genres, _genres)&&(identical(other.source, source) || other.source == source)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, _reasons));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,externalId,title,subtitle,coverUrl,year,const DeepCollectionEquality().hash(_genres),source,score,const DeepCollectionEquality().hash(_reasons));
+int get hashCode {
+    return Object.hash(runtimeType,externalId,title,subtitle,coverUrl,year,const DeepCollectionEquality().hash(_genres),source,score,const DeepCollectionEquality().hash(_reasons));
+}
 
 @override
 String toString() {
-  return 'WishlistSuggestion(externalId: $externalId, title: $title, subtitle: $subtitle, coverUrl: $coverUrl, year: $year, genres: $genres, source: $source, score: $score, reasons: $reasons)';
+    return 'WishlistSuggestion(externalId: $externalId, title: $title, subtitle: $subtitle, coverUrl: $coverUrl, year: $year, genres: $genres, source: $source, score: $score, reasons: $reasons)';
 }
 
 

@@ -40,12 +40,10 @@ class GnudbApplyOutcome {
 /// Orchestrator for writing GnuDB metadata back to a rip album.
 class ApplyGnudbResultUseCase {
   const ApplyGnudbResultUseCase({
-    required EditRipMetadataUseCase editRipMetadata,
-    required SaveMediaItemUseCase saveMediaItem,
-    required IRipLibraryRepository repository,
-  })  : _editRipMetadata = editRipMetadata,
-        _saveMediaItem = saveMediaItem,
-        _repository = repository;
+    required this._editRipMetadata,
+    required this._saveMediaItem,
+    required this._repository,
+  });
 
   final EditRipMetadataUseCase _editRipMetadata;
   final SaveMediaItemUseCase _saveMediaItem;

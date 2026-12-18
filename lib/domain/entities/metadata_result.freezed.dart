@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'metadata_result.dart';
@@ -9,6 +9,7 @@ part of 'metadata_result.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -28,16 +29,21 @@ $MetadataResultCopyWith<MetadataResult> get copyWith => _$MetadataResultCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MetadataResult&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.description, description) || other.description == description)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.format, format) || other.format == format)&&const DeepCollectionEquality().equals(other.genres, genres)&&const DeepCollectionEquality().equals(other.extraMetadata, extraMetadata)&&const DeepCollectionEquality().equals(other.sourceApis, sourceApis)&&(identical(other.criticScore, criticScore) || other.criticScore == criticScore)&&(identical(other.criticSource, criticSource) || other.criticSource == criticSource)&&(identical(other.seriesExternalId, seriesExternalId) || other.seriesExternalId == seriesExternalId)&&(identical(other.seriesName, seriesName) || other.seriesName == seriesName)&&(identical(other.seriesPosition, seriesPosition) || other.seriesPosition == seriesPosition));
+  final _this = this as MetadataResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MetadataResult&&(identical(other.barcode, _this.barcode) || other.barcode == _this.barcode)&&(identical(other.barcodeType, _this.barcodeType) || other.barcodeType == _this.barcodeType)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.year, _this.year) || other.year == _this.year)&&(identical(other.publisher, _this.publisher) || other.publisher == _this.publisher)&&(identical(other.format, _this.format) || other.format == _this.format)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&const DeepCollectionEquality().equals(other.extraMetadata, _this.extraMetadata)&&const DeepCollectionEquality().equals(other.sourceApis, _this.sourceApis)&&(identical(other.criticScore, _this.criticScore) || other.criticScore == _this.criticScore)&&(identical(other.criticSource, _this.criticSource) || other.criticSource == _this.criticSource)&&(identical(other.seriesExternalId, _this.seriesExternalId) || other.seriesExternalId == _this.seriesExternalId)&&(identical(other.seriesName, _this.seriesName) || other.seriesName == _this.seriesName)&&(identical(other.seriesPosition, _this.seriesPosition) || other.seriesPosition == _this.seriesPosition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,barcode,barcodeType,mediaType,title,subtitle,description,coverUrl,year,publisher,format,const DeepCollectionEquality().hash(genres),const DeepCollectionEquality().hash(extraMetadata),const DeepCollectionEquality().hash(sourceApis),criticScore,criticSource,seriesExternalId,seriesName,seriesPosition);
+int get hashCode {
+  final _this = this as MetadataResult;
+  return Object.hash(runtimeType,_this.barcode,_this.barcodeType,_this.mediaType,_this.title,_this.subtitle,_this.description,_this.coverUrl,_this.year,_this.publisher,_this.format,const DeepCollectionEquality().hash(_this.genres),const DeepCollectionEquality().hash(_this.extraMetadata),const DeepCollectionEquality().hash(_this.sourceApis),_this.criticScore,_this.criticSource,_this.seriesExternalId,_this.seriesName,_this.seriesPosition);
+}
 
 @override
 String toString() {
-  return 'MetadataResult(barcode: $barcode, barcodeType: $barcodeType, mediaType: $mediaType, title: $title, subtitle: $subtitle, description: $description, coverUrl: $coverUrl, year: $year, publisher: $publisher, format: $format, genres: $genres, extraMetadata: $extraMetadata, sourceApis: $sourceApis, criticScore: $criticScore, criticSource: $criticSource, seriesExternalId: $seriesExternalId, seriesName: $seriesName, seriesPosition: $seriesPosition)';
+  final _this = this as MetadataResult;
+  return 'MetadataResult(barcode: ${_this.barcode}, barcodeType: ${_this.barcodeType}, mediaType: ${_this.mediaType}, title: ${_this.title}, subtitle: ${_this.subtitle}, description: ${_this.description}, coverUrl: ${_this.coverUrl}, year: ${_this.year}, publisher: ${_this.publisher}, format: ${_this.format}, genres: ${_this.genres}, extraMetadata: ${_this.extraMetadata}, sourceApis: ${_this.sourceApis}, criticScore: ${_this.criticScore}, criticSource: ${_this.criticSource}, seriesExternalId: ${_this.seriesExternalId}, seriesName: ${_this.seriesName}, seriesPosition: ${_this.seriesPosition})';
 }
 
 
@@ -66,7 +72,7 @@ class _$MetadataResultCopyWithImpl<$Res>
 /// Create a copy of MetadataResult
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? barcode = null,Object? barcodeType = null,Object? mediaType = freezed,Object? title = freezed,Object? subtitle = freezed,Object? description = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? publisher = freezed,Object? format = freezed,Object? genres = null,Object? extraMetadata = null,Object? sourceApis = null,Object? criticScore = freezed,Object? criticSource = freezed,Object? seriesExternalId = freezed,Object? seriesName = freezed,Object? seriesPosition = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(MetadataResult(
 barcode: null == barcode ? _self.barcode : barcode // ignore: cast_nullable_to_non_nullable
 as String,barcodeType: null == barcodeType ? _self.barcodeType : barcodeType // ignore: cast_nullable_to_non_nullable
 as String,mediaType: freezed == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
@@ -220,7 +226,7 @@ return $default(_that.barcode,_that.barcodeType,_that.mediaType,_that.title,_tha
 
 
 class _MetadataResult implements MetadataResult {
-  const _MetadataResult({required this.barcode, required this.barcodeType, this.mediaType, this.title, this.subtitle, this.description, this.coverUrl, this.year, this.publisher, this.format, final  List<String> genres = const [], final  Map<String, dynamic> extraMetadata = const {}, final  List<String> sourceApis = const [], this.criticScore, this.criticSource, this.seriesExternalId, this.seriesName, this.seriesPosition}): _genres = genres,_extraMetadata = extraMetadata,_sourceApis = sourceApis;
+  const _MetadataResult({required this.barcode, required this.barcodeType, this.mediaType, this.title, this.subtitle, this.description, this.coverUrl, this.year, this.publisher, this.format,  List<String> genres = const [],  Map<String, dynamic> extraMetadata = const {},  List<String> sourceApis = const [], this.criticScore, this.criticSource, this.seriesExternalId, this.seriesName, this.seriesPosition}): _genres = genres,_extraMetadata = extraMetadata,_sourceApis = sourceApis;
   
 
 @override final  String barcode;
@@ -273,16 +279,18 @@ _$MetadataResultCopyWith<_MetadataResult> get copyWith => __$MetadataResultCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MetadataResult&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.description, description) || other.description == description)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.format, format) || other.format == format)&&const DeepCollectionEquality().equals(other._genres, _genres)&&const DeepCollectionEquality().equals(other._extraMetadata, _extraMetadata)&&const DeepCollectionEquality().equals(other._sourceApis, _sourceApis)&&(identical(other.criticScore, criticScore) || other.criticScore == criticScore)&&(identical(other.criticSource, criticSource) || other.criticSource == criticSource)&&(identical(other.seriesExternalId, seriesExternalId) || other.seriesExternalId == seriesExternalId)&&(identical(other.seriesName, seriesName) || other.seriesName == seriesName)&&(identical(other.seriesPosition, seriesPosition) || other.seriesPosition == seriesPosition));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MetadataResult&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.description, description) || other.description == description)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.format, format) || other.format == format)&&const DeepCollectionEquality().equals(other.genres, _genres)&&const DeepCollectionEquality().equals(other.extraMetadata, _extraMetadata)&&const DeepCollectionEquality().equals(other.sourceApis, _sourceApis)&&(identical(other.criticScore, criticScore) || other.criticScore == criticScore)&&(identical(other.criticSource, criticSource) || other.criticSource == criticSource)&&(identical(other.seriesExternalId, seriesExternalId) || other.seriesExternalId == seriesExternalId)&&(identical(other.seriesName, seriesName) || other.seriesName == seriesName)&&(identical(other.seriesPosition, seriesPosition) || other.seriesPosition == seriesPosition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,barcode,barcodeType,mediaType,title,subtitle,description,coverUrl,year,publisher,format,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_extraMetadata),const DeepCollectionEquality().hash(_sourceApis),criticScore,criticSource,seriesExternalId,seriesName,seriesPosition);
+int get hashCode {
+    return Object.hash(runtimeType,barcode,barcodeType,mediaType,title,subtitle,description,coverUrl,year,publisher,format,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_extraMetadata),const DeepCollectionEquality().hash(_sourceApis),criticScore,criticSource,seriesExternalId,seriesName,seriesPosition);
+}
 
 @override
 String toString() {
-  return 'MetadataResult(barcode: $barcode, barcodeType: $barcodeType, mediaType: $mediaType, title: $title, subtitle: $subtitle, description: $description, coverUrl: $coverUrl, year: $year, publisher: $publisher, format: $format, genres: $genres, extraMetadata: $extraMetadata, sourceApis: $sourceApis, criticScore: $criticScore, criticSource: $criticSource, seriesExternalId: $seriesExternalId, seriesName: $seriesName, seriesPosition: $seriesPosition)';
+    return 'MetadataResult(barcode: $barcode, barcodeType: $barcodeType, mediaType: $mediaType, title: $title, subtitle: $subtitle, description: $description, coverUrl: $coverUrl, year: $year, publisher: $publisher, format: $format, genres: $genres, extraMetadata: $extraMetadata, sourceApis: $sourceApis, criticScore: $criticScore, criticSource: $criticSource, seriesExternalId: $seriesExternalId, seriesName: $seriesName, seriesPosition: $seriesPosition)';
 }
 
 

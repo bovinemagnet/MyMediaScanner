@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'insights_data.dart';
@@ -9,22 +9,18 @@ part of 'insights_data.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$InsightsData {
 
-// ── Collection overview ──────────────────────
- int get totalItems; Map<MediaType, int> get byMediaType; Map<int, int> get byYear; Map<String, int> get byGenre; double? get averageRating; int get ratedCount;// ── Growth timeline ──────────────────────────
-/// Items added per calendar month: {2026-01: 5, 2026-02: 12, ...}
- Map<String, int> get monthlyGrowth;// ── Lending statistics ───────────────────────
- int get activeLoansCount; int get overdueCount; int get totalLoansAllTime;/// Borrower name → active loan count
+ int get totalItems; Map<MediaType, int> get byMediaType; Map<int, int> get byYear; Map<String, int> get byGenre; double? get averageRating; int get ratedCount;/// Items added per calendar month: {2026-01: 5, 2026-02: 12, ...}
+ Map<String, int> get monthlyGrowth; int get activeLoansCount; int get overdueCount; int get totalLoansAllTime;/// Borrower name → active loan count
  Map<String, int> get topBorrowers;/// Media item title → total times lent
- Map<String, int> get mostBorrowedItems;// ── Rip coverage ────────────────────────────
- int get totalRipAlbums; int get matchedRipAlbums; int get unmatchedRipAlbums; int get totalRipSizeBytes;/// Music items in collection that have a matching rip
+ Map<String, int> get mostBorrowedItems; int get totalRipAlbums; int get matchedRipAlbums; int get unmatchedRipAlbums; int get totalRipSizeBytes;/// Music items in collection that have a matching rip
  int get musicItemsWithRips;/// Total music items in collection
- int get totalMusicItems;// ── Collection value ────────────────────────
-/// Sum of `pricePaid` over owned items, ignoring nulls. `null` when
+ int get totalMusicItems;/// Sum of `pricePaid` over owned items, ignoring nulls. `null` when
 /// no owned item has a recorded price.
  double? get totalValue;/// Top owned items by `pricePaid`, descending. Capped at five entries.
 /// Empty when no owned item has a recorded price.
@@ -44,16 +40,21 @@ $InsightsDataCopyWith<InsightsData> get copyWith => _$InsightsDataCopyWithImpl<I
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InsightsData&&(identical(other.totalItems, totalItems) || other.totalItems == totalItems)&&const DeepCollectionEquality().equals(other.byMediaType, byMediaType)&&const DeepCollectionEquality().equals(other.byYear, byYear)&&const DeepCollectionEquality().equals(other.byGenre, byGenre)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratedCount, ratedCount) || other.ratedCount == ratedCount)&&const DeepCollectionEquality().equals(other.monthlyGrowth, monthlyGrowth)&&(identical(other.activeLoansCount, activeLoansCount) || other.activeLoansCount == activeLoansCount)&&(identical(other.overdueCount, overdueCount) || other.overdueCount == overdueCount)&&(identical(other.totalLoansAllTime, totalLoansAllTime) || other.totalLoansAllTime == totalLoansAllTime)&&const DeepCollectionEquality().equals(other.topBorrowers, topBorrowers)&&const DeepCollectionEquality().equals(other.mostBorrowedItems, mostBorrowedItems)&&(identical(other.totalRipAlbums, totalRipAlbums) || other.totalRipAlbums == totalRipAlbums)&&(identical(other.matchedRipAlbums, matchedRipAlbums) || other.matchedRipAlbums == matchedRipAlbums)&&(identical(other.unmatchedRipAlbums, unmatchedRipAlbums) || other.unmatchedRipAlbums == unmatchedRipAlbums)&&(identical(other.totalRipSizeBytes, totalRipSizeBytes) || other.totalRipSizeBytes == totalRipSizeBytes)&&(identical(other.musicItemsWithRips, musicItemsWithRips) || other.musicItemsWithRips == musicItemsWithRips)&&(identical(other.totalMusicItems, totalMusicItems) || other.totalMusicItems == totalMusicItems)&&(identical(other.totalValue, totalValue) || other.totalValue == totalValue)&&const DeepCollectionEquality().equals(other.topValueItems, topValueItems)&&const DeepCollectionEquality().equals(other.valueByMediaType, valueByMediaType)&&const DeepCollectionEquality().equals(other.valueByAcquisitionMonth, valueByAcquisitionMonth));
+  final _this = this as InsightsData;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InsightsData&&(identical(other.totalItems, _this.totalItems) || other.totalItems == _this.totalItems)&&const DeepCollectionEquality().equals(other.byMediaType, _this.byMediaType)&&const DeepCollectionEquality().equals(other.byYear, _this.byYear)&&const DeepCollectionEquality().equals(other.byGenre, _this.byGenre)&&(identical(other.averageRating, _this.averageRating) || other.averageRating == _this.averageRating)&&(identical(other.ratedCount, _this.ratedCount) || other.ratedCount == _this.ratedCount)&&const DeepCollectionEquality().equals(other.monthlyGrowth, _this.monthlyGrowth)&&(identical(other.activeLoansCount, _this.activeLoansCount) || other.activeLoansCount == _this.activeLoansCount)&&(identical(other.overdueCount, _this.overdueCount) || other.overdueCount == _this.overdueCount)&&(identical(other.totalLoansAllTime, _this.totalLoansAllTime) || other.totalLoansAllTime == _this.totalLoansAllTime)&&const DeepCollectionEquality().equals(other.topBorrowers, _this.topBorrowers)&&const DeepCollectionEquality().equals(other.mostBorrowedItems, _this.mostBorrowedItems)&&(identical(other.totalRipAlbums, _this.totalRipAlbums) || other.totalRipAlbums == _this.totalRipAlbums)&&(identical(other.matchedRipAlbums, _this.matchedRipAlbums) || other.matchedRipAlbums == _this.matchedRipAlbums)&&(identical(other.unmatchedRipAlbums, _this.unmatchedRipAlbums) || other.unmatchedRipAlbums == _this.unmatchedRipAlbums)&&(identical(other.totalRipSizeBytes, _this.totalRipSizeBytes) || other.totalRipSizeBytes == _this.totalRipSizeBytes)&&(identical(other.musicItemsWithRips, _this.musicItemsWithRips) || other.musicItemsWithRips == _this.musicItemsWithRips)&&(identical(other.totalMusicItems, _this.totalMusicItems) || other.totalMusicItems == _this.totalMusicItems)&&(identical(other.totalValue, _this.totalValue) || other.totalValue == _this.totalValue)&&const DeepCollectionEquality().equals(other.topValueItems, _this.topValueItems)&&const DeepCollectionEquality().equals(other.valueByMediaType, _this.valueByMediaType)&&const DeepCollectionEquality().equals(other.valueByAcquisitionMonth, _this.valueByAcquisitionMonth));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,totalItems,const DeepCollectionEquality().hash(byMediaType),const DeepCollectionEquality().hash(byYear),const DeepCollectionEquality().hash(byGenre),averageRating,ratedCount,const DeepCollectionEquality().hash(monthlyGrowth),activeLoansCount,overdueCount,totalLoansAllTime,const DeepCollectionEquality().hash(topBorrowers),const DeepCollectionEquality().hash(mostBorrowedItems),totalRipAlbums,matchedRipAlbums,unmatchedRipAlbums,totalRipSizeBytes,musicItemsWithRips,totalMusicItems,totalValue,const DeepCollectionEquality().hash(topValueItems),const DeepCollectionEquality().hash(valueByMediaType),const DeepCollectionEquality().hash(valueByAcquisitionMonth)]);
+int get hashCode {
+  final _this = this as InsightsData;
+  return Object.hashAll([runtimeType,_this.totalItems,const DeepCollectionEquality().hash(_this.byMediaType),const DeepCollectionEquality().hash(_this.byYear),const DeepCollectionEquality().hash(_this.byGenre),_this.averageRating,_this.ratedCount,const DeepCollectionEquality().hash(_this.monthlyGrowth),_this.activeLoansCount,_this.overdueCount,_this.totalLoansAllTime,const DeepCollectionEquality().hash(_this.topBorrowers),const DeepCollectionEquality().hash(_this.mostBorrowedItems),_this.totalRipAlbums,_this.matchedRipAlbums,_this.unmatchedRipAlbums,_this.totalRipSizeBytes,_this.musicItemsWithRips,_this.totalMusicItems,_this.totalValue,const DeepCollectionEquality().hash(_this.topValueItems),const DeepCollectionEquality().hash(_this.valueByMediaType),const DeepCollectionEquality().hash(_this.valueByAcquisitionMonth)]);
+}
 
 @override
 String toString() {
-  return 'InsightsData(totalItems: $totalItems, byMediaType: $byMediaType, byYear: $byYear, byGenre: $byGenre, averageRating: $averageRating, ratedCount: $ratedCount, monthlyGrowth: $monthlyGrowth, activeLoansCount: $activeLoansCount, overdueCount: $overdueCount, totalLoansAllTime: $totalLoansAllTime, topBorrowers: $topBorrowers, mostBorrowedItems: $mostBorrowedItems, totalRipAlbums: $totalRipAlbums, matchedRipAlbums: $matchedRipAlbums, unmatchedRipAlbums: $unmatchedRipAlbums, totalRipSizeBytes: $totalRipSizeBytes, musicItemsWithRips: $musicItemsWithRips, totalMusicItems: $totalMusicItems, totalValue: $totalValue, topValueItems: $topValueItems, valueByMediaType: $valueByMediaType, valueByAcquisitionMonth: $valueByAcquisitionMonth)';
+  final _this = this as InsightsData;
+  return 'InsightsData(totalItems: ${_this.totalItems}, byMediaType: ${_this.byMediaType}, byYear: ${_this.byYear}, byGenre: ${_this.byGenre}, averageRating: ${_this.averageRating}, ratedCount: ${_this.ratedCount}, monthlyGrowth: ${_this.monthlyGrowth}, activeLoansCount: ${_this.activeLoansCount}, overdueCount: ${_this.overdueCount}, totalLoansAllTime: ${_this.totalLoansAllTime}, topBorrowers: ${_this.topBorrowers}, mostBorrowedItems: ${_this.mostBorrowedItems}, totalRipAlbums: ${_this.totalRipAlbums}, matchedRipAlbums: ${_this.matchedRipAlbums}, unmatchedRipAlbums: ${_this.unmatchedRipAlbums}, totalRipSizeBytes: ${_this.totalRipSizeBytes}, musicItemsWithRips: ${_this.musicItemsWithRips}, totalMusicItems: ${_this.totalMusicItems}, totalValue: ${_this.totalValue}, topValueItems: ${_this.topValueItems}, valueByMediaType: ${_this.valueByMediaType}, valueByAcquisitionMonth: ${_this.valueByAcquisitionMonth})';
 }
 
 
@@ -82,7 +83,7 @@ class _$InsightsDataCopyWithImpl<$Res>
 /// Create a copy of InsightsData
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? totalItems = null,Object? byMediaType = null,Object? byYear = null,Object? byGenre = null,Object? averageRating = freezed,Object? ratedCount = null,Object? monthlyGrowth = null,Object? activeLoansCount = null,Object? overdueCount = null,Object? totalLoansAllTime = null,Object? topBorrowers = null,Object? mostBorrowedItems = null,Object? totalRipAlbums = null,Object? matchedRipAlbums = null,Object? unmatchedRipAlbums = null,Object? totalRipSizeBytes = null,Object? musicItemsWithRips = null,Object? totalMusicItems = null,Object? totalValue = freezed,Object? topValueItems = null,Object? valueByMediaType = null,Object? valueByAcquisitionMonth = null,}) {
-  return _then(_self.copyWith(
+  return _then(InsightsData(
 totalItems: null == totalItems ? _self.totalItems : totalItems // ignore: cast_nullable_to_non_nullable
 as int,byMediaType: null == byMediaType ? _self.byMediaType : byMediaType // ignore: cast_nullable_to_non_nullable
 as Map<MediaType, int>,byYear: null == byYear ? _self.byYear : byYear // ignore: cast_nullable_to_non_nullable
@@ -240,10 +241,9 @@ return $default(_that.totalItems,_that.byMediaType,_that.byYear,_that.byGenre,_t
 
 
 class _InsightsData implements InsightsData {
-  const _InsightsData({required this.totalItems, required final  Map<MediaType, int> byMediaType, required final  Map<int, int> byYear, required final  Map<String, int> byGenre, required this.averageRating, required this.ratedCount, required final  Map<String, int> monthlyGrowth, required this.activeLoansCount, required this.overdueCount, required this.totalLoansAllTime, required final  Map<String, int> topBorrowers, required final  Map<String, int> mostBorrowedItems, required this.totalRipAlbums, required this.matchedRipAlbums, required this.unmatchedRipAlbums, required this.totalRipSizeBytes, required this.musicItemsWithRips, required this.totalMusicItems, this.totalValue, final  List<TopValueItem> topValueItems = const <TopValueItem>[], final  Map<MediaType, double> valueByMediaType = const <MediaType, double>{}, final  Map<String, double> valueByAcquisitionMonth = const <String, double>{}}): _byMediaType = byMediaType,_byYear = byYear,_byGenre = byGenre,_monthlyGrowth = monthlyGrowth,_topBorrowers = topBorrowers,_mostBorrowedItems = mostBorrowedItems,_topValueItems = topValueItems,_valueByMediaType = valueByMediaType,_valueByAcquisitionMonth = valueByAcquisitionMonth;
+  const _InsightsData({required this.totalItems, required  Map<MediaType, int> byMediaType, required  Map<int, int> byYear, required  Map<String, int> byGenre, required this.averageRating, required this.ratedCount, required  Map<String, int> monthlyGrowth, required this.activeLoansCount, required this.overdueCount, required this.totalLoansAllTime, required  Map<String, int> topBorrowers, required  Map<String, int> mostBorrowedItems, required this.totalRipAlbums, required this.matchedRipAlbums, required this.unmatchedRipAlbums, required this.totalRipSizeBytes, required this.musicItemsWithRips, required this.totalMusicItems, this.totalValue,  List<TopValueItem> topValueItems = const <TopValueItem>[],  Map<MediaType, double> valueByMediaType = const <MediaType, double>{},  Map<String, double> valueByAcquisitionMonth = const <String, double>{}}): _byMediaType = byMediaType,_byYear = byYear,_byGenre = byGenre,_monthlyGrowth = monthlyGrowth,_topBorrowers = topBorrowers,_mostBorrowedItems = mostBorrowedItems,_topValueItems = topValueItems,_valueByMediaType = valueByMediaType,_valueByAcquisitionMonth = valueByAcquisitionMonth;
   
 
-// ── Collection overview ──────────────────────
 @override final  int totalItems;
  final  Map<MediaType, int> _byMediaType;
 @override Map<MediaType, int> get byMediaType {
@@ -268,10 +268,8 @@ class _InsightsData implements InsightsData {
 
 @override final  double? averageRating;
 @override final  int ratedCount;
-// ── Growth timeline ──────────────────────────
 /// Items added per calendar month: {2026-01: 5, 2026-02: 12, ...}
  final  Map<String, int> _monthlyGrowth;
-// ── Growth timeline ──────────────────────────
 /// Items added per calendar month: {2026-01: 5, 2026-02: 12, ...}
 @override Map<String, int> get monthlyGrowth {
   if (_monthlyGrowth is EqualUnmodifiableMapView) return _monthlyGrowth;
@@ -279,7 +277,6 @@ class _InsightsData implements InsightsData {
   return EqualUnmodifiableMapView(_monthlyGrowth);
 }
 
-// ── Lending statistics ───────────────────────
 @override final  int activeLoansCount;
 @override final  int overdueCount;
 @override final  int totalLoansAllTime;
@@ -301,7 +298,6 @@ class _InsightsData implements InsightsData {
   return EqualUnmodifiableMapView(_mostBorrowedItems);
 }
 
-// ── Rip coverage ────────────────────────────
 @override final  int totalRipAlbums;
 @override final  int matchedRipAlbums;
 @override final  int unmatchedRipAlbums;
@@ -310,7 +306,6 @@ class _InsightsData implements InsightsData {
 @override final  int musicItemsWithRips;
 /// Total music items in collection
 @override final  int totalMusicItems;
-// ── Collection value ────────────────────────
 /// Sum of `pricePaid` over owned items, ignoring nulls. `null` when
 /// no owned item has a recorded price.
 @override final  double? totalValue;
@@ -360,16 +355,18 @@ _$InsightsDataCopyWith<_InsightsData> get copyWith => __$InsightsDataCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InsightsData&&(identical(other.totalItems, totalItems) || other.totalItems == totalItems)&&const DeepCollectionEquality().equals(other._byMediaType, _byMediaType)&&const DeepCollectionEquality().equals(other._byYear, _byYear)&&const DeepCollectionEquality().equals(other._byGenre, _byGenre)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratedCount, ratedCount) || other.ratedCount == ratedCount)&&const DeepCollectionEquality().equals(other._monthlyGrowth, _monthlyGrowth)&&(identical(other.activeLoansCount, activeLoansCount) || other.activeLoansCount == activeLoansCount)&&(identical(other.overdueCount, overdueCount) || other.overdueCount == overdueCount)&&(identical(other.totalLoansAllTime, totalLoansAllTime) || other.totalLoansAllTime == totalLoansAllTime)&&const DeepCollectionEquality().equals(other._topBorrowers, _topBorrowers)&&const DeepCollectionEquality().equals(other._mostBorrowedItems, _mostBorrowedItems)&&(identical(other.totalRipAlbums, totalRipAlbums) || other.totalRipAlbums == totalRipAlbums)&&(identical(other.matchedRipAlbums, matchedRipAlbums) || other.matchedRipAlbums == matchedRipAlbums)&&(identical(other.unmatchedRipAlbums, unmatchedRipAlbums) || other.unmatchedRipAlbums == unmatchedRipAlbums)&&(identical(other.totalRipSizeBytes, totalRipSizeBytes) || other.totalRipSizeBytes == totalRipSizeBytes)&&(identical(other.musicItemsWithRips, musicItemsWithRips) || other.musicItemsWithRips == musicItemsWithRips)&&(identical(other.totalMusicItems, totalMusicItems) || other.totalMusicItems == totalMusicItems)&&(identical(other.totalValue, totalValue) || other.totalValue == totalValue)&&const DeepCollectionEquality().equals(other._topValueItems, _topValueItems)&&const DeepCollectionEquality().equals(other._valueByMediaType, _valueByMediaType)&&const DeepCollectionEquality().equals(other._valueByAcquisitionMonth, _valueByAcquisitionMonth));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InsightsData&&(identical(other.totalItems, totalItems) || other.totalItems == totalItems)&&const DeepCollectionEquality().equals(other.byMediaType, _byMediaType)&&const DeepCollectionEquality().equals(other.byYear, _byYear)&&const DeepCollectionEquality().equals(other.byGenre, _byGenre)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratedCount, ratedCount) || other.ratedCount == ratedCount)&&const DeepCollectionEquality().equals(other.monthlyGrowth, _monthlyGrowth)&&(identical(other.activeLoansCount, activeLoansCount) || other.activeLoansCount == activeLoansCount)&&(identical(other.overdueCount, overdueCount) || other.overdueCount == overdueCount)&&(identical(other.totalLoansAllTime, totalLoansAllTime) || other.totalLoansAllTime == totalLoansAllTime)&&const DeepCollectionEquality().equals(other.topBorrowers, _topBorrowers)&&const DeepCollectionEquality().equals(other.mostBorrowedItems, _mostBorrowedItems)&&(identical(other.totalRipAlbums, totalRipAlbums) || other.totalRipAlbums == totalRipAlbums)&&(identical(other.matchedRipAlbums, matchedRipAlbums) || other.matchedRipAlbums == matchedRipAlbums)&&(identical(other.unmatchedRipAlbums, unmatchedRipAlbums) || other.unmatchedRipAlbums == unmatchedRipAlbums)&&(identical(other.totalRipSizeBytes, totalRipSizeBytes) || other.totalRipSizeBytes == totalRipSizeBytes)&&(identical(other.musicItemsWithRips, musicItemsWithRips) || other.musicItemsWithRips == musicItemsWithRips)&&(identical(other.totalMusicItems, totalMusicItems) || other.totalMusicItems == totalMusicItems)&&(identical(other.totalValue, totalValue) || other.totalValue == totalValue)&&const DeepCollectionEquality().equals(other.topValueItems, _topValueItems)&&const DeepCollectionEquality().equals(other.valueByMediaType, _valueByMediaType)&&const DeepCollectionEquality().equals(other.valueByAcquisitionMonth, _valueByAcquisitionMonth));
 }
 
 
 @override
-int get hashCode => Object.hashAll([runtimeType,totalItems,const DeepCollectionEquality().hash(_byMediaType),const DeepCollectionEquality().hash(_byYear),const DeepCollectionEquality().hash(_byGenre),averageRating,ratedCount,const DeepCollectionEquality().hash(_monthlyGrowth),activeLoansCount,overdueCount,totalLoansAllTime,const DeepCollectionEquality().hash(_topBorrowers),const DeepCollectionEquality().hash(_mostBorrowedItems),totalRipAlbums,matchedRipAlbums,unmatchedRipAlbums,totalRipSizeBytes,musicItemsWithRips,totalMusicItems,totalValue,const DeepCollectionEquality().hash(_topValueItems),const DeepCollectionEquality().hash(_valueByMediaType),const DeepCollectionEquality().hash(_valueByAcquisitionMonth)]);
+int get hashCode {
+    return Object.hashAll([runtimeType,totalItems,const DeepCollectionEquality().hash(_byMediaType),const DeepCollectionEquality().hash(_byYear),const DeepCollectionEquality().hash(_byGenre),averageRating,ratedCount,const DeepCollectionEquality().hash(_monthlyGrowth),activeLoansCount,overdueCount,totalLoansAllTime,const DeepCollectionEquality().hash(_topBorrowers),const DeepCollectionEquality().hash(_mostBorrowedItems),totalRipAlbums,matchedRipAlbums,unmatchedRipAlbums,totalRipSizeBytes,musicItemsWithRips,totalMusicItems,totalValue,const DeepCollectionEquality().hash(_topValueItems),const DeepCollectionEquality().hash(_valueByMediaType),const DeepCollectionEquality().hash(_valueByAcquisitionMonth)]);
+}
 
 @override
 String toString() {
-  return 'InsightsData(totalItems: $totalItems, byMediaType: $byMediaType, byYear: $byYear, byGenre: $byGenre, averageRating: $averageRating, ratedCount: $ratedCount, monthlyGrowth: $monthlyGrowth, activeLoansCount: $activeLoansCount, overdueCount: $overdueCount, totalLoansAllTime: $totalLoansAllTime, topBorrowers: $topBorrowers, mostBorrowedItems: $mostBorrowedItems, totalRipAlbums: $totalRipAlbums, matchedRipAlbums: $matchedRipAlbums, unmatchedRipAlbums: $unmatchedRipAlbums, totalRipSizeBytes: $totalRipSizeBytes, musicItemsWithRips: $musicItemsWithRips, totalMusicItems: $totalMusicItems, totalValue: $totalValue, topValueItems: $topValueItems, valueByMediaType: $valueByMediaType, valueByAcquisitionMonth: $valueByAcquisitionMonth)';
+    return 'InsightsData(totalItems: $totalItems, byMediaType: $byMediaType, byYear: $byYear, byGenre: $byGenre, averageRating: $averageRating, ratedCount: $ratedCount, monthlyGrowth: $monthlyGrowth, activeLoansCount: $activeLoansCount, overdueCount: $overdueCount, totalLoansAllTime: $totalLoansAllTime, topBorrowers: $topBorrowers, mostBorrowedItems: $mostBorrowedItems, totalRipAlbums: $totalRipAlbums, matchedRipAlbums: $matchedRipAlbums, unmatchedRipAlbums: $unmatchedRipAlbums, totalRipSizeBytes: $totalRipSizeBytes, musicItemsWithRips: $musicItemsWithRips, totalMusicItems: $totalMusicItems, totalValue: $totalValue, topValueItems: $topValueItems, valueByMediaType: $valueByMediaType, valueByAcquisitionMonth: $valueByAcquisitionMonth)';
 }
 
 
