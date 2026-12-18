@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_bucket.dart';
@@ -68,7 +69,17 @@ class TmdbBucketScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: isDesktop ? null : AppBar(title: Text(_title)),
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(_title),
+              // Own shell branch opened from Settings, so there is no route
+              // to pop and no automatic back button.
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.go('/settings'),
+              ),
+            ),
       body: isDesktop
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

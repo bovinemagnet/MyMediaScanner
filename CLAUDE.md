@@ -150,8 +150,8 @@ reached from within one of those:
 | 9 | `/locations` | Locations | Yes | No (desktop only) |
 | 10 | `/series` | Series | Yes | No (desktop only) |
 | 11 | `/wishlist-suggestions` | Wishlist suggestions | Yes | No (from the dashboard) |
-| 12–15 | `/tmdb/{watchlist,rated,favourites,saved}` | TMDB account lists | When TMDB connected | No |
-| 16 | `/tmdb/conflicts` | TMDB sync conflicts | When conflicts exist | No |
+| 12–15 | `/tmdb/{watchlist,rated,favourites,saved}` | TMDB account lists | When TMDB connected | No (from Settings) |
+| 16 | `/tmdb/conflicts` | TMDB sync conflicts | When conflicts exist | No (from Settings) |
 
 Item detail routes are nested under collection: `/collection/item/:id`
 

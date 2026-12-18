@@ -282,9 +282,12 @@ int? shellIndexToBackBranch(int shellIndex) {
     3 => 1, // Shelves    -> Collection
     4 => 2, // Batch      -> Scanner
     11 => 0, // Suggestions -> Dashboard
-    // 7 Rips, 8 Wishlist, 9 Locations, 10 Series and 12-16 the TMDB
-    // account lists are all reached from the library.
-    >= 7 && <= 16 => 1, // -> Collection
+    // 12-16, the TMDB account lists and conflicts, are opened on mobile
+    // from the TMDB section of Settings.
+    >= 12 && <= 16 => 6, // -> Settings
+    // 7 Rips, 8 Wishlist, 9 Locations and 10 Series are reached from the
+    // library.
+    >= 7 && <= 10 => 1, // -> Collection
     _ => 0, // Everything else -> Dashboard
   };
 }

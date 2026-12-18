@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_item.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -41,8 +42,17 @@ class TmdbResolveConflictsScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar:
-          isDesktop ? null : AppBar(title: const Text('Resolve Conflicts')),
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: const Text('Resolve Conflicts'),
+              // Own shell branch opened from Settings, so there is no route
+              // to pop and no automatic back button.
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.go('/settings'),
+              ),
+            ),
       body: isDesktop
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
