@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,13 +23,20 @@ void main() {
   /// Mirrors the real router's shape closely enough to exercise dispatch:
   /// an indexed-stack shell whose branches each root their own navigator,
   /// with branch 1 owning a nested route.
+  late StatefulNavigationShell shell;
+
   GoRouter buildRouter() {
     return GoRouter(
       initialLocation: '/',
       routes: [
         StatefulShellRoute.indexedStack(
-          builder: (context, state, navigationShell) =>
-              Scaffold(body: navigationShell),
+          builder: (context, state, navigationShell) {
+            shell = navigationShell;
+            return ShellBackScope(
+              navigationShell: navigationShell,
+              child: Scaffold(body: navigationShell),
+            );
+          },
           branches: [
             StatefulShellBranch(
               routes: [
@@ -148,4 +156,95 @@ void main() {
       expect(find.text('item detail'), findsNothing);
     },
   );
+
+  /// On Android 15+ a back press only reaches Flutter if the framework last
+  /// told the platform it can handle one (`setFrameworkHandlesBack(true)`);
+  /// otherwise the OS takes it and closes the app without asking `PopScope`.
+  /// These record that flag, so unlike the tests above they *do* exercise
+  /// the path a modern device takes.
+  group('tells Android whether the framework handles back', () {
+    late List<bool> handlesBack;
+
+    setUp(() {
+      handlesBack = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+              handlesBack.add(call.arguments as bool);
+            }
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    Future<void> pumpAndroidApp(WidgetTester tester, GoRouter router) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpApp(tester, router);
+    }
+
+    Future<void> goBranch(WidgetTester tester, int index) async {
+      shell.goBranch(index);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('after returning to a branch from a sub-branch', (
+      tester,
+    ) async {
+      final router = buildRouter();
+      await pumpAndroidApp(tester, router);
+      await goBranch(tester, 1);
+      await goBranch(tester, 3);
+
+      await pressSystemBack(tester);
+      expect(find.text('collection'), findsOneWidget);
+
+      expect(
+        handlesBack.last,
+        isTrue,
+        reason: 'back from the library must go home, not close the app',
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('after switching back to a branch visited before', (
+      tester,
+    ) async {
+      final router = buildRouter();
+      await pumpAndroidApp(tester, router);
+      await goBranch(tester, 1);
+      await goBranch(tester, 2);
+      await goBranch(tester, 1);
+
+      expect(handlesBack.last, isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('after switching back to a branch with a nested route open', (
+      tester,
+    ) async {
+      final router = buildRouter();
+      await pumpAndroidApp(tester, router);
+      router.go('/collection/item');
+      await tester.pumpAndSettle();
+      await goBranch(tester, 0);
+      await goBranch(tester, 1);
+      expect(find.text('item detail'), findsOneWidget);
+
+      expect(handlesBack.last, isTrue, reason: 'back must pop the item detail');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('not on the dashboard, so back there still closes the app', (
+      tester,
+    ) async {
+      final router = buildRouter();
+      await pumpAndroidApp(tester, router);
+      await goBranch(tester, 1);
+      await goBranch(tester, 0);
+
+      expect(handlesBack, isNotEmpty);
+      expect(handlesBack.last, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 }
