@@ -7,6 +7,7 @@
 // Since: 0.0.0
 
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/app/app.dart';
@@ -55,7 +56,16 @@ extension IntegrationTestApp on WidgetTester {
       ),
     );
 
-    addTearDown(() => db.close());
+    // Unmount the app before closing the database. A passing test has
+    // already been unmounted by the framework, but after a failure the
+    // tree is left in place, and Riverpod keeps the subscriptions of
+    // hidden shell branches paused. Drift's close() waits for every
+    // query-stream listener to receive its done event, which a paused
+    // subscription never does, so the close (and the whole run) hangs.
+    addTearDown(() async {
+      await pumpWidget(const SizedBox.shrink());
+      await db.close();
+    });
 
     return (db: db, storage: storage);
   }
