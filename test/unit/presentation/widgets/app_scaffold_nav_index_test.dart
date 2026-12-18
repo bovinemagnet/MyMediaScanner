@@ -85,8 +85,20 @@ void main() {
       expect(shellIndexToBackBranch(6), shellIndexToBackBranch(11));
     });
 
+    test('sends the TMDB lists and conflicts back to Settings', () {
+      // On mobile they are opened only from the TMDB section of Settings,
+      // and their AppBar back buttons go to /settings.
+      for (var branch = 12; branch <= 16; branch++) {
+        expect(
+          shellIndexToBackBranch(branch),
+          6,
+          reason: 'branch $branch is reached from Settings',
+        );
+      }
+    });
+
     test('sends the remaining library-side branches to Collection', () {
-      for (final branch in [7, 9, 10, 12, 13, 14, 15, 16]) {
+      for (final branch in [7, 9, 10]) {
         expect(
           shellIndexToBackBranch(branch),
           1,
