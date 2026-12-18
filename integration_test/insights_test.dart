@@ -21,7 +21,7 @@ void main() {
       });
     }
 
-    testWidgets('renders Analytics header with empty collection',
+    testWidgets('renders Insights & Analytics header with empty collection',
         (tester) async {
       await setUpWideScreen(tester);
       await tester.pumpTestApp();
@@ -31,9 +31,9 @@ void main() {
       await tester.tap(find.text('Insights').first);
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
-      // Verify the Analytics header renders on desktop
+      // Verify the Insights & Analytics header renders on desktop
       expect(find.byType(StatisticsScreen), findsOneWidget);
-      expect(find.text('Analytics'), findsOneWidget);
+      expect(find.text('Insights & Analytics'), findsOneWidget);
     });
 
     testWidgets('shows zero items catalogued with empty collection',

@@ -51,7 +51,7 @@ void main() {
       // Navigate to Insights (index 5)
       await tester.tap(find.text('Insights'));
       await tester.pumpAndSettle();
-      expect(find.text('Analytics'), findsOneWidget);
+      expect(find.text('Insights & Analytics'), findsOneWidget);
 
       // Navigate to Settings (index 6)
       await tester.tap(find.text('Settings'));
