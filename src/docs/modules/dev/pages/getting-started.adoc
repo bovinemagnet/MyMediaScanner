@@ -31,7 +31,7 @@ After fetching dependencies, run code generation to produce the Drift database l
 
 [source,bash]
 ----
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ----
 
 NOTE: You must re-run code generation whenever you change a Drift table definition, a Freezed model annotation, or a Retrofit API interface.

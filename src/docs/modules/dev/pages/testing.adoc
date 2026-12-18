@@ -186,7 +186,7 @@ If tests fail with "missing concrete implementation" or similar errors after a s
 
 [source,bash]
 ----
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ----
 
 == Integration Tests

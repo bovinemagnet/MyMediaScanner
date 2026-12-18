@@ -50,7 +50,7 @@ jobs:
 
       - name: Run code generation
         timeout-minutes: 10
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
 
       - name: Analyse code
         run: flutter analyze
@@ -101,7 +101,7 @@ jobs:
 
       - name: Run code generation
         timeout-minutes: 10
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
 
       - name: Build debug APK
         run: flutter build apk --debug --flavor dev

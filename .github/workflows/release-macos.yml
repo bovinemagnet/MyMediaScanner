@@ -68,7 +68,7 @@ jobs:
           restore-keys: build-runner-${{ runner.os }}-
 
       - name: Run code generation
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
 
       - name: Analyse code
         run: flutter analyze
