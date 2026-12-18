@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'sync_record.dart';
@@ -9,6 +9,7 @@ part of 'sync_record.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $SyncRecordCopyWith<SyncRecord> get copyWith => _$SyncRecordCopyWithImpl<SyncRec
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncRecord&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.operation, operation) || other.operation == operation)&&const DeepCollectionEquality().equals(other.payload, payload)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  final _this = this as SyncRecord;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncRecord&&(identical(other.entityType, _this.entityType) || other.entityType == _this.entityType)&&(identical(other.entityId, _this.entityId) || other.entityId == _this.entityId)&&(identical(other.operation, _this.operation) || other.operation == _this.operation)&&const DeepCollectionEquality().equals(other.payload, _this.payload)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,entityType,entityId,operation,const DeepCollectionEquality().hash(payload),createdAt);
+int get hashCode {
+  final _this = this as SyncRecord;
+  return Object.hash(runtimeType,_this.entityType,_this.entityId,_this.operation,const DeepCollectionEquality().hash(_this.payload),_this.createdAt);
+}
 
 @override
 String toString() {
-  return 'SyncRecord(entityType: $entityType, entityId: $entityId, operation: $operation, payload: $payload, createdAt: $createdAt)';
+  final _this = this as SyncRecord;
+  return 'SyncRecord(entityType: ${_this.entityType}, entityId: ${_this.entityId}, operation: ${_this.operation}, payload: ${_this.payload}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$SyncRecordCopyWithImpl<$Res>
 /// Create a copy of SyncRecord
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? entityType = null,Object? entityId = null,Object? operation = null,Object? payload = null,Object? createdAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(SyncRecord(
 entityType: null == entityType ? _self.entityType : entityType // ignore: cast_nullable_to_non_nullable
 as String,entityId: null == entityId ? _self.entityId : entityId // ignore: cast_nullable_to_non_nullable
 as String,operation: null == operation ? _self.operation : operation // ignore: cast_nullable_to_non_nullable
@@ -207,7 +213,7 @@ return $default(_that.entityType,_that.entityId,_that.operation,_that.payload,_t
 @JsonSerializable()
 
 class _SyncRecord implements SyncRecord {
-  const _SyncRecord({required this.entityType, required this.entityId, required this.operation, required final  Map<String, dynamic> payload, required this.createdAt}): _payload = payload;
+  const _SyncRecord({required this.entityType, required this.entityId, required this.operation, required  Map<String, dynamic> payload, required this.createdAt}): _payload = payload;
   factory _SyncRecord.fromJson(Map<String, dynamic> json) => _$SyncRecordFromJson(json);
 
 @override final  String entityType;
@@ -235,16 +241,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncRecord&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.operation, operation) || other.operation == operation)&&const DeepCollectionEquality().equals(other._payload, _payload)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncRecord&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.operation, operation) || other.operation == operation)&&const DeepCollectionEquality().equals(other.payload, _payload)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,entityType,entityId,operation,const DeepCollectionEquality().hash(_payload),createdAt);
+int get hashCode {
+    return Object.hash(runtimeType,entityType,entityId,operation,const DeepCollectionEquality().hash(_payload),createdAt);
+}
 
 @override
 String toString() {
-  return 'SyncRecord(entityType: $entityType, entityId: $entityId, operation: $operation, payload: $payload, createdAt: $createdAt)';
+    return 'SyncRecord(entityType: $entityType, entityId: $entityId, operation: $operation, payload: $payload, createdAt: $createdAt)';
 }
 
 

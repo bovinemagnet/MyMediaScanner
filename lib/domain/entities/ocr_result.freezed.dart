@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'ocr_result.dart';
@@ -9,6 +9,7 @@ part of 'ocr_result.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $OcrTextBlockCopyWith<OcrTextBlock> get copyWith => _$OcrTextBlockCopyWithImpl<O
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrTextBlock&&(identical(other.text, text) || other.text == text)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.area, area) || other.area == area));
+  final _this = this as OcrTextBlock;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrTextBlock&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence)&&(identical(other.area, _this.area) || other.area == _this.area));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,text,confidence,area);
+int get hashCode {
+  final _this = this as OcrTextBlock;
+  return Object.hash(runtimeType,_this.text,_this.confidence,_this.area);
+}
 
 @override
 String toString() {
-  return 'OcrTextBlock(text: $text, confidence: $confidence, area: $area)';
+  final _this = this as OcrTextBlock;
+  return 'OcrTextBlock(text: ${_this.text}, confidence: ${_this.confidence}, area: ${_this.area})';
 }
 
 
@@ -63,7 +69,7 @@ class _$OcrTextBlockCopyWithImpl<$Res>
 /// Create a copy of OcrTextBlock
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? text = null,Object? confidence = null,Object? area = null,}) {
-  return _then(_self.copyWith(
+  return _then(OcrTextBlock(
 text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,confidence: null == confidence ? _self.confidence : confidence // ignore: cast_nullable_to_non_nullable
 as double,area: null == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
@@ -219,16 +225,18 @@ _$OcrTextBlockCopyWith<_OcrTextBlock> get copyWith => __$OcrTextBlockCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrTextBlock&&(identical(other.text, text) || other.text == text)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.area, area) || other.area == area));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrTextBlock&&(identical(other.text, text) || other.text == text)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.area, area) || other.area == area));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,text,confidence,area);
+int get hashCode {
+    return Object.hash(runtimeType,text,confidence,area);
+}
 
 @override
 String toString() {
-  return 'OcrTextBlock(text: $text, confidence: $confidence, area: $area)';
+    return 'OcrTextBlock(text: $text, confidence: $confidence, area: $area)';
 }
 
 
@@ -282,16 +290,21 @@ $OcrResultCopyWith<OcrResult> get copyWith => _$OcrResultCopyWithImpl<OcrResult>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrResult&&const DeepCollectionEquality().equals(other.blocks, blocks));
+  final _this = this as OcrResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrResult&&const DeepCollectionEquality().equals(other.blocks, _this.blocks));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(blocks));
+int get hashCode {
+  final _this = this as OcrResult;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.blocks));
+}
 
 @override
 String toString() {
-  return 'OcrResult(blocks: $blocks)';
+  final _this = this as OcrResult;
+  return 'OcrResult(blocks: ${_this.blocks})';
 }
 
 
@@ -320,7 +333,7 @@ class _$OcrResultCopyWithImpl<$Res>
 /// Create a copy of OcrResult
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? blocks = null,}) {
-  return _then(_self.copyWith(
+  return _then(OcrResult(
 blocks: null == blocks ? _self.blocks : blocks // ignore: cast_nullable_to_non_nullable
 as List<OcrTextBlock>,
   ));
@@ -457,7 +470,7 @@ return $default(_that.blocks);case _:
 
 
 class _OcrResult extends OcrResult {
-  const _OcrResult({final  List<OcrTextBlock> blocks = const []}): _blocks = blocks,super._();
+  const _OcrResult({ List<OcrTextBlock> blocks = const []}): _blocks = blocks,super._();
   
 
  final  List<OcrTextBlock> _blocks;
@@ -478,16 +491,18 @@ _$OcrResultCopyWith<_OcrResult> get copyWith => __$OcrResultCopyWithImpl<_OcrRes
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrResult&&const DeepCollectionEquality().equals(other._blocks, _blocks));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrResult&&const DeepCollectionEquality().equals(other.blocks, _blocks));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_blocks));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_blocks));
+}
 
 @override
 String toString() {
-  return 'OcrResult(blocks: $blocks)';
+    return 'OcrResult(blocks: $blocks)';
 }
 
 

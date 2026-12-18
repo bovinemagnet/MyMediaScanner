@@ -22,9 +22,8 @@ class DuplicateGroup {
 class ScanDuplicatesUseCase {
   const ScanDuplicatesUseCase({
     required IMediaItemRepository repository,
-    double fuzzyThreshold = 0.85,
-  })  : _repo = repository,
-        _fuzzyThreshold = fuzzyThreshold;
+    this._fuzzyThreshold = 0.85,
+  })  : _repo = repository;
 
   final IMediaItemRepository _repo;
   final double _fuzzyThreshold;

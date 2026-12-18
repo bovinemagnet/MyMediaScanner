@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'marketplace_price.dart';
@@ -9,6 +9,7 @@ part of 'marketplace_price.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $MarketplacePriceCopyWith<MarketplacePrice> get copyWith => _$MarketplacePriceCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MarketplacePrice&&(identical(other.value, value) || other.value == value)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.numForSale, numForSale) || other.numForSale == numForSale)&&(identical(other.source, source) || other.source == source)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt));
+  final _this = this as MarketplacePrice;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MarketplacePrice&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.numForSale, _this.numForSale) || other.numForSale == _this.numForSale)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.fetchedAt, _this.fetchedAt) || other.fetchedAt == _this.fetchedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,value,currency,numForSale,source,fetchedAt);
+int get hashCode {
+  final _this = this as MarketplacePrice;
+  return Object.hash(runtimeType,_this.value,_this.currency,_this.numForSale,_this.source,_this.fetchedAt);
+}
 
 @override
 String toString() {
-  return 'MarketplacePrice(value: $value, currency: $currency, numForSale: $numForSale, source: $source, fetchedAt: $fetchedAt)';
+  final _this = this as MarketplacePrice;
+  return 'MarketplacePrice(value: ${_this.value}, currency: ${_this.currency}, numForSale: ${_this.numForSale}, source: ${_this.source}, fetchedAt: ${_this.fetchedAt})';
 }
 
 
@@ -63,7 +69,7 @@ class _$MarketplacePriceCopyWithImpl<$Res>
 /// Create a copy of MarketplacePrice
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? value = null,Object? currency = null,Object? numForSale = null,Object? source = null,Object? fetchedAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(MarketplacePrice(
 value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as double,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,numForSale: null == numForSale ? _self.numForSale : numForSale // ignore: cast_nullable_to_non_nullable
@@ -223,16 +229,18 @@ _$MarketplacePriceCopyWith<_MarketplacePrice> get copyWith => __$MarketplacePric
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MarketplacePrice&&(identical(other.value, value) || other.value == value)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.numForSale, numForSale) || other.numForSale == numForSale)&&(identical(other.source, source) || other.source == source)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MarketplacePrice&&(identical(other.value, value) || other.value == value)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.numForSale, numForSale) || other.numForSale == numForSale)&&(identical(other.source, source) || other.source == source)&&(identical(other.fetchedAt, fetchedAt) || other.fetchedAt == fetchedAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,value,currency,numForSale,source,fetchedAt);
+int get hashCode {
+    return Object.hash(runtimeType,value,currency,numForSale,source,fetchedAt);
+}
 
 @override
 String toString() {
-  return 'MarketplacePrice(value: $value, currency: $currency, numForSale: $numForSale, source: $source, fetchedAt: $fetchedAt)';
+    return 'MarketplacePrice(value: $value, currency: $currency, numForSale: $numForSale, source: $source, fetchedAt: $fetchedAt)';
 }
 
 

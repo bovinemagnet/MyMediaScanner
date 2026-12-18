@@ -62,16 +62,12 @@ const int _pregapFrames = 150;
 /// Orchestrator for GnuDB metadata lookups keyed off a rip album's CUE.
 class LookupGnudbForRipUseCase {
   LookupGnudbForRipUseCase({
-    required IGnudbService api,
-    required IGnudbCandidateCache cache,
-    required IRipLibraryRepository repository,
-    required String rootPath,
+    required this._api,
+    required this._cache,
+    required this._repository,
+    required this._rootPath,
     CueFrameOffsetsLoader? loader,
-  })  : _api = api,
-        _cache = cache,
-        _repository = repository,
-        _rootPath = rootPath,
-        _loader = loader ?? _defaultLoader;
+  })  : _loader = loader ?? _defaultLoader;
 
   final IGnudbService _api;
   final IGnudbCandidateCache _cache;

@@ -17,14 +17,11 @@ import 'package:uuid/uuid.dart';
 
 class MediaItemRepositoryImpl implements IMediaItemRepository {
   MediaItemRepositoryImpl({
-    required MediaItemsDao mediaItemsDao,
-    required SyncLogDao syncLogDao,
-    MirrorOwnershipChangeUseCase? mirror,
-    bool Function()? readMirrorEnabled,
-  })  : _mediaItemsDao = mediaItemsDao,
-        _syncLogDao = syncLogDao,
-        _mirror = mirror,
-        _readMirrorEnabled = readMirrorEnabled;
+    required this._mediaItemsDao,
+    required this._syncLogDao,
+    this._mirror,
+    this._readMirrorEnabled,
+  });
 
   final MediaItemsDao _mediaItemsDao;
   final SyncLogDao _syncLogDao;

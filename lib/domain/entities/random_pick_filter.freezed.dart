@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'random_pick_filter.dart';
@@ -9,6 +9,7 @@ part of 'random_pick_filter.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $RandomPickFilterCopyWith<RandomPickFilter> get copyWith => _$RandomPickFilterCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RandomPickFilter&&(identical(other.shelfId, shelfId) || other.shelfId == shelfId)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.maxRuntimeMinutes, maxRuntimeMinutes) || other.maxRuntimeMinutes == maxRuntimeMinutes)&&(identical(other.maxPageCount, maxPageCount) || other.maxPageCount == maxPageCount)&&(identical(other.unratedOnly, unratedOnly) || other.unratedOnly == unratedOnly));
+  final _this = this as RandomPickFilter;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RandomPickFilter&&(identical(other.shelfId, _this.shelfId) || other.shelfId == _this.shelfId)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.genre, _this.genre) || other.genre == _this.genre)&&(identical(other.maxRuntimeMinutes, _this.maxRuntimeMinutes) || other.maxRuntimeMinutes == _this.maxRuntimeMinutes)&&(identical(other.maxPageCount, _this.maxPageCount) || other.maxPageCount == _this.maxPageCount)&&(identical(other.unratedOnly, _this.unratedOnly) || other.unratedOnly == _this.unratedOnly));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,shelfId,mediaType,genre,maxRuntimeMinutes,maxPageCount,unratedOnly);
+int get hashCode {
+  final _this = this as RandomPickFilter;
+  return Object.hash(runtimeType,_this.shelfId,_this.mediaType,_this.genre,_this.maxRuntimeMinutes,_this.maxPageCount,_this.unratedOnly);
+}
 
 @override
 String toString() {
-  return 'RandomPickFilter(shelfId: $shelfId, mediaType: $mediaType, genre: $genre, maxRuntimeMinutes: $maxRuntimeMinutes, maxPageCount: $maxPageCount, unratedOnly: $unratedOnly)';
+  final _this = this as RandomPickFilter;
+  return 'RandomPickFilter(shelfId: ${_this.shelfId}, mediaType: ${_this.mediaType}, genre: ${_this.genre}, maxRuntimeMinutes: ${_this.maxRuntimeMinutes}, maxPageCount: ${_this.maxPageCount}, unratedOnly: ${_this.unratedOnly})';
 }
 
 
@@ -63,7 +69,7 @@ class _$RandomPickFilterCopyWithImpl<$Res>
 /// Create a copy of RandomPickFilter
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? shelfId = freezed,Object? mediaType = freezed,Object? genre = freezed,Object? maxRuntimeMinutes = freezed,Object? maxPageCount = freezed,Object? unratedOnly = null,}) {
-  return _then(_self.copyWith(
+  return _then(RandomPickFilter(
 shelfId: freezed == shelfId ? _self.shelfId : shelfId // ignore: cast_nullable_to_non_nullable
 as String?,mediaType: freezed == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
 as MediaType?,genre: freezed == genre ? _self.genre : genre // ignore: cast_nullable_to_non_nullable
@@ -225,16 +231,18 @@ _$RandomPickFilterCopyWith<_RandomPickFilter> get copyWith => __$RandomPickFilte
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RandomPickFilter&&(identical(other.shelfId, shelfId) || other.shelfId == shelfId)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.maxRuntimeMinutes, maxRuntimeMinutes) || other.maxRuntimeMinutes == maxRuntimeMinutes)&&(identical(other.maxPageCount, maxPageCount) || other.maxPageCount == maxPageCount)&&(identical(other.unratedOnly, unratedOnly) || other.unratedOnly == unratedOnly));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RandomPickFilter&&(identical(other.shelfId, shelfId) || other.shelfId == shelfId)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.maxRuntimeMinutes, maxRuntimeMinutes) || other.maxRuntimeMinutes == maxRuntimeMinutes)&&(identical(other.maxPageCount, maxPageCount) || other.maxPageCount == maxPageCount)&&(identical(other.unratedOnly, unratedOnly) || other.unratedOnly == unratedOnly));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,shelfId,mediaType,genre,maxRuntimeMinutes,maxPageCount,unratedOnly);
+int get hashCode {
+    return Object.hash(runtimeType,shelfId,mediaType,genre,maxRuntimeMinutes,maxPageCount,unratedOnly);
+}
 
 @override
 String toString() {
-  return 'RandomPickFilter(shelfId: $shelfId, mediaType: $mediaType, genre: $genre, maxRuntimeMinutes: $maxRuntimeMinutes, maxPageCount: $maxPageCount, unratedOnly: $unratedOnly)';
+    return 'RandomPickFilter(shelfId: $shelfId, mediaType: $mediaType, genre: $genre, maxRuntimeMinutes: $maxRuntimeMinutes, maxPageCount: $maxPageCount, unratedOnly: $unratedOnly)';
 }
 
 

@@ -180,9 +180,9 @@ class _CollectionTableViewState extends ConsumerState<CollectionTableView> {
 /// which dramatically reduces widget count for large collections.
 class _CollectionDataSource extends DataTableSource {
   _CollectionDataSource({
-    required List<MediaItem> items,
+    required this._items,
     required this.onItemTap,
-  }) : _items = items;
+  });
 
   List<MediaItem> _items;
   ValueChanged<String> onItemTap;

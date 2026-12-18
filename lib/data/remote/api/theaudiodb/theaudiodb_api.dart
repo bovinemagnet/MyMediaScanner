@@ -8,9 +8,8 @@ import 'package:mymediascanner/data/remote/api/theaudiodb/models/theaudiodb_albu
 /// Uses manual Dio calls because the API key is a path segment rather
 /// than a query parameter or header. Free tier uses key "2".
 class TheAudioDbApi {
-  TheAudioDbApi({String apiKey = '2', Dio? dio})
-      : _apiKey = apiKey,
-        _dio = dio ??
+  TheAudioDbApi({this._apiKey = '2', Dio? dio})
+      : _dio = dio ??
             DioFactory.create(baseUrl: ApiConstants.theAudioDbBaseUrl);
 
   final String _apiKey;

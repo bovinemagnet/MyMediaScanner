@@ -10,10 +10,9 @@ import 'package:uuid/uuid.dart';
 
 class BorrowerRepositoryImpl implements IBorrowerRepository {
   BorrowerRepositoryImpl({
-    required BorrowersDao borrowersDao,
-    required SyncLogDao syncLogDao,
-  })  : _borrowersDao = borrowersDao,
-        _syncLogDao = syncLogDao;
+    required this._borrowersDao,
+    required this._syncLogDao,
+  });
 
   final BorrowersDao _borrowersDao;
   final SyncLogDao _syncLogDao;

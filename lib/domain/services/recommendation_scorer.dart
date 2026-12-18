@@ -25,9 +25,8 @@ import 'package:mymediascanner/domain/entities/taste_profile.dart';
 class RecommendationScorer {
   const RecommendationScorer({
     DateTime Function()? clock,
-    Duration recencyWindow = const Duration(days: 90),
-  })  : _clock = clock ?? DateTime.now,
-        _recencyWindow = recencyWindow;
+    this._recencyWindow = const Duration(days: 90),
+  })  : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final Duration _recencyWindow;

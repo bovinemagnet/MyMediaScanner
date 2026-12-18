@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'series.dart';
@@ -9,6 +9,7 @@ part of 'series.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -29,16 +30,21 @@ $SeriesCopyWith<Series> get copyWith => _$SeriesCopyWithImpl<Series>(this as Ser
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Series&&(identical(other.id, id) || other.id == id)&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.name, name) || other.name == name)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.source, source) || other.source == source)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+  final _this = this as Series;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Series&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.externalId, _this.externalId) || other.externalId == _this.externalId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.deleted, _this.deleted) || other.deleted == _this.deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,externalId,name,mediaType,source,totalCount,updatedAt,deleted);
+int get hashCode {
+  final _this = this as Series;
+  return Object.hash(runtimeType,_this.id,_this.externalId,_this.name,_this.mediaType,_this.source,_this.totalCount,_this.updatedAt,_this.deleted);
+}
 
 @override
 String toString() {
-  return 'Series(id: $id, externalId: $externalId, name: $name, mediaType: $mediaType, source: $source, totalCount: $totalCount, updatedAt: $updatedAt, deleted: $deleted)';
+  final _this = this as Series;
+  return 'Series(id: ${_this.id}, externalId: ${_this.externalId}, name: ${_this.name}, mediaType: ${_this.mediaType}, source: ${_this.source}, totalCount: ${_this.totalCount}, updatedAt: ${_this.updatedAt}, deleted: ${_this.deleted})';
 }
 
 
@@ -67,7 +73,7 @@ class _$SeriesCopyWithImpl<$Res>
 /// Create a copy of Series
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? externalId = null,Object? name = null,Object? mediaType = null,Object? source = null,Object? totalCount = freezed,Object? updatedAt = null,Object? deleted = null,}) {
-  return _then(_self.copyWith(
+  return _then(Series(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,externalId: null == externalId ? _self.externalId : externalId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -237,16 +243,18 @@ _$SeriesCopyWith<_Series> get copyWith => __$SeriesCopyWithImpl<_Series>(this, _
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Series&&(identical(other.id, id) || other.id == id)&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.name, name) || other.name == name)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.source, source) || other.source == source)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Series&&(identical(other.id, id) || other.id == id)&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.name, name) || other.name == name)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.source, source) || other.source == source)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,externalId,name,mediaType,source,totalCount,updatedAt,deleted);
+int get hashCode {
+    return Object.hash(runtimeType,id,externalId,name,mediaType,source,totalCount,updatedAt,deleted);
+}
 
 @override
 String toString() {
-  return 'Series(id: $id, externalId: $externalId, name: $name, mediaType: $mediaType, source: $source, totalCount: $totalCount, updatedAt: $updatedAt, deleted: $deleted)';
+    return 'Series(id: $id, externalId: $externalId, name: $name, mediaType: $mediaType, source: $source, totalCount: $totalCount, updatedAt: $updatedAt, deleted: $deleted)';
 }
 
 

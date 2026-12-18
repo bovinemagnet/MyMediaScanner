@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'ocr_search_result.dart';
@@ -9,6 +9,7 @@ part of 'ocr_search_result.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $OcrSearchResultCopyWith<OcrSearchResult> get copyWith => _$OcrSearchResultCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrSearchResult&&(identical(other.scanResult, scanResult) || other.scanResult == scanResult)&&(identical(other.ocrResult, ocrResult) || other.ocrResult == ocrResult)&&(identical(other.searchTermUsed, searchTermUsed) || other.searchTermUsed == searchTermUsed)&&(identical(other.inferredArtist, inferredArtist) || other.inferredArtist == inferredArtist)&&(identical(other.inferredYear, inferredYear) || other.inferredYear == inferredYear)&&(identical(other.confidence, confidence) || other.confidence == confidence));
+  final _this = this as OcrSearchResult;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OcrSearchResult&&(identical(other.scanResult, _this.scanResult) || other.scanResult == _this.scanResult)&&(identical(other.ocrResult, _this.ocrResult) || other.ocrResult == _this.ocrResult)&&(identical(other.searchTermUsed, _this.searchTermUsed) || other.searchTermUsed == _this.searchTermUsed)&&(identical(other.inferredArtist, _this.inferredArtist) || other.inferredArtist == _this.inferredArtist)&&(identical(other.inferredYear, _this.inferredYear) || other.inferredYear == _this.inferredYear)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,scanResult,ocrResult,searchTermUsed,inferredArtist,inferredYear,confidence);
+int get hashCode {
+  final _this = this as OcrSearchResult;
+  return Object.hash(runtimeType,_this.scanResult,_this.ocrResult,_this.searchTermUsed,_this.inferredArtist,_this.inferredYear,_this.confidence);
+}
 
 @override
 String toString() {
-  return 'OcrSearchResult(scanResult: $scanResult, ocrResult: $ocrResult, searchTermUsed: $searchTermUsed, inferredArtist: $inferredArtist, inferredYear: $inferredYear, confidence: $confidence)';
+  final _this = this as OcrSearchResult;
+  return 'OcrSearchResult(scanResult: ${_this.scanResult}, ocrResult: ${_this.ocrResult}, searchTermUsed: ${_this.searchTermUsed}, inferredArtist: ${_this.inferredArtist}, inferredYear: ${_this.inferredYear}, confidence: ${_this.confidence})';
 }
 
 
@@ -63,7 +69,7 @@ class _$OcrSearchResultCopyWithImpl<$Res>
 /// Create a copy of OcrSearchResult
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? scanResult = null,Object? ocrResult = null,Object? searchTermUsed = null,Object? inferredArtist = freezed,Object? inferredYear = freezed,Object? confidence = null,}) {
-  return _then(_self.copyWith(
+  return _then(OcrSearchResult(
 scanResult: null == scanResult ? _self.scanResult : scanResult // ignore: cast_nullable_to_non_nullable
 as ScanResult,ocrResult: null == ocrResult ? _self.ocrResult : ocrResult // ignore: cast_nullable_to_non_nullable
 as OcrResult,searchTermUsed: null == searchTermUsed ? _self.searchTermUsed : searchTermUsed // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ _$OcrSearchResultCopyWith<_OcrSearchResult> get copyWith => __$OcrSearchResultCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrSearchResult&&(identical(other.scanResult, scanResult) || other.scanResult == scanResult)&&(identical(other.ocrResult, ocrResult) || other.ocrResult == ocrResult)&&(identical(other.searchTermUsed, searchTermUsed) || other.searchTermUsed == searchTermUsed)&&(identical(other.inferredArtist, inferredArtist) || other.inferredArtist == inferredArtist)&&(identical(other.inferredYear, inferredYear) || other.inferredYear == inferredYear)&&(identical(other.confidence, confidence) || other.confidence == confidence));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OcrSearchResult&&(identical(other.scanResult, scanResult) || other.scanResult == scanResult)&&(identical(other.ocrResult, ocrResult) || other.ocrResult == ocrResult)&&(identical(other.searchTermUsed, searchTermUsed) || other.searchTermUsed == searchTermUsed)&&(identical(other.inferredArtist, inferredArtist) || other.inferredArtist == inferredArtist)&&(identical(other.inferredYear, inferredYear) || other.inferredYear == inferredYear)&&(identical(other.confidence, confidence) || other.confidence == confidence));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,scanResult,ocrResult,searchTermUsed,inferredArtist,inferredYear,confidence);
+int get hashCode {
+    return Object.hash(runtimeType,scanResult,ocrResult,searchTermUsed,inferredArtist,inferredYear,confidence);
+}
 
 @override
 String toString() {
-  return 'OcrSearchResult(scanResult: $scanResult, ocrResult: $ocrResult, searchTermUsed: $searchTermUsed, inferredArtist: $inferredArtist, inferredYear: $inferredYear, confidence: $confidence)';
+    return 'OcrSearchResult(scanResult: $scanResult, ocrResult: $ocrResult, searchTermUsed: $searchTermUsed, inferredArtist: $inferredArtist, inferredYear: $inferredYear, confidence: $confidence)';
 }
 
 

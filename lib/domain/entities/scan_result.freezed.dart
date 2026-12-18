@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'scan_result.dart';
@@ -9,6 +9,7 @@ part of 'scan_result.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,7 +21,7 @@ mixin _$ScanResult {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanResult);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanResult);
 }
 
 
@@ -29,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ScanResult()';
+    return 'ScanResult()';
 }
 
 
@@ -197,16 +198,18 @@ $SingleScanResultCopyWith<SingleScanResult> get copyWith => _$SingleScanResultCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SingleScanResult&&(identical(other.metadata, metadata) || other.metadata == metadata)&&(identical(other.isDuplicate, isDuplicate) || other.isDuplicate == isDuplicate));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SingleScanResult&&(identical(other.metadata, metadata) || other.metadata == metadata)&&(identical(other.isDuplicate, isDuplicate) || other.isDuplicate == isDuplicate));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,metadata,isDuplicate);
+int get hashCode {
+    return Object.hash(runtimeType,metadata,isDuplicate);
+}
 
 @override
 String toString() {
-  return 'ScanResult.single(metadata: $metadata, isDuplicate: $isDuplicate)';
+    return 'ScanResult.single(metadata: $metadata, isDuplicate: $isDuplicate)';
 }
 
 
@@ -258,7 +261,7 @@ $MetadataResultCopyWith<$Res> get metadata {
 
 
 class MultiMatchScanResult implements ScanResult {
-  const MultiMatchScanResult({required final  List<MetadataCandidate> candidates, required this.barcode, required this.barcodeType}): _candidates = candidates;
+  const MultiMatchScanResult({required  List<MetadataCandidate> candidates, required this.barcode, required this.barcodeType}): _candidates = candidates;
   
 
  final  List<MetadataCandidate> _candidates;
@@ -281,16 +284,18 @@ $MultiMatchScanResultCopyWith<MultiMatchScanResult> get copyWith => _$MultiMatch
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MultiMatchScanResult&&const DeepCollectionEquality().equals(other._candidates, _candidates)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MultiMatchScanResult&&const DeepCollectionEquality().equals(other.candidates, _candidates)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_candidates),barcode,barcodeType);
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_candidates),barcode,barcodeType);
+}
 
 @override
 String toString() {
-  return 'ScanResult.multiMatch(candidates: $candidates, barcode: $barcode, barcodeType: $barcodeType)';
+    return 'ScanResult.multiMatch(candidates: $candidates, barcode: $barcode, barcodeType: $barcodeType)';
 }
 
 
@@ -350,16 +355,18 @@ $NotFoundScanResultCopyWith<NotFoundScanResult> get copyWith => _$NotFoundScanRe
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NotFoundScanResult&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is NotFoundScanResult&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.barcodeType, barcodeType) || other.barcodeType == barcodeType));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,barcode,barcodeType);
+int get hashCode {
+    return Object.hash(runtimeType,barcode,barcodeType);
+}
 
 @override
 String toString() {
-  return 'ScanResult.notFound(barcode: $barcode, barcodeType: $barcodeType)';
+    return 'ScanResult.notFound(barcode: $barcode, barcodeType: $barcodeType)';
 }
 
 

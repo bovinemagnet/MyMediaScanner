@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'import_row.dart';
@@ -9,6 +9,7 @@ part of 'import_row.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $ImportRowCopyWith<ImportRow> get copyWith => _$ImportRowCopyWithImpl<ImportRow>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportRow&&(identical(other.sourceRowId, sourceRowId) || other.sourceRowId == sourceRowId)&&(identical(other.source, source) || other.source == source)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.rawTitle, rawTitle) || other.rawTitle == rawTitle)&&(identical(other.rawAuthor, rawAuthor) || other.rawAuthor == rawAuthor)&&(identical(other.rawYear, rawYear) || other.rawYear == rawYear)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.imdbId, imdbId) || other.imdbId == imdbId)&&(identical(other.discogsCatalog, discogsCatalog) || other.discogsCatalog == discogsCatalog)&&const DeepCollectionEquality().equals(other.rawFields, rawFields)&&(identical(other.status, status) || other.status == status)&&(identical(other.enriched, enriched) || other.enriched == enriched)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.accepted, accepted) || other.accepted == accepted));
+  final _this = this as ImportRow;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportRow&&(identical(other.sourceRowId, _this.sourceRowId) || other.sourceRowId == _this.sourceRowId)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.rawTitle, _this.rawTitle) || other.rawTitle == _this.rawTitle)&&(identical(other.rawAuthor, _this.rawAuthor) || other.rawAuthor == _this.rawAuthor)&&(identical(other.rawYear, _this.rawYear) || other.rawYear == _this.rawYear)&&(identical(other.isbn, _this.isbn) || other.isbn == _this.isbn)&&(identical(other.imdbId, _this.imdbId) || other.imdbId == _this.imdbId)&&(identical(other.discogsCatalog, _this.discogsCatalog) || other.discogsCatalog == _this.discogsCatalog)&&const DeepCollectionEquality().equals(other.rawFields, _this.rawFields)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.enriched, _this.enriched) || other.enriched == _this.enriched)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.accepted, _this.accepted) || other.accepted == _this.accepted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,sourceRowId,source,mediaType,rawTitle,rawAuthor,rawYear,isbn,imdbId,discogsCatalog,const DeepCollectionEquality().hash(rawFields),status,enriched,errorMessage,accepted);
+int get hashCode {
+  final _this = this as ImportRow;
+  return Object.hash(runtimeType,_this.sourceRowId,_this.source,_this.mediaType,_this.rawTitle,_this.rawAuthor,_this.rawYear,_this.isbn,_this.imdbId,_this.discogsCatalog,const DeepCollectionEquality().hash(_this.rawFields),_this.status,_this.enriched,_this.errorMessage,_this.accepted);
+}
 
 @override
 String toString() {
-  return 'ImportRow(sourceRowId: $sourceRowId, source: $source, mediaType: $mediaType, rawTitle: $rawTitle, rawAuthor: $rawAuthor, rawYear: $rawYear, isbn: $isbn, imdbId: $imdbId, discogsCatalog: $discogsCatalog, rawFields: $rawFields, status: $status, enriched: $enriched, errorMessage: $errorMessage, accepted: $accepted)';
+  final _this = this as ImportRow;
+  return 'ImportRow(sourceRowId: ${_this.sourceRowId}, source: ${_this.source}, mediaType: ${_this.mediaType}, rawTitle: ${_this.rawTitle}, rawAuthor: ${_this.rawAuthor}, rawYear: ${_this.rawYear}, isbn: ${_this.isbn}, imdbId: ${_this.imdbId}, discogsCatalog: ${_this.discogsCatalog}, rawFields: ${_this.rawFields}, status: ${_this.status}, enriched: ${_this.enriched}, errorMessage: ${_this.errorMessage}, accepted: ${_this.accepted})';
 }
 
 
@@ -63,7 +69,7 @@ class _$ImportRowCopyWithImpl<$Res>
 /// Create a copy of ImportRow
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? sourceRowId = null,Object? source = null,Object? mediaType = null,Object? rawTitle = freezed,Object? rawAuthor = freezed,Object? rawYear = freezed,Object? isbn = freezed,Object? imdbId = freezed,Object? discogsCatalog = freezed,Object? rawFields = null,Object? status = null,Object? enriched = freezed,Object? errorMessage = freezed,Object? accepted = null,}) {
-  return _then(_self.copyWith(
+  return _then(ImportRow(
 sourceRowId: null == sourceRowId ? _self.sourceRowId : sourceRowId // ignore: cast_nullable_to_non_nullable
 as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as ImportSource,mediaType: null == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
@@ -225,7 +231,7 @@ return $default(_that.sourceRowId,_that.source,_that.mediaType,_that.rawTitle,_t
 
 
 class _ImportRow implements ImportRow {
-  const _ImportRow({required this.sourceRowId, required this.source, required this.mediaType, this.rawTitle, this.rawAuthor, this.rawYear, this.isbn, this.imdbId, this.discogsCatalog, final  Map<String, String> rawFields = const {}, this.status = ImportRowStatus.pending, this.enriched, this.errorMessage, this.accepted = true}): _rawFields = rawFields;
+  const _ImportRow({required this.sourceRowId, required this.source, required this.mediaType, this.rawTitle, this.rawAuthor, this.rawYear, this.isbn, this.imdbId, this.discogsCatalog,  Map<String, String> rawFields = const {}, this.status = ImportRowStatus.pending, this.enriched, this.errorMessage, this.accepted = true}): _rawFields = rawFields;
   
 
 @override final  String sourceRowId;
@@ -259,16 +265,18 @@ _$ImportRowCopyWith<_ImportRow> get copyWith => __$ImportRowCopyWithImpl<_Import
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ImportRow&&(identical(other.sourceRowId, sourceRowId) || other.sourceRowId == sourceRowId)&&(identical(other.source, source) || other.source == source)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.rawTitle, rawTitle) || other.rawTitle == rawTitle)&&(identical(other.rawAuthor, rawAuthor) || other.rawAuthor == rawAuthor)&&(identical(other.rawYear, rawYear) || other.rawYear == rawYear)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.imdbId, imdbId) || other.imdbId == imdbId)&&(identical(other.discogsCatalog, discogsCatalog) || other.discogsCatalog == discogsCatalog)&&const DeepCollectionEquality().equals(other._rawFields, _rawFields)&&(identical(other.status, status) || other.status == status)&&(identical(other.enriched, enriched) || other.enriched == enriched)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.accepted, accepted) || other.accepted == accepted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ImportRow&&(identical(other.sourceRowId, sourceRowId) || other.sourceRowId == sourceRowId)&&(identical(other.source, source) || other.source == source)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.rawTitle, rawTitle) || other.rawTitle == rawTitle)&&(identical(other.rawAuthor, rawAuthor) || other.rawAuthor == rawAuthor)&&(identical(other.rawYear, rawYear) || other.rawYear == rawYear)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.imdbId, imdbId) || other.imdbId == imdbId)&&(identical(other.discogsCatalog, discogsCatalog) || other.discogsCatalog == discogsCatalog)&&const DeepCollectionEquality().equals(other.rawFields, _rawFields)&&(identical(other.status, status) || other.status == status)&&(identical(other.enriched, enriched) || other.enriched == enriched)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.accepted, accepted) || other.accepted == accepted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,sourceRowId,source,mediaType,rawTitle,rawAuthor,rawYear,isbn,imdbId,discogsCatalog,const DeepCollectionEquality().hash(_rawFields),status,enriched,errorMessage,accepted);
+int get hashCode {
+    return Object.hash(runtimeType,sourceRowId,source,mediaType,rawTitle,rawAuthor,rawYear,isbn,imdbId,discogsCatalog,const DeepCollectionEquality().hash(_rawFields),status,enriched,errorMessage,accepted);
+}
 
 @override
 String toString() {
-  return 'ImportRow(sourceRowId: $sourceRowId, source: $source, mediaType: $mediaType, rawTitle: $rawTitle, rawAuthor: $rawAuthor, rawYear: $rawYear, isbn: $isbn, imdbId: $imdbId, discogsCatalog: $discogsCatalog, rawFields: $rawFields, status: $status, enriched: $enriched, errorMessage: $errorMessage, accepted: $accepted)';
+    return 'ImportRow(sourceRowId: $sourceRowId, source: $source, mediaType: $mediaType, rawTitle: $rawTitle, rawAuthor: $rawAuthor, rawYear: $rawYear, isbn: $isbn, imdbId: $imdbId, discogsCatalog: $discogsCatalog, rawFields: $rawFields, status: $status, enriched: $enriched, errorMessage: $errorMessage, accepted: $accepted)';
 }
 
 

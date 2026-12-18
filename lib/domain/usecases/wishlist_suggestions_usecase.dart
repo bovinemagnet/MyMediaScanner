@@ -14,11 +14,10 @@ import 'package:mymediascanner/domain/entities/ownership_status.dart';
 class WishlistSuggestionsUseCase {
   WishlistSuggestionsUseCase({
     required IMediaItemRepository mediaRepository,
-    IWishlistSuggestionsSource? source,
+    this._source,
     RecommendationScorer? scorer,
     TasteProfileBuilder? profileBuilder,
   })  : _mediaRepo = mediaRepository,
-        _source = source,
         _scorer = scorer ?? const RecommendationScorer(),
         _profileBuilder = profileBuilder ?? const TasteProfileBuilder();
 

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'import_provider.dart';
@@ -9,6 +9,7 @@ part of 'import_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $ImportStateCopyWith<ImportState> get copyWith => _$ImportStateCopyWithImpl<Impo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.rows, rows)&&(identical(other.enrichedCount, enrichedCount) || other.enrichedCount == enrichedCount)&&(identical(other.savedCount, savedCount) || other.savedCount == savedCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  final _this = this as ImportState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportState&&(identical(other.phase, _this.phase) || other.phase == _this.phase)&&(identical(other.source, _this.source) || other.source == _this.source)&&const DeepCollectionEquality().equals(other.rows, _this.rows)&&(identical(other.enrichedCount, _this.enrichedCount) || other.enrichedCount == _this.enrichedCount)&&(identical(other.savedCount, _this.savedCount) || other.savedCount == _this.savedCount)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,phase,source,const DeepCollectionEquality().hash(rows),enrichedCount,savedCount,errorMessage);
+int get hashCode {
+  final _this = this as ImportState;
+  return Object.hash(runtimeType,_this.phase,_this.source,const DeepCollectionEquality().hash(_this.rows),_this.enrichedCount,_this.savedCount,_this.errorMessage);
+}
 
 @override
 String toString() {
-  return 'ImportState(phase: $phase, source: $source, rows: $rows, enrichedCount: $enrichedCount, savedCount: $savedCount, errorMessage: $errorMessage)';
+  final _this = this as ImportState;
+  return 'ImportState(phase: ${_this.phase}, source: ${_this.source}, rows: ${_this.rows}, enrichedCount: ${_this.enrichedCount}, savedCount: ${_this.savedCount}, errorMessage: ${_this.errorMessage})';
 }
 
 
@@ -63,7 +69,7 @@ class _$ImportStateCopyWithImpl<$Res>
 /// Create a copy of ImportState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? source = freezed,Object? rows = null,Object? enrichedCount = null,Object? savedCount = null,Object? errorMessage = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(ImportState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as ImportPhase,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as ImportSource?,rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
@@ -205,7 +211,7 @@ return $default(_that.phase,_that.source,_that.rows,_that.enrichedCount,_that.sa
 
 
 class _ImportState implements ImportState {
-  const _ImportState({this.phase = ImportPhase.idle, this.source, final  List<ImportRow> rows = const [], this.enrichedCount = 0, this.savedCount = 0, this.errorMessage}): _rows = rows;
+  const _ImportState({this.phase = ImportPhase.idle, this.source,  List<ImportRow> rows = const [], this.enrichedCount = 0, this.savedCount = 0, this.errorMessage}): _rows = rows;
   
 
 @override@JsonKey() final  ImportPhase phase;
@@ -231,16 +237,18 @@ _$ImportStateCopyWith<_ImportState> get copyWith => __$ImportStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ImportState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other._rows, _rows)&&(identical(other.enrichedCount, enrichedCount) || other.enrichedCount == enrichedCount)&&(identical(other.savedCount, savedCount) || other.savedCount == savedCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ImportState&&(identical(other.phase, phase) || other.phase == phase)&&(identical(other.source, source) || other.source == source)&&const DeepCollectionEquality().equals(other.rows, _rows)&&(identical(other.enrichedCount, enrichedCount) || other.enrichedCount == enrichedCount)&&(identical(other.savedCount, savedCount) || other.savedCount == savedCount)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,phase,source,const DeepCollectionEquality().hash(_rows),enrichedCount,savedCount,errorMessage);
+int get hashCode {
+    return Object.hash(runtimeType,phase,source,const DeepCollectionEquality().hash(_rows),enrichedCount,savedCount,errorMessage);
+}
 
 @override
 String toString() {
-  return 'ImportState(phase: $phase, source: $source, rows: $rows, enrichedCount: $enrichedCount, savedCount: $savedCount, errorMessage: $errorMessage)';
+    return 'ImportState(phase: $phase, source: $source, rows: $rows, enrichedCount: $enrichedCount, savedCount: $savedCount, errorMessage: $errorMessage)';
 }
 
 

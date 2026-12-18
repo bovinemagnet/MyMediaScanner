@@ -29,17 +29,15 @@ class GnudbApi implements IGnudbService {
   GnudbApi({
     Dio? dio,
     RateLimiter? rateLimiter,
-    String user = ApiConstants.gnudbDefaultUser,
-    String host = 'localhost',
+    this._user = ApiConstants.gnudbDefaultUser,
+    this._host = 'localhost',
   })  : _dio = dio ??
             DioFactory.createForPlainText(
               baseUrl: ApiConstants.gnudbBaseUrl,
               userAgent: ApiConstants.gnudbUserAgent,
             ),
         _rateLimiter = rateLimiter ??
-            RateLimiter(minInterval: const Duration(milliseconds: 1100)),
-        _user = user,
-        _host = host;
+            RateLimiter(minInterval: const Duration(milliseconds: 1100));
 
   final Dio _dio;
   final RateLimiter _rateLimiter;

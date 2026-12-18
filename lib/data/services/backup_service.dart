@@ -34,10 +34,9 @@ class BackupValidationException implements Exception {
 ///   database as a rollback copy.
 class BackupService {
   BackupService({
-    required AppDatabase db,
+    required this._db,
     Future<File> Function()? liveDatabaseFile,
-  })  : _db = db,
-        _liveDatabaseFile =
+  })  : _liveDatabaseFile =
             liveDatabaseFile ?? DatabaseLocation.liveDatabaseFile;
 
   final AppDatabase _db;

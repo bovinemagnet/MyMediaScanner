@@ -14,10 +14,9 @@ class RefreshMetadataUseCase {
   const RefreshMetadataUseCase({
     required IMetadataRepository metadataRepository,
     required IMediaItemRepository mediaItemRepository,
-    ResolveSeriesUseCase? resolveSeries,
+    this._resolveSeries,
   })  : _metadataRepo = metadataRepository,
-        _mediaItemRepo = mediaItemRepository,
-        _resolveSeries = resolveSeries;
+        _mediaItemRepo = mediaItemRepository;
 
   final IMetadataRepository _metadataRepo;
   final IMediaItemRepository _mediaItemRepo;

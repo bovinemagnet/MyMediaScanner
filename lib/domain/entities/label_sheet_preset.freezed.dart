@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'label_sheet_preset.dart';
@@ -9,6 +9,7 @@ part of 'label_sheet_preset.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $LabelSheetPresetCopyWith<LabelSheetPreset> get copyWith => _$LabelSheetPresetCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabelSheetPreset&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.pageWidthPt, pageWidthPt) || other.pageWidthPt == pageWidthPt)&&(identical(other.pageHeightPt, pageHeightPt) || other.pageHeightPt == pageHeightPt)&&(identical(other.columns, columns) || other.columns == columns)&&(identical(other.rows, rows) || other.rows == rows)&&(identical(other.marginLeftPt, marginLeftPt) || other.marginLeftPt == marginLeftPt)&&(identical(other.marginTopPt, marginTopPt) || other.marginTopPt == marginTopPt)&&(identical(other.gutterXPt, gutterXPt) || other.gutterXPt == gutterXPt)&&(identical(other.gutterYPt, gutterYPt) || other.gutterYPt == gutterYPt));
+  final _this = this as LabelSheetPreset;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabelSheetPreset&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.pageWidthPt, _this.pageWidthPt) || other.pageWidthPt == _this.pageWidthPt)&&(identical(other.pageHeightPt, _this.pageHeightPt) || other.pageHeightPt == _this.pageHeightPt)&&(identical(other.columns, _this.columns) || other.columns == _this.columns)&&(identical(other.rows, _this.rows) || other.rows == _this.rows)&&(identical(other.marginLeftPt, _this.marginLeftPt) || other.marginLeftPt == _this.marginLeftPt)&&(identical(other.marginTopPt, _this.marginTopPt) || other.marginTopPt == _this.marginTopPt)&&(identical(other.gutterXPt, _this.gutterXPt) || other.gutterXPt == _this.gutterXPt)&&(identical(other.gutterYPt, _this.gutterYPt) || other.gutterYPt == _this.gutterYPt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,pageWidthPt,pageHeightPt,columns,rows,marginLeftPt,marginTopPt,gutterXPt,gutterYPt);
+int get hashCode {
+  final _this = this as LabelSheetPreset;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.pageWidthPt,_this.pageHeightPt,_this.columns,_this.rows,_this.marginLeftPt,_this.marginTopPt,_this.gutterXPt,_this.gutterYPt);
+}
 
 @override
 String toString() {
-  return 'LabelSheetPreset(id: $id, name: $name, pageWidthPt: $pageWidthPt, pageHeightPt: $pageHeightPt, columns: $columns, rows: $rows, marginLeftPt: $marginLeftPt, marginTopPt: $marginTopPt, gutterXPt: $gutterXPt, gutterYPt: $gutterYPt)';
+  final _this = this as LabelSheetPreset;
+  return 'LabelSheetPreset(id: ${_this.id}, name: ${_this.name}, pageWidthPt: ${_this.pageWidthPt}, pageHeightPt: ${_this.pageHeightPt}, columns: ${_this.columns}, rows: ${_this.rows}, marginLeftPt: ${_this.marginLeftPt}, marginTopPt: ${_this.marginTopPt}, gutterXPt: ${_this.gutterXPt}, gutterYPt: ${_this.gutterYPt})';
 }
 
 
@@ -63,7 +69,7 @@ class _$LabelSheetPresetCopyWithImpl<$Res>
 /// Create a copy of LabelSheetPreset
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? pageWidthPt = null,Object? pageHeightPt = null,Object? columns = null,Object? rows = null,Object? marginLeftPt = null,Object? marginTopPt = null,Object? gutterXPt = null,Object? gutterYPt = null,}) {
-  return _then(_self.copyWith(
+  return _then(LabelSheetPreset(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,pageWidthPt: null == pageWidthPt ? _self.pageWidthPt : pageWidthPt // ignore: cast_nullable_to_non_nullable
@@ -233,16 +239,18 @@ _$LabelSheetPresetCopyWith<_LabelSheetPreset> get copyWith => __$LabelSheetPrese
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabelSheetPreset&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.pageWidthPt, pageWidthPt) || other.pageWidthPt == pageWidthPt)&&(identical(other.pageHeightPt, pageHeightPt) || other.pageHeightPt == pageHeightPt)&&(identical(other.columns, columns) || other.columns == columns)&&(identical(other.rows, rows) || other.rows == rows)&&(identical(other.marginLeftPt, marginLeftPt) || other.marginLeftPt == marginLeftPt)&&(identical(other.marginTopPt, marginTopPt) || other.marginTopPt == marginTopPt)&&(identical(other.gutterXPt, gutterXPt) || other.gutterXPt == gutterXPt)&&(identical(other.gutterYPt, gutterYPt) || other.gutterYPt == gutterYPt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabelSheetPreset&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.pageWidthPt, pageWidthPt) || other.pageWidthPt == pageWidthPt)&&(identical(other.pageHeightPt, pageHeightPt) || other.pageHeightPt == pageHeightPt)&&(identical(other.columns, columns) || other.columns == columns)&&(identical(other.rows, rows) || other.rows == rows)&&(identical(other.marginLeftPt, marginLeftPt) || other.marginLeftPt == marginLeftPt)&&(identical(other.marginTopPt, marginTopPt) || other.marginTopPt == marginTopPt)&&(identical(other.gutterXPt, gutterXPt) || other.gutterXPt == gutterXPt)&&(identical(other.gutterYPt, gutterYPt) || other.gutterYPt == gutterYPt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,pageWidthPt,pageHeightPt,columns,rows,marginLeftPt,marginTopPt,gutterXPt,gutterYPt);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,pageWidthPt,pageHeightPt,columns,rows,marginLeftPt,marginTopPt,gutterXPt,gutterYPt);
+}
 
 @override
 String toString() {
-  return 'LabelSheetPreset(id: $id, name: $name, pageWidthPt: $pageWidthPt, pageHeightPt: $pageHeightPt, columns: $columns, rows: $rows, marginLeftPt: $marginLeftPt, marginTopPt: $marginTopPt, gutterXPt: $gutterXPt, gutterYPt: $gutterYPt)';
+    return 'LabelSheetPreset(id: $id, name: $name, pageWidthPt: $pageWidthPt, pageHeightPt: $pageHeightPt, columns: $columns, rows: $rows, marginLeftPt: $marginLeftPt, marginTopPt: $marginTopPt, gutterXPt: $gutterXPt, gutterYPt: $gutterYPt)';
 }
 
 

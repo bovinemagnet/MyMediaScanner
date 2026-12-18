@@ -13727,7 +13727,9 @@ class $$MediaItemsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MediaItemsTableTable, MediaItemsTableData>(
+                    table,
+                  ),
                   $$MediaItemsTableTableReferences(db, table, e),
                 ),
               )
@@ -13751,10 +13753,11 @@ class $$MediaItemsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (mediaItemTagsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MediaItemsTableData,
                           $MediaItemsTableTable,
-                          MediaItemTagsTableData
+                          MediaItemTagsTableData,
+                          $MediaItemTagsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$MediaItemsTableTableReferences
@@ -13765,17 +13768,16 @@ class $$MediaItemsTableTableTableManager
                                 table,
                                 p0,
                               ).mediaItemTagsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.mediaItemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'media_item_id',
                           typedResults: items,
                         ),
                       if (shelfItemsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MediaItemsTableData,
                           $MediaItemsTableTable,
-                          ShelfItemsTableData
+                          ShelfItemsTableData,
+                          $ShelfItemsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$MediaItemsTableTableReferences
@@ -13786,17 +13788,16 @@ class $$MediaItemsTableTableTableManager
                                 table,
                                 p0,
                               ).shelfItemsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.mediaItemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'media_item_id',
                           typedResults: items,
                         ),
                       if (loansTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MediaItemsTableData,
                           $MediaItemsTableTable,
-                          LoansTableData
+                          LoansTableData,
+                          $LoansTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$MediaItemsTableTableReferences
@@ -13807,17 +13808,16 @@ class $$MediaItemsTableTableTableManager
                                 table,
                                 p0,
                               ).loansTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.mediaItemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'media_item_id',
                           typedResults: items,
                         ),
                       if (ripAlbumsTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MediaItemsTableData,
                           $MediaItemsTableTable,
-                          RipAlbumsTableData
+                          RipAlbumsTableData,
+                          $RipAlbumsTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$MediaItemsTableTableReferences
@@ -13828,10 +13828,8 @@ class $$MediaItemsTableTableTableManager
                                 table,
                                 p0,
                               ).ripAlbumsTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.mediaItemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'media_item_id',
                           typedResults: items,
                         ),
                     ];
@@ -13861,24 +13859,22 @@ typedef $$MediaItemsTableTableProcessedTableManager =
         bool ripAlbumsTableRefs,
       })
     >;
-typedef $$TagsTableTableCreateCompanionBuilder =
-    TagsTableCompanion Function({
-      required String id,
-      required String name,
-      Value<String?> colour,
-      required int updatedAt,
-      Value<int> deleted,
-      Value<int> rowid,
-    });
-typedef $$TagsTableTableUpdateCompanionBuilder =
-    TagsTableCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String?> colour,
-      Value<int> updatedAt,
-      Value<int> deleted,
-      Value<int> rowid,
-    });
+typedef $$TagsTableTableCreateCompanionBuilder = TagsTableCompanion Function({
+  required String id,
+  required String name,
+  Value<String?> colour,
+  required int updatedAt,
+  Value<int> deleted,
+  Value<int> rowid,
+});
+typedef $$TagsTableTableUpdateCompanionBuilder = TagsTableCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> colour,
+  Value<int> updatedAt,
+  Value<int> deleted,
+  Value<int> rowid,
+});
 
 final class $$TagsTableTableReferences
     extends BaseReferences<_$AppDatabase, $TagsTableTable, TagsTableData> {
@@ -14116,7 +14112,7 @@ class $$TagsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TagsTableTable, TagsTableData>(table),
                   $$TagsTableTableReferences(db, table, e),
                 ),
               )
@@ -14131,10 +14127,11 @@ class $$TagsTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (mediaItemTagsTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       TagsTableData,
                       $TagsTableTable,
-                      MediaItemTagsTableData
+                      MediaItemTagsTableData,
+                      $MediaItemTagsTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$TagsTableTableReferences
@@ -14145,8 +14142,8 @@ class $$TagsTableTableTableManager
                             table,
                             p0,
                           ).mediaItemTagsTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.tagId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'tag_id',
                       typedResults: items,
                     ),
                 ];
@@ -14493,7 +14490,9 @@ class $$MediaItemTagsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MediaItemTagsTableTable, MediaItemTagsTableData>(
+                    table,
+                  ),
                   $$MediaItemTagsTableTableReferences(db, table, e),
                 ),
               )
@@ -14519,34 +14518,26 @@ class $$MediaItemTagsTableTableTableManager
                     >
                   >(state) {
                     if (mediaItemId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.mediaItemId,
-                                referencedTable:
-                                    $$MediaItemTagsTableTableReferences
-                                        ._mediaItemIdTable(db),
-                                referencedColumn:
-                                    $$MediaItemTagsTableTableReferences
-                                        ._mediaItemIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.mediaItemId,
+                        referencedTable: $$MediaItemTagsTableTableReferences
+                            ._mediaItemIdTable(db),
+                        referencedColumn: $$MediaItemTagsTableTableReferences
+                            ._mediaItemIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (tagId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.tagId,
-                                referencedTable:
-                                    $$MediaItemTagsTableTableReferences
-                                        ._tagIdTable(db),
-                                referencedColumn:
-                                    $$MediaItemTagsTableTableReferences
-                                        ._tagIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.tagId,
+                        referencedTable: $$MediaItemTagsTableTableReferences
+                            ._tagIdTable(db),
+                        referencedColumn: $$MediaItemTagsTableTableReferences
+                            ._tagIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -14846,7 +14837,7 @@ class $$ShelvesTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ShelvesTableTable, ShelvesTableData>(table),
                   $$ShelvesTableTableReferences(db, table, e),
                 ),
               )
@@ -14861,10 +14852,11 @@ class $$ShelvesTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (shelfItemsTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       ShelvesTableData,
                       $ShelvesTableTable,
-                      ShelfItemsTableData
+                      ShelfItemsTableData,
+                      $ShelfItemsTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$ShelvesTableTableReferences
@@ -14875,8 +14867,8 @@ class $$ShelvesTableTableTableManager
                             table,
                             p0,
                           ).shelfItemsTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.shelfId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'shelf_id',
                       typedResults: items,
                     ),
                 ];
@@ -15239,7 +15231,9 @@ class $$ShelfItemsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ShelfItemsTableTable, ShelfItemsTableData>(
+                    table,
+                  ),
                   $$ShelfItemsTableTableReferences(db, table, e),
                 ),
               )
@@ -15265,34 +15259,26 @@ class $$ShelfItemsTableTableTableManager
                     >
                   >(state) {
                     if (shelfId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.shelfId,
-                                referencedTable:
-                                    $$ShelfItemsTableTableReferences
-                                        ._shelfIdTable(db),
-                                referencedColumn:
-                                    $$ShelfItemsTableTableReferences
-                                        ._shelfIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.shelfId,
+                        referencedTable: $$ShelfItemsTableTableReferences
+                            ._shelfIdTable(db),
+                        referencedColumn: $$ShelfItemsTableTableReferences
+                            ._shelfIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (mediaItemId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.mediaItemId,
-                                referencedTable:
-                                    $$ShelfItemsTableTableReferences
-                                        ._mediaItemIdTable(db),
-                                referencedColumn:
-                                    $$ShelfItemsTableTableReferences
-                                        ._mediaItemIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.mediaItemId,
+                        referencedTable: $$ShelfItemsTableTableReferences
+                            ._mediaItemIdTable(db),
+                        referencedColumn: $$ShelfItemsTableTableReferences
+                            ._mediaItemIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -15509,7 +15495,18 @@ class $$BarcodeCacheTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$BarcodeCacheTableTable, BarcodeCacheTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BarcodeCacheTableTable,
+                    BarcodeCacheTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -15858,7 +15855,16 @@ class $$SyncLogTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncLogTableTable, SyncLogTableData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncLogTableTable,
+                    SyncLogTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -16179,7 +16185,7 @@ class $$BorrowersTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$BorrowersTableTable, BorrowersTableData>(table),
                   $$BorrowersTableTableReferences(db, table, e),
                 ),
               )
@@ -16192,10 +16198,11 @@ class $$BorrowersTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (loansTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       BorrowersTableData,
                       $BorrowersTableTable,
-                      LoansTableData
+                      LoansTableData,
+                      $LoansTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$BorrowersTableTableReferences
@@ -16206,8 +16213,8 @@ class $$BorrowersTableTableTableManager
                             table,
                             p0,
                           ).loansTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.borrowerId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'borrower_id',
                       typedResults: items,
                     ),
                 ];
@@ -16232,32 +16239,30 @@ typedef $$BorrowersTableTableProcessedTableManager =
       BorrowersTableData,
       PrefetchHooks Function({bool loansTableRefs})
     >;
-typedef $$LoansTableTableCreateCompanionBuilder =
-    LoansTableCompanion Function({
-      required String id,
-      required String mediaItemId,
-      required String borrowerId,
-      required int lentAt,
-      Value<int?> returnedAt,
-      Value<int?> dueAt,
-      Value<String?> notes,
-      required int updatedAt,
-      Value<int> deleted,
-      Value<int> rowid,
-    });
-typedef $$LoansTableTableUpdateCompanionBuilder =
-    LoansTableCompanion Function({
-      Value<String> id,
-      Value<String> mediaItemId,
-      Value<String> borrowerId,
-      Value<int> lentAt,
-      Value<int?> returnedAt,
-      Value<int?> dueAt,
-      Value<String?> notes,
-      Value<int> updatedAt,
-      Value<int> deleted,
-      Value<int> rowid,
-    });
+typedef $$LoansTableTableCreateCompanionBuilder = LoansTableCompanion Function({
+  required String id,
+  required String mediaItemId,
+  required String borrowerId,
+  required int lentAt,
+  Value<int?> returnedAt,
+  Value<int?> dueAt,
+  Value<String?> notes,
+  required int updatedAt,
+  Value<int> deleted,
+  Value<int> rowid,
+});
+typedef $$LoansTableTableUpdateCompanionBuilder = LoansTableCompanion Function({
+  Value<String> id,
+  Value<String> mediaItemId,
+  Value<String> borrowerId,
+  Value<int> lentAt,
+  Value<int?> returnedAt,
+  Value<int?> dueAt,
+  Value<String?> notes,
+  Value<int> updatedAt,
+  Value<int> deleted,
+  Value<int> rowid,
+});
 
 final class $$LoansTableTableReferences
     extends BaseReferences<_$AppDatabase, $LoansTableTable, LoansTableData> {
@@ -16636,7 +16641,7 @@ class $$LoansTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$LoansTableTable, LoansTableData>(table),
                   $$LoansTableTableReferences(db, table, e),
                 ),
               )
@@ -16662,30 +16667,26 @@ class $$LoansTableTableTableManager
                     >
                   >(state) {
                     if (mediaItemId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.mediaItemId,
-                                referencedTable: $$LoansTableTableReferences
-                                    ._mediaItemIdTable(db),
-                                referencedColumn: $$LoansTableTableReferences
-                                    ._mediaItemIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.mediaItemId,
+                        referencedTable: $$LoansTableTableReferences
+                            ._mediaItemIdTable(db),
+                        referencedColumn: $$LoansTableTableReferences
+                            ._mediaItemIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (borrowerId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.borrowerId,
-                                referencedTable: $$LoansTableTableReferences
-                                    ._borrowerIdTable(db),
-                                referencedColumn: $$LoansTableTableReferences
-                                    ._borrowerIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.borrowerId,
+                        referencedTable: $$LoansTableTableReferences
+                            ._borrowerIdTable(db),
+                        referencedColumn: $$LoansTableTableReferences
+                            ._borrowerIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -17250,7 +17251,7 @@ class $$RipAlbumsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RipAlbumsTableTable, RipAlbumsTableData>(table),
                   $$RipAlbumsTableTableReferences(db, table, e),
                 ),
               )
@@ -17279,19 +17280,15 @@ class $$RipAlbumsTableTableTableManager
                         >
                       >(state) {
                         if (mediaItemId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.mediaItemId,
-                                    referencedTable:
-                                        $$RipAlbumsTableTableReferences
-                                            ._mediaItemIdTable(db),
-                                    referencedColumn:
-                                        $$RipAlbumsTableTableReferences
-                                            ._mediaItemIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.mediaItemId,
+                            referencedTable: $$RipAlbumsTableTableReferences
+                                ._mediaItemIdTable(db),
+                            referencedColumn: $$RipAlbumsTableTableReferences
+                                ._mediaItemIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -17299,10 +17296,11 @@ class $$RipAlbumsTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (ripTracksTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RipAlbumsTableData,
                           $RipAlbumsTableTable,
-                          RipTracksTableData
+                          RipTracksTableData,
+                          $RipTracksTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$RipAlbumsTableTableReferences
@@ -17313,10 +17311,8 @@ class $$RipAlbumsTableTableTableManager
                                 table,
                                 p0,
                               ).ripTracksTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.ripAlbumId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'rip_album_id',
                           typedResults: items,
                         ),
                     ];
@@ -18093,7 +18089,7 @@ class $$RipTracksTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RipTracksTableTable, RipTracksTableData>(table),
                   $$RipTracksTableTableReferences(db, table, e),
                 ),
               )
@@ -18122,19 +18118,15 @@ class $$RipTracksTableTableTableManager
                         >
                       >(state) {
                         if (ripAlbumId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.ripAlbumId,
-                                    referencedTable:
-                                        $$RipTracksTableTableReferences
-                                            ._ripAlbumIdTable(db),
-                                    referencedColumn:
-                                        $$RipTracksTableTableReferences
-                                            ._ripAlbumIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.ripAlbumId,
+                            referencedTable: $$RipTracksTableTableReferences
+                                ._ripAlbumIdTable(db),
+                            referencedColumn: $$RipTracksTableTableReferences
+                                ._ripAlbumIdTable(db)
+                                .id,
+                          ) as T;
                         }
 
                         return state;
@@ -18142,10 +18134,11 @@ class $$RipTracksTableTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (playlistTracksTableRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RipTracksTableData,
                           $RipTracksTableTable,
-                          PlaylistTracksTableData
+                          PlaylistTracksTableData,
+                          $PlaylistTracksTableTable
                         >(
                           currentTable: table,
                           referencedTable: $$RipTracksTableTableReferences
@@ -18156,10 +18149,8 @@ class $$RipTracksTableTableTableManager
                                 table,
                                 p0,
                               ).playlistTracksTableRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.ripTrackId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'rip_track_id',
                           typedResults: items,
                         ),
                     ];
@@ -18371,7 +18362,18 @@ class $$BatchSessionsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$BatchSessionsTableTable, BatchSessionsTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BatchSessionsTableTable,
+                    BatchSessionsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -18669,7 +18671,19 @@ class $$BatchQueueItemsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BatchQueueItemsTableTable,
+                    BatchQueueItemsTableData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BatchQueueItemsTableTable,
+                    BatchQueueItemsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19005,7 +19019,7 @@ class $$PlaylistsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$PlaylistsTableTable, PlaylistsTableData>(table),
                   $$PlaylistsTableTableReferences(db, table, e),
                 ),
               )
@@ -19020,10 +19034,11 @@ class $$PlaylistsTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (playlistTracksTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       PlaylistsTableData,
                       $PlaylistsTableTable,
-                      PlaylistTracksTableData
+                      PlaylistTracksTableData,
+                      $PlaylistTracksTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$PlaylistsTableTableReferences
@@ -19034,8 +19049,8 @@ class $$PlaylistsTableTableTableManager
                             table,
                             p0,
                           ).playlistTracksTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.playlistId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'playlist_id',
                       typedResults: items,
                     ),
                 ];
@@ -19405,7 +19420,10 @@ class $$PlaylistTracksTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $PlaylistTracksTableTable,
+                    PlaylistTracksTableData
+                  >(table),
                   $$PlaylistTracksTableTableReferences(db, table, e),
                 ),
               )
@@ -19431,34 +19449,26 @@ class $$PlaylistTracksTableTableTableManager
                     >
                   >(state) {
                     if (playlistId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.playlistId,
-                                referencedTable:
-                                    $$PlaylistTracksTableTableReferences
-                                        ._playlistIdTable(db),
-                                referencedColumn:
-                                    $$PlaylistTracksTableTableReferences
-                                        ._playlistIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.playlistId,
+                        referencedTable: $$PlaylistTracksTableTableReferences
+                            ._playlistIdTable(db),
+                        referencedColumn: $$PlaylistTracksTableTableReferences
+                            ._playlistIdTable(db)
+                            .id,
+                      ) as T;
                     }
                     if (ripTrackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.ripTrackId,
-                                referencedTable:
-                                    $$PlaylistTracksTableTableReferences
-                                        ._ripTrackIdTable(db),
-                                referencedColumn:
-                                    $$PlaylistTracksTableTableReferences
-                                        ._ripTrackIdTable(db)
-                                        .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.ripTrackId,
+                        referencedTable: $$PlaylistTracksTableTableReferences
+                            ._ripTrackIdTable(db),
+                        referencedColumn: $$PlaylistTracksTableTableReferences
+                            ._ripTrackIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -19687,7 +19697,16 @@ class $$LocationsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$LocationsTableTable, LocationsTableData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocationsTableTable,
+                    LocationsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19948,7 +19967,16 @@ class $$SeriesTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesTableTable, SeriesTableData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SeriesTableTable,
+                    SeriesTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20472,7 +20500,19 @@ class $$TmdbAccountSyncItemsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<
+                    $TmdbAccountSyncItemsTableTable,
+                    TmdbAccountSyncItemsTableData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TmdbAccountSyncItemsTableTable,
+                    TmdbAccountSyncItemsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20754,7 +20794,18 @@ class $$SyncConflictsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncConflictsTableTable, SyncConflictsTableData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncConflictsTableTable,
+                    SyncConflictsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'rip_album.dart';
@@ -9,6 +9,7 @@ part of 'rip_album.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $RipAlbumCopyWith<RipAlbum> get copyWith => _$RipAlbumCopyWithImpl<RipAlbum>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RipAlbum&&(identical(other.id, id) || other.id == id)&&(identical(other.libraryPath, libraryPath) || other.libraryPath == libraryPath)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.albumTitle, albumTitle) || other.albumTitle == albumTitle)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.trackCount, trackCount) || other.trackCount == trackCount)&&(identical(other.discCount, discCount) || other.discCount == discCount)&&(identical(other.totalSizeBytes, totalSizeBytes) || other.totalSizeBytes == totalSizeBytes)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.cueFilePath, cueFilePath) || other.cueFilePath == cueFilePath)&&(identical(other.gnudbDiscId, gnudbDiscId) || other.gnudbDiscId == gnudbDiscId)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&(identical(other.lastScannedAt, lastScannedAt) || other.lastScannedAt == lastScannedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+  final _this = this as RipAlbum;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RipAlbum&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.libraryPath, _this.libraryPath) || other.libraryPath == _this.libraryPath)&&(identical(other.artist, _this.artist) || other.artist == _this.artist)&&(identical(other.albumTitle, _this.albumTitle) || other.albumTitle == _this.albumTitle)&&(identical(other.barcode, _this.barcode) || other.barcode == _this.barcode)&&(identical(other.trackCount, _this.trackCount) || other.trackCount == _this.trackCount)&&(identical(other.discCount, _this.discCount) || other.discCount == _this.discCount)&&(identical(other.totalSizeBytes, _this.totalSizeBytes) || other.totalSizeBytes == _this.totalSizeBytes)&&(identical(other.mediaItemId, _this.mediaItemId) || other.mediaItemId == _this.mediaItemId)&&(identical(other.cueFilePath, _this.cueFilePath) || other.cueFilePath == _this.cueFilePath)&&(identical(other.gnudbDiscId, _this.gnudbDiscId) || other.gnudbDiscId == _this.gnudbDiscId)&&(identical(other.coverPath, _this.coverPath) || other.coverPath == _this.coverPath)&&(identical(other.lastScannedAt, _this.lastScannedAt) || other.lastScannedAt == _this.lastScannedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.deleted, _this.deleted) || other.deleted == _this.deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,libraryPath,artist,albumTitle,barcode,trackCount,discCount,totalSizeBytes,mediaItemId,cueFilePath,gnudbDiscId,coverPath,lastScannedAt,updatedAt,deleted);
+int get hashCode {
+  final _this = this as RipAlbum;
+  return Object.hash(runtimeType,_this.id,_this.libraryPath,_this.artist,_this.albumTitle,_this.barcode,_this.trackCount,_this.discCount,_this.totalSizeBytes,_this.mediaItemId,_this.cueFilePath,_this.gnudbDiscId,_this.coverPath,_this.lastScannedAt,_this.updatedAt,_this.deleted);
+}
 
 @override
 String toString() {
-  return 'RipAlbum(id: $id, libraryPath: $libraryPath, artist: $artist, albumTitle: $albumTitle, barcode: $barcode, trackCount: $trackCount, discCount: $discCount, totalSizeBytes: $totalSizeBytes, mediaItemId: $mediaItemId, cueFilePath: $cueFilePath, gnudbDiscId: $gnudbDiscId, coverPath: $coverPath, lastScannedAt: $lastScannedAt, updatedAt: $updatedAt, deleted: $deleted)';
+  final _this = this as RipAlbum;
+  return 'RipAlbum(id: ${_this.id}, libraryPath: ${_this.libraryPath}, artist: ${_this.artist}, albumTitle: ${_this.albumTitle}, barcode: ${_this.barcode}, trackCount: ${_this.trackCount}, discCount: ${_this.discCount}, totalSizeBytes: ${_this.totalSizeBytes}, mediaItemId: ${_this.mediaItemId}, cueFilePath: ${_this.cueFilePath}, gnudbDiscId: ${_this.gnudbDiscId}, coverPath: ${_this.coverPath}, lastScannedAt: ${_this.lastScannedAt}, updatedAt: ${_this.updatedAt}, deleted: ${_this.deleted})';
 }
 
 
@@ -63,7 +69,7 @@ class _$RipAlbumCopyWithImpl<$Res>
 /// Create a copy of RipAlbum
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? libraryPath = null,Object? artist = freezed,Object? albumTitle = freezed,Object? barcode = freezed,Object? trackCount = null,Object? discCount = null,Object? totalSizeBytes = null,Object? mediaItemId = freezed,Object? cueFilePath = freezed,Object? gnudbDiscId = freezed,Object? coverPath = freezed,Object? lastScannedAt = null,Object? updatedAt = null,Object? deleted = null,}) {
-  return _then(_self.copyWith(
+  return _then(RipAlbum(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,libraryPath: null == libraryPath ? _self.libraryPath : libraryPath // ignore: cast_nullable_to_non_nullable
 as String,artist: freezed == artist ? _self.artist : artist // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ _$RipAlbumCopyWith<_RipAlbum> get copyWith => __$RipAlbumCopyWithImpl<_RipAlbum>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RipAlbum&&(identical(other.id, id) || other.id == id)&&(identical(other.libraryPath, libraryPath) || other.libraryPath == libraryPath)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.albumTitle, albumTitle) || other.albumTitle == albumTitle)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.trackCount, trackCount) || other.trackCount == trackCount)&&(identical(other.discCount, discCount) || other.discCount == discCount)&&(identical(other.totalSizeBytes, totalSizeBytes) || other.totalSizeBytes == totalSizeBytes)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.cueFilePath, cueFilePath) || other.cueFilePath == cueFilePath)&&(identical(other.gnudbDiscId, gnudbDiscId) || other.gnudbDiscId == gnudbDiscId)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&(identical(other.lastScannedAt, lastScannedAt) || other.lastScannedAt == lastScannedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RipAlbum&&(identical(other.id, id) || other.id == id)&&(identical(other.libraryPath, libraryPath) || other.libraryPath == libraryPath)&&(identical(other.artist, artist) || other.artist == artist)&&(identical(other.albumTitle, albumTitle) || other.albumTitle == albumTitle)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.trackCount, trackCount) || other.trackCount == trackCount)&&(identical(other.discCount, discCount) || other.discCount == discCount)&&(identical(other.totalSizeBytes, totalSizeBytes) || other.totalSizeBytes == totalSizeBytes)&&(identical(other.mediaItemId, mediaItemId) || other.mediaItemId == mediaItemId)&&(identical(other.cueFilePath, cueFilePath) || other.cueFilePath == cueFilePath)&&(identical(other.gnudbDiscId, gnudbDiscId) || other.gnudbDiscId == gnudbDiscId)&&(identical(other.coverPath, coverPath) || other.coverPath == coverPath)&&(identical(other.lastScannedAt, lastScannedAt) || other.lastScannedAt == lastScannedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.deleted, deleted) || other.deleted == deleted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,libraryPath,artist,albumTitle,barcode,trackCount,discCount,totalSizeBytes,mediaItemId,cueFilePath,gnudbDiscId,coverPath,lastScannedAt,updatedAt,deleted);
+int get hashCode {
+    return Object.hash(runtimeType,id,libraryPath,artist,albumTitle,barcode,trackCount,discCount,totalSizeBytes,mediaItemId,cueFilePath,gnudbDiscId,coverPath,lastScannedAt,updatedAt,deleted);
+}
 
 @override
 String toString() {
-  return 'RipAlbum(id: $id, libraryPath: $libraryPath, artist: $artist, albumTitle: $albumTitle, barcode: $barcode, trackCount: $trackCount, discCount: $discCount, totalSizeBytes: $totalSizeBytes, mediaItemId: $mediaItemId, cueFilePath: $cueFilePath, gnudbDiscId: $gnudbDiscId, coverPath: $coverPath, lastScannedAt: $lastScannedAt, updatedAt: $updatedAt, deleted: $deleted)';
+    return 'RipAlbum(id: $id, libraryPath: $libraryPath, artist: $artist, albumTitle: $albumTitle, barcode: $barcode, trackCount: $trackCount, discCount: $discCount, totalSizeBytes: $totalSizeBytes, mediaItemId: $mediaItemId, cueFilePath: $cueFilePath, gnudbDiscId: $gnudbDiscId, coverPath: $coverPath, lastScannedAt: $lastScannedAt, updatedAt: $updatedAt, deleted: $deleted)';
 }
 
 

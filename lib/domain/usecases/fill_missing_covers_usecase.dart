@@ -48,11 +48,9 @@ class FillCoversProgress {
 class FillMissingCoversUseCase {
   FillMissingCoversUseCase({
     required IMediaItemRepository mediaItemRepository,
-    required FetchMissingCoverUseCase fetchCover,
-    Duration throttle = const Duration(milliseconds: 400),
-  })  : _items = mediaItemRepository,
-        _fetchCover = fetchCover,
-        _throttle = throttle;
+    required this._fetchCover,
+    this._throttle = const Duration(milliseconds: 400),
+  })  : _items = mediaItemRepository;
 
   final IMediaItemRepository _items;
   final FetchMissingCoverUseCase _fetchCover;

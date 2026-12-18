@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'sync_conflict.dart';
@@ -9,6 +9,7 @@ part of 'sync_conflict.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $SyncConflictCopyWith<SyncConflict> get copyWith => _$SyncConflictCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncConflict&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.fieldName, fieldName) || other.fieldName == fieldName)&&const DeepCollectionEquality().equals(other.localValue, localValue)&&const DeepCollectionEquality().equals(other.remoteValue, remoteValue)&&(identical(other.localUpdatedAt, localUpdatedAt) || other.localUpdatedAt == localUpdatedAt)&&(identical(other.remoteUpdatedAt, remoteUpdatedAt) || other.remoteUpdatedAt == remoteUpdatedAt)&&(identical(other.resolution, resolution) || other.resolution == resolution));
+  final _this = this as SyncConflict;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncConflict&&(identical(other.entityType, _this.entityType) || other.entityType == _this.entityType)&&(identical(other.entityId, _this.entityId) || other.entityId == _this.entityId)&&(identical(other.fieldName, _this.fieldName) || other.fieldName == _this.fieldName)&&const DeepCollectionEquality().equals(other.localValue, _this.localValue)&&const DeepCollectionEquality().equals(other.remoteValue, _this.remoteValue)&&(identical(other.localUpdatedAt, _this.localUpdatedAt) || other.localUpdatedAt == _this.localUpdatedAt)&&(identical(other.remoteUpdatedAt, _this.remoteUpdatedAt) || other.remoteUpdatedAt == _this.remoteUpdatedAt)&&(identical(other.resolution, _this.resolution) || other.resolution == _this.resolution));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,entityType,entityId,fieldName,const DeepCollectionEquality().hash(localValue),const DeepCollectionEquality().hash(remoteValue),localUpdatedAt,remoteUpdatedAt,resolution);
+int get hashCode {
+  final _this = this as SyncConflict;
+  return Object.hash(runtimeType,_this.entityType,_this.entityId,_this.fieldName,const DeepCollectionEquality().hash(_this.localValue),const DeepCollectionEquality().hash(_this.remoteValue),_this.localUpdatedAt,_this.remoteUpdatedAt,_this.resolution);
+}
 
 @override
 String toString() {
-  return 'SyncConflict(entityType: $entityType, entityId: $entityId, fieldName: $fieldName, localValue: $localValue, remoteValue: $remoteValue, localUpdatedAt: $localUpdatedAt, remoteUpdatedAt: $remoteUpdatedAt, resolution: $resolution)';
+  final _this = this as SyncConflict;
+  return 'SyncConflict(entityType: ${_this.entityType}, entityId: ${_this.entityId}, fieldName: ${_this.fieldName}, localValue: ${_this.localValue}, remoteValue: ${_this.remoteValue}, localUpdatedAt: ${_this.localUpdatedAt}, remoteUpdatedAt: ${_this.remoteUpdatedAt}, resolution: ${_this.resolution})';
 }
 
 
@@ -66,7 +72,7 @@ class _$SyncConflictCopyWithImpl<$Res>
 /// Create a copy of SyncConflict
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? entityType = null,Object? entityId = null,Object? fieldName = null,Object? localValue = freezed,Object? remoteValue = freezed,Object? localUpdatedAt = null,Object? remoteUpdatedAt = null,Object? resolution = null,}) {
-  return _then(_self.copyWith(
+  return _then(SyncConflict(
 entityType: null == entityType ? _self.entityType : entityType // ignore: cast_nullable_to_non_nullable
 as String,entityId: null == entityId ? _self.entityId : entityId // ignore: cast_nullable_to_non_nullable
 as String,fieldName: null == fieldName ? _self.fieldName : fieldName // ignore: cast_nullable_to_non_nullable
@@ -235,16 +241,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncConflict&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.fieldName, fieldName) || other.fieldName == fieldName)&&const DeepCollectionEquality().equals(other.localValue, localValue)&&const DeepCollectionEquality().equals(other.remoteValue, remoteValue)&&(identical(other.localUpdatedAt, localUpdatedAt) || other.localUpdatedAt == localUpdatedAt)&&(identical(other.remoteUpdatedAt, remoteUpdatedAt) || other.remoteUpdatedAt == remoteUpdatedAt)&&(identical(other.resolution, resolution) || other.resolution == resolution));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncConflict&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityId, entityId) || other.entityId == entityId)&&(identical(other.fieldName, fieldName) || other.fieldName == fieldName)&&const DeepCollectionEquality().equals(other.localValue, localValue)&&const DeepCollectionEquality().equals(other.remoteValue, remoteValue)&&(identical(other.localUpdatedAt, localUpdatedAt) || other.localUpdatedAt == localUpdatedAt)&&(identical(other.remoteUpdatedAt, remoteUpdatedAt) || other.remoteUpdatedAt == remoteUpdatedAt)&&(identical(other.resolution, resolution) || other.resolution == resolution));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,entityType,entityId,fieldName,const DeepCollectionEquality().hash(localValue),const DeepCollectionEquality().hash(remoteValue),localUpdatedAt,remoteUpdatedAt,resolution);
+int get hashCode {
+    return Object.hash(runtimeType,entityType,entityId,fieldName,const DeepCollectionEquality().hash(localValue),const DeepCollectionEquality().hash(remoteValue),localUpdatedAt,remoteUpdatedAt,resolution);
+}
 
 @override
 String toString() {
-  return 'SyncConflict(entityType: $entityType, entityId: $entityId, fieldName: $fieldName, localValue: $localValue, remoteValue: $remoteValue, localUpdatedAt: $localUpdatedAt, remoteUpdatedAt: $remoteUpdatedAt, resolution: $resolution)';
+    return 'SyncConflict(entityType: $entityType, entityId: $entityId, fieldName: $fieldName, localValue: $localValue, remoteValue: $remoteValue, localUpdatedAt: $localUpdatedAt, remoteUpdatedAt: $remoteUpdatedAt, resolution: $resolution)';
 }
 
 

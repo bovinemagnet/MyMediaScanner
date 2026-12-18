@@ -10,10 +10,9 @@ import 'package:uuid/uuid.dart';
 
 class LocationRepositoryImpl implements ILocationRepository {
   LocationRepositoryImpl({
-    required LocationsDao dao,
-    required SyncLogDao syncLogDao,
-  })  : _dao = dao,
-        _syncLogDao = syncLogDao;
+    required this._dao,
+    required this._syncLogDao,
+  });
 
   final LocationsDao _dao;
   final SyncLogDao _syncLogDao;

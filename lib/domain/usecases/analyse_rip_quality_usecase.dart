@@ -76,16 +76,14 @@ typedef DefectDetector = add.AnalysisResult Function(
 /// Analyses the audio quality of all tracks in a rip album.
 class AnalyseRipQualityUseCase {
   AnalyseRipQualityUseCase({
-    required IRipLibraryRepository repository,
-    required FlacDecoder flacDecoder,
+    required this._repository,
+    required this._flacDecoder,
     required ar.AccurateRipClient accurateRipClient,
     this.sensitivity = add.Sensitivity.medium,
     IsolateRunner? isolateRunner,
     FlacMetadataReader? flacMetadataReader,
     DefectDetector? defectDetector,
-  })  : _repository = repository,
-        _flacDecoder = flacDecoder,
-        _arClient = accurateRipClient,
+  })  : _arClient = accurateRipClient,
         _isolateRunner = isolateRunner ?? _defaultIsolateRunner,
         _metadataReader = flacMetadataReader ?? FlacReader.readMetadata,
         _defectDetector = defectDetector ?? _defaultDefectDetector;
