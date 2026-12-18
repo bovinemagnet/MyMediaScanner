@@ -1,6 +1,6 @@
 = Data Model
 include::_attributes.adoc[]
-:description: Database schema and data model for MyMediaScanner, covering all 17 tables at schema version {schema-version}.
+:description: Database schema and data model for MyMediaScanner, covering all 19 tables at schema version {schema-version}.
 
 MyMediaScanner stores all collection data locally in SQLite via the Drift ORM.
 The schema is versioned and migrated automatically on startup.
@@ -15,7 +15,7 @@ include::example$database-er.mmd[]
 
 == Schema Overview
 
-Schema version {schema-version} defines 17 tables:
+Schema version {schema-version} defines 19 tables:
 
 [cols="1,2", options="header"]
 |===
@@ -61,7 +61,7 @@ Schema version {schema-version} defines 17 tables:
 | Individual queue entries within a batch session
 
 | `playlists`
-| User-created ordered playlists of media items
+| User-created ordered playlists of rip tracks
 
 | `playlist_tracks`
 | Ordered membership join between playlists and media items
@@ -71,7 +71,15 @@ Schema version {schema-version} defines 17 tables:
 
 | `series`
 | Named series groupings (e.g. a book series or film franchise)
+
+| `tmdb_account_sync_items`
+| Bridge rows tracking each TMDB account item (watchlist, rating, favourite, lists) against the local catalogue
+
+| `sync_conflicts`
+| Unresolved per-field sync conflicts, persisted so they survive a restart
 |===
+
+The `media_items_fts` FTS5 virtual table provides full-text search over `media_items` and is maintained by triggers.
 
 == Table Reference
 
@@ -148,13 +156,21 @@ Every physical media item scanned into the catalogue has a row here.
 | TEXT
 | Free-text review written by the user (nullable)
 
+| `critic_score`
+| REAL
+| Aggregate critic score from the metadata provider (nullable)
+
+| `critic_source`
+| TEXT
+| Provider that supplied `critic_score`, e.g. `tmdb` (nullable)
+
 | `date_added`
 | INTEGER
 | Unix epoch (ms) when the row was first inserted
 
 | `date_scanned`
 | INTEGER
-| Unix epoch (ms) when the barcode was physically scanned (nullable)
+| Unix epoch (ms) when the barcode was physically scanned
 
 | `updated_at`
 | INTEGER
@@ -187,6 +203,14 @@ Every physical media item scanned into the catalogue has a row here.
 | `retailer`
 | TEXT
 | Shop or marketplace where the item was purchased (nullable)
+
+| `current_value`
+| REAL
+| Current market value from the marketplace lookup (nullable; null until first lookup)
+
+| `current_value_as_of`
+| INTEGER
+| Unix epoch (ms) when `current_value` was looked up (nullable)
 
 | `location_id`
 | TEXT FK
@@ -242,11 +266,11 @@ User-defined labels that can be applied to any number of media items.
 
 | `name`
 | TEXT UNIQUE
-| Display name for the tag, must be unique across non-deleted rows
+| Display name for the tag; carries a `UNIQUE` constraint
 
 | `colour`
 | TEXT
-| Hex colour string, e.g. `#6dddff`
+| Hex colour string, e.g. `#6dddff` (nullable)
 
 | `updated_at`
 | INTEGER
@@ -260,7 +284,7 @@ User-defined labels that can be applied to any number of media items.
 === media_item_tags
 
 Join table linking media items to tags.
-A row exists for each active tag applied to an item.
+A row exists for each tag applied to an item; removals are soft-deleted so they replicate.
 
 [cols="2,1,4", options="header"]
 |===
@@ -273,6 +297,14 @@ A row exists for each active tag applied to an item.
 | `tag_id`
 | TEXT FK
 | References `tags.id`
+
+| `updated_at`
+| INTEGER
+| Unix epoch (ms) of last modification; last-write-wins basis for sync (default `0`)
+
+| `deleted`
+| INTEGER
+| Soft-delete flag: `0` = active, `1` = removed (default `0`)
 |===
 
 The composite `(media_item_id, tag_id)` is the primary key.
@@ -329,6 +361,14 @@ Join table linking items to shelves, with an explicit display position within ea
 | `position`
 | INTEGER
 | Zero-based position of the item within the shelf
+
+| `updated_at`
+| INTEGER
+| Unix epoch (ms) of last modification; last-write-wins basis for sync (default `0`)
+
+| `deleted`
+| INTEGER
+| Soft-delete flag: `0` = active, `1` = removed (default `0`)
 |===
 
 The composite `(shelf_id, media_item_id)` is the primary key.
@@ -517,33 +557,57 @@ May be linked to a physical media item in the catalogue, but can also exist inde
 | TEXT PK
 | UUID v4
 
-| `media_item_id`
-| TEXT FK
-| References `media_items.id`; nullable — rip may not yet be matched to a catalogue entry
-
-| `path`
+| `library_path`
 | TEXT
 | Absolute path to the rip directory on the local filesystem
 
-| `album_title`
-| TEXT
-| Album title extracted from the rip metadata
-
-| `artist_name`
+| `artist`
 | TEXT
 | Artist name extracted from the rip metadata (nullable)
 
+| `album_title`
+| TEXT
+| Album title extracted from the rip metadata (nullable)
+
+| `barcode`
+| TEXT
+| Barcode associated with the rip (nullable)
+
+| `track_count`
+| INTEGER
+| Number of tracks in the rip
+
 | `disc_count`
 | INTEGER
-| Number of discs in the rip
+| Number of discs in the rip (default `1`)
 
 | `total_size_bytes`
 | INTEGER
 | Combined size of all FLAC files in the directory
 
+| `media_item_id`
+| TEXT FK
+| References `media_items.id`; nullable — rip may not yet be matched to a catalogue entry
+
+| `last_scanned_at`
+| INTEGER
+| Unix epoch (ms) when the directory was last scanned
+
 | `updated_at`
 | INTEGER
 | Unix epoch (ms) of last modification
+
+| `cue_file_path`
+| TEXT
+| Path to the album's CUE sheet (nullable)
+
+| `gnudb_disc_id`
+| TEXT
+| GnuDB disc identifier (nullable)
+
+| `cover_path`
+| TEXT
+| Path of the locally cached cover image extracted at scan time (nullable)
 
 | `deleted`
 | INTEGER
@@ -553,6 +617,7 @@ May be linked to a physical media item in the catalogue, but can also exist inde
 === rip_tracks
 
 Individual FLAC tracks within a rip album, with quality metadata.
+This table has no `deleted` column.
 
 [cols="2,1,4", options="header"]
 |===
@@ -568,7 +633,7 @@ Individual FLAC tracks within a rip album, with quality metadata.
 
 | `disc_number`
 | INTEGER
-| Disc number (1-based)
+| Disc number (1-based, default `1`)
 
 | `track_number`
 | INTEGER
@@ -576,7 +641,7 @@ Individual FLAC tracks within a rip album, with quality metadata.
 
 | `title`
 | TEXT
-| Track title
+| Track title (nullable)
 
 | `file_path`
 | TEXT
@@ -584,7 +649,15 @@ Individual FLAC tracks within a rip album, with quality metadata.
 
 | `duration_ms`
 | INTEGER
-| Track duration in milliseconds
+| Track duration in milliseconds (nullable)
+
+| `file_size_bytes`
+| INTEGER
+| File size in bytes
+
+| `updated_at`
+| INTEGER
+| Unix epoch (ms) of last modification
 
 | `start_ms`
 | INTEGER, nullable
@@ -594,25 +667,53 @@ Individual FLAC tracks within a rip album, with quality metadata.
 | INTEGER, nullable
 | Where a CUE track ends within `file_path` (the next track's `INDEX 01` in the same file), in milliseconds. Null for the last track in a file, which plays to the end of the file, and for ordinary rips.
 
-| `size_bytes`
-| INTEGER
-| File size in bytes
-
-| `codec`
+| `accuraterip_status`
 | TEXT
-| Audio codec, e.g. `FLAC`
+| AccurateRip verification result, e.g. `verified` (nullable)
 
-| `sample_rate`
+| `accuraterip_confidence`
 | INTEGER
-| Sample rate in Hz, e.g. `44100`
+| AccurateRip confidence (nullable)
 
-| `bit_depth`
-| INTEGER
-| Bit depth, e.g. `16`, `24`
-
-| `accurate_rip`
+| `accuraterip_crc_v1`
 | TEXT
-| AccurateRip verification result: `verified`, `mismatch`, or `unknown`
+| AccurateRip v1 CRC (nullable)
+
+| `accuraterip_crc_v2`
+| TEXT
+| AccurateRip v2 CRC (nullable)
+
+| `peak_level`
+| REAL
+| Peak level from the quality analysis (nullable)
+
+| `track_quality`
+| REAL
+| Track quality score from the quality analysis (nullable)
+
+| `copy_crc`
+| TEXT
+| Copy CRC from the rip log (nullable)
+
+| `click_count`
+| INTEGER
+| Number of `click` defects found by the defect detector (nullable)
+
+| `pop_count`
+| INTEGER
+| Number of `pop` defects (nullable; added in v21)
+
+| `clipping_count`
+| INTEGER
+| Number of `clipping` defects (nullable; added in v21)
+
+| `dropout_count`
+| INTEGER
+| Number of `dropout` defects (nullable; added in v21)
+
+| `defect_confidence`
+| REAL
+| Aggregate confidence (0.0 to 1.0) of the defect detector run (nullable; added in v21)
 
 | `rip_log_source`
 | TEXT
@@ -621,14 +722,6 @@ Individual FLAC tracks within a rip album, with quality metadata.
 | `quality_checked_at`
 | INTEGER
 | Unix epoch (ms) when quality analysis was last run (nullable)
-
-| `updated_at`
-| INTEGER
-| Unix epoch (ms) of last modification
-
-| `deleted`
-| INTEGER
-| Soft-delete flag: `0` = active, `1` = deleted
 |===
 
 === batch_sessions
@@ -753,7 +846,7 @@ Named series groupings used to link related items — for example a multi-volume
 
 | `external_id`
 | TEXT UNIQUE
-| Identifier from the originating metadata API (nullable, must be unique when present)
+| Source-qualified identifier from the originating metadata API, e.g. `tmdb:131635`; must be unique
 
 | `name`
 | TEXT
@@ -780,18 +873,231 @@ Named series groupings used to link related items — for example a multi-volume
 | Soft-delete flag: `0` = active, `1` = deleted
 |===
 
+=== playlists
+
+User-created playlists of rip tracks.
+
+[cols="2,1,4", options="header"]
+|===
+| Column | Type | Description
+
+| `id`
+| TEXT PK
+| UUID v4
+
+| `name`
+| TEXT
+| Display name of the playlist
+
+| `description`
+| TEXT
+| Optional description (nullable)
+
+| `cover_album_id`
+| TEXT
+| Identifier of the album whose cover represents the playlist (nullable)
+
+| `created_at`
+| INTEGER
+| Unix epoch (ms) when the playlist was created
+
+| `updated_at`
+| INTEGER
+| Unix epoch (ms) of last modification
+
+| `deleted`
+| INTEGER
+| Soft-delete flag: `0` = active, `1` = deleted
+|===
+
+=== playlist_tracks
+
+Ordered membership rows linking playlists to rip tracks.
+Both foreign keys cascade on delete, so removing a playlist or a rip track removes its membership rows.
+
+[cols="2,1,4", options="header"]
+|===
+| Column | Type | Description
+
+| `id`
+| TEXT PK
+| UUID v4
+
+| `playlist_id`
+| TEXT FK
+| References `playlists.id` (`ON DELETE CASCADE`)
+
+| `rip_track_id`
+| TEXT FK
+| References `rip_tracks.id` (`ON DELETE CASCADE`)
+
+| `sort_order`
+| INTEGER
+| Position of the track within the playlist
+
+| `added_at`
+| INTEGER
+| Unix epoch (ms) when the track was added to the playlist
+|===
+
+=== tmdb_account_sync_items
+
+Bridge table tracking each TMDB account item (watchlist, rating, favourite, list membership) against the local catalogue.
+The pair `(tmdb_id, tmdb_media_type)` is unique.
+
+[cols="2,1,4", options="header"]
+|===
+| Column | Type | Description
+
+| `id`
+| TEXT PK
+| UUID v4
+
+| `media_item_id`
+| TEXT
+| Matching `media_items.id`, if the TMDB item has been matched locally (nullable)
+
+| `tmdb_id`
+| INTEGER
+| TMDB identifier
+
+| `tmdb_media_type`
+| TEXT
+| TMDB media type of the item
+
+| `barcode`
+| TEXT
+| Barcode of the matched local item (nullable)
+
+| `title_snapshot`
+| TEXT
+| Title as last seen on TMDB (nullable)
+
+| `poster_path_snapshot`
+| TEXT
+| Poster path as last seen on TMDB (nullable)
+
+| `tmdb_rating`
+| REAL
+| The account's rating on TMDB (nullable)
+
+| `local_rating_snapshot`
+| REAL
+| Local rating at the last sync (nullable)
+
+| `watchlist`
+| INTEGER (boolean)
+| Whether the item is on the TMDB watchlist (default `false`)
+
+| `favorite`
+| INTEGER (boolean)
+| Whether the item is a TMDB favourite (default `false`)
+
+| `list_ids_json`
+| TEXT
+| JSON array of TMDB list identifiers containing the item (default `[]`)
+
+| `account_state_json`
+| TEXT
+| JSON object holding the raw TMDB account state (default `{}`)
+
+| `local_dirty`
+| INTEGER (boolean)
+| Local change not yet pushed to TMDB (default `false`)
+
+| `remote_dirty`
+| INTEGER (boolean)
+| Remote change not yet applied locally (default `false`)
+
+| `last_pulled_at`
+| INTEGER
+| Unix epoch (ms) of the last pull (nullable)
+
+| `last_pushed_at`
+| INTEGER
+| Unix epoch (ms) of the last push (nullable)
+
+| `last_error`
+| TEXT
+| Error message from the last failed sync attempt (nullable)
+
+| `created_at`
+| INTEGER
+| Unix epoch (ms) when the row was created
+
+| `updated_at`
+| INTEGER
+| Unix epoch (ms) of last modification
+|===
+
+=== sync_conflicts
+
+Unresolved per-field sync conflicts, persisted so they survive a restart.
+The composite `(entity_type, entity_id, field_name)` is the primary key.
+This table has no `deleted` column.
+
+[cols="2,1,4", options="header"]
+|===
+| Column | Type | Description
+
+| `entity_type`
+| TEXT
+| Type of the conflicted entity
+
+| `entity_id`
+| TEXT
+| Identifier of the conflicted entity
+
+| `field_name`
+| TEXT
+| Name of the conflicting field
+
+| `local_value_json`
+| TEXT
+| JSON-encoded local value
+
+| `remote_value_json`
+| TEXT
+| JSON-encoded remote value
+
+| `local_updated_at`
+| INTEGER
+| Unix epoch (ms) of the local change
+
+| `remote_updated_at`
+| INTEGER
+| Unix epoch (ms) of the remote change
+
+| `detected_at`
+| INTEGER
+| Unix epoch (ms) when the conflict was detected
+|===
+
 === Recent Migrations
 
-A brief summary of schema changes since the original 13-table baseline:
+A brief summary of schema changes since the original 13-table baseline.
 
 v12 (Quick Wins):: Added `ownership_status`, `condition`, `price_paid`, `acquired_at`, and `retailer` to `media_items`.
 v13 (Locations):: Added the `locations` table and the `location_id` foreign key on `media_items`.
 v14 (Series):: Added the `series` table and the `series_id` / `series_position` columns on `media_items`.
 v15 (Progress):: Added `progress_current`, `progress_total`, `progress_unit`, `started_at`, `completed_at`, and `consumed` to `media_items`.
+v16:: No upgrade branch; `rip_albums.gnudb_disc_id` was added to the table definition without a migration.
+v17 (Rip table rebuild):: Dropped and recreated `rip_tracks` and `rip_albums` to repair v16; rip data is rebuilt by re-scanning the library.
+v18 (FTS triggers):: Recreated the full-text search triggers with a `deleted = 0` guard and rebuilt the index from non-deleted rows.
+v19 (FTS delete trigger):: Added the same `deleted = 0` guard to the FTS hard-delete trigger.
+v20 (TMDB sync):: Added the `tmdb_account_sync_items` table and its three `idx_tmdb_bridge_*` indexes.
+v21 (Defect counts):: Added `pop_count`, `clipping_count`, `dropout_count`, and `defect_confidence` to `rip_tracks`.
+v22 (Market value):: Added `current_value` and `current_value_as_of` to `media_items`.
+v23 (Join-table sync):: Added `updated_at` and `deleted` to `media_item_tags` and `shelf_items`.
+v24 (Rip artwork):: Added `cover_path` to `rip_albums`.
+v25 (CUE offsets):: Added `start_ms` and `end_ms` to `rip_tracks`.
+v26 (Sync conflicts):: Added the `sync_conflicts` table.
+v27 (Scaling indexes):: Added `idx_media_items_status`, `idx_rip_albums_media_item`, and `idx_rip_tracks_album`.
 
 == Database Indexes
 
-Schema version {schema-version} introduced indexes on frequently queried columns to improve performance with large collections.
+Schema version 8 introduced indexes on frequently queried columns to improve performance with large collections.
+Version 20 added the `tmdb_account_sync_items` indexes, and version 27 added indexes for large libraries (`idx_media_items_status`, `idx_rip_albums_media_item`, `idx_rip_tracks_album`).
 
 [cols="2,2,3", options="header"]
 |===
@@ -836,6 +1142,18 @@ Schema version {schema-version} introduced indexes on frequently queried columns
 | `rip_tracks`
 | `idx_rip_tracks_album`
 | `rip_album_id, disc_number, track_number`
+
+| `tmdb_account_sync_items`
+| `idx_tmdb_bridge_media_item_id`
+| `media_item_id`
+
+| `tmdb_account_sync_items`
+| `idx_tmdb_bridge_barcode`
+| `barcode`
+
+| `tmdb_account_sync_items`
+| `idx_tmdb_bridge_dirty`
+| `local_dirty, remote_dirty`
 |===
 
 == PostgreSQL Differences
@@ -871,7 +1189,8 @@ MyMediaScanner never hard-deletes rows from any table.
 Instead, the `deleted` column is set to `1`.
 
 This convention is applied consistently across all tables that support user-managed data:
-`media_items`, `tags`, `shelves`, `borrowers`, `loans`, `rip_albums`, and `rip_tracks`.
+`media_items`, `tags`, `media_item_tags`, `shelves`, `shelf_items`, `borrowers`, `loans`, `rip_albums`, `playlists`, `locations`, and `series`.
+`rip_tracks` has no `deleted` column; its rows go with their album.
 
 The benefits are:
 

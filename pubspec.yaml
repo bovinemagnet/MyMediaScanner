@@ -19,7 +19,14 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
+  # The `flutter` floor is what the locked dependencies need (see
+  # pubspec.lock), so an older SDK fails `pub get` with a clear message.
+  # `sdk` stays below their Dart 3.13 floor on purpose: its lower bound
+  # sets the language version, and from 3.13 the `final` parameters in
+  # freezed 3's generated code no longer compile. CI and release builds
+  # use the Flutter version pinned in .flutter-version.
   sdk: ^3.11.1
+  flutter: ">=3.47.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

@@ -43,6 +43,7 @@ The unit, widget and integration test layers, and what each is for.
 * Repository interfaces live in `domain/repositories/` and are prefixed with `I`.
 * Riverpod providers are hand-written; `riverpod_generator` is not used, because it conflicts with `drift_dev`.
 * Platform checks go through `core/utils/platform_utils.dart` rather than `dart:io Platform`.
+* Material is imported from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.50, and a fatal analyser error in CI). Dependencies whose public API takes Material types, such as `data_table_2` and `go_router`, must be on their `material_ui` release to avoid type mismatches.
 * Deletes are soft: set `deleted = 1` so the row still syncs.
 
 Each feature page states the constraints that apply to it, and those constraints are usually the reason the code looks the way it does rather than incidental detail.

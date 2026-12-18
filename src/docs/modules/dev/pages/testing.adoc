@@ -255,6 +255,26 @@ Replace `linux` with the target platform identifier (`macos`, `windows`, `androi
 
 NOTE: Unlike unit and widget tests, integration tests cannot be run with a bare `flutter test` command because they require a running device or platform environment.
 
+== Benchmarks
+
+The `benchmark/` directory sits outside the default suite: `flutter test` runs only `test/`.
+Run the benchmarks before and after a change to the database, its queries or bulk writes, on the same machine, and compare the results:
+
+[source,bash]
+----
+flutter test benchmark/
+----
+
+`collection_scaling_benchmark_test.dart`::
+Times the collection and rips screen queries on 20,000 items and 2,000 rip albums, and prints SQLite's query plan for each.
+`rip_write_benchmark_test.dart`::
+Times the rescan and quality-analysis write paths while the library-wide streams are listened to.
+See xref:rip-library.adoc#rip-write-batching[Write Batching].
+`matching_benchmark_test.dart`::
+Times the duplicate finder and rip matching, with the longest stall on the calling isolate.
+`insights_benchmark_test.dart`::
+Times the Insights load and saves made while Insights is open, with the longest stall.
+
 == Continuous Integration
 
 The full test suite should remain green on every commit.

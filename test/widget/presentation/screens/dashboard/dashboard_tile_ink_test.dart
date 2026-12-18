@@ -21,8 +21,19 @@ import 'package:mymediascanner/domain/entities/recommendation.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/widgets/recommendations_section.dart';
+
+/// The dashboard's counters, without a database behind them.
+const _emptyStats = CollectionStatistics(
+  totalItems: 0,
+  byMediaType: {},
+  byYear: {},
+  byGenre: {},
+  averageRating: null,
+  ratedCount: 0,
+);
 
 class _MockMediaItemRepository extends Mock implements IMediaItemRepository {}
 
@@ -175,7 +186,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [mediaItemRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          mediaItemRepositoryProvider.overrideWithValue(repo),
+          statisticsProvider.overrideWith((ref) async => _emptyStats),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );

@@ -48,6 +48,7 @@ import 'package:mymediascanner/data/repositories/shelf_repository_impl.dart';
 import 'package:mymediascanner/data/repositories/borrower_repository_impl.dart';
 import 'package:mymediascanner/data/repositories/loan_repository_impl.dart';
 import 'package:mymediascanner/data/repositories/rip_library_repository_impl.dart';
+import 'package:mymediascanner/data/repositories/insights_repository_impl.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_metadata_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_sync_repository.dart';
@@ -56,6 +57,7 @@ import 'package:mymediascanner/domain/repositories/i_shelf_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_borrower_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
+import 'package:mymediascanner/domain/repositories/i_insights_repository.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
 
@@ -193,6 +195,10 @@ final ripLibraryRepositoryProvider = Provider<IRipLibraryRepository>((ref) {
   return RipLibraryRepositoryImpl(
     ripLibraryDao: ref.watch(ripLibraryDaoProvider),
   );
+});
+
+final insightsRepositoryProvider = Provider<IInsightsRepository>((ref) {
+  return InsightsRepositoryImpl(ref.watch(databaseProvider));
 });
 
 /// Standalone Discogs API client for current-value lookups outside of the

@@ -38,7 +38,7 @@ Locations form a four-level hierarchy, though all intermediate levels are option
 | Leaf node; directly holds a media item.
 |===
 
-The hierarchy is implemented as a single self-referential `locations` table introduced in schema version {schema-version}.
+The hierarchy is implemented as a single self-referential `locations` table introduced in schema version 13.
 
 == Database Schema
 
@@ -81,7 +81,7 @@ The hierarchy is implemented as a single self-referential `locations` table intr
 
 `media_items` gains a nullable `location_id` foreign key referencing `locations.id`.
 A `NULL` value means the item has no assigned location.
-This column was added in the same schema version {schema-version} migration that introduced the `locations` table.
+This column was added in the same schema version 13 migration that introduced the `locations` table.
 
 == LocationsDao
 
