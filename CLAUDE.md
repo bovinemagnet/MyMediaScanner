@@ -166,19 +166,26 @@ silently if you miss them:
 2. Wrap the branch's **root** route builder in `BranchBackGuard` in
    `app/router.dart`. This is what consults `shellIndexToBackBranch`;
    without it, system back closes the app from that branch on Android
-   15+. Do not "simplify" this by hoisting the guard into `AppScaffold`
-   — a `PopScope` around the shell is not consulted on Android 15+,
-   because the platform's `OnBackInvokedCallback` only reaches routes
-   inside the current branch's navigator. It *is* consulted on the
-   legacy pop channel, so the mistake passes review, passes the widget
-   tests, and passes on an older handset. Nested routes (item detail,
-   shelf detail) need no guard — their branch navigator pops them first.
+   15+. The shell builder also wraps `AppScaffold` in `ShellBackScope`,
+   which covers every branch with no per-branch change — keep both. On
+   Android 15+ the OS hands back to Flutter only if the last
+   `NavigationNotification` said the framework can handle it, and
+   switching back to an already-mounted branch sends one only from the
+   root navigator: `ShellBackScope` makes that one right, the guard makes
+   the branch's own right. A shell-level guard on its own (#116) let back
+   close the app on an Android 16 device, so do not replace the
+   per-branch guards with it. Nested routes (item detail, shelf detail)
+   need no guard — their branch navigator pops them first.
 3. Give the branch-root screen an explicit `leading` back button, since
    there is no route to pop.
 
-Widget tests cannot catch a misplaced guard: the test binding simulates
-the legacy pop channel, where placement does not matter. Verify back
-navigation on a real Android 15+ device or emulator.
+Widget tests that press back with `handlePopRoute` use the legacy pop
+channel and cannot see any of this; the tests in
+`branch_back_guard_test.dart` that record
+`SystemNavigator.setFrameworkHandlesBack` can. Still verify back
+navigation on a real Android 15+ device or emulator —
+`adb logcat -s WindowOnBackDispatcher` shows whether Flutter's callback
+(`FlutterActivity`) or the activity's default is on top.
 
 ## Design System
 

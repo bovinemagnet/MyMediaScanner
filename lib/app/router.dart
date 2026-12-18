@@ -89,8 +89,10 @@ final router = GoRouter(
   initialLocation: '/',
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          AppScaffold(navigationShell: navigationShell),
+      builder: (context, state, navigationShell) => ShellBackScope(
+        navigationShell: navigationShell,
+        child: AppScaffold(navigationShell: navigationShell),
+      ),
       branches: [
         // 0 — Dashboard
         StatefulShellBranch(
