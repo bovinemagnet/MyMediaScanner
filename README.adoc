@@ -11,6 +11,14 @@ ifdef::env-github[]
 :warning-caption: :warning:
 endif::[]
 
+image:https://github.com/bovinemagnet/MyMediaScanner/actions/workflows/ci.yml/badge.svg?branch=main[CI,link=https://github.com/bovinemagnet/MyMediaScanner/actions/workflows/ci.yml]
+image:https://github.com/bovinemagnet/MyMediaScanner/actions/workflows/docs.yml/badge.svg?branch=main[Documentation,link=https://bovinemagnet.github.io/MyMediaScanner/]
+image:https://img.shields.io/github/v/release/bovinemagnet/MyMediaScanner?include_prereleases&sort=semver[Latest release,link=https://github.com/bovinemagnet/MyMediaScanner/releases]
+image:https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white[Flutter,link=https://flutter.dev]
+image:https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbovinemagnet%2FMyMediaScanner%2Fmain%2Fpubspec.yaml&query=%24.environment.sdk&label=Dart&logo=dart&color=0175C2[Dart SDK,link=https://github.com/bovinemagnet/MyMediaScanner/blob/main/pubspec.yaml]
+image:https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-blue[Platforms]
+image:https://img.shields.io/badge/licence-all%20rights%20reserved-lightgrey[Licence,link=#licence]
+
 Cross-platform app for scanning barcodes on physical media (CDs, DVDs, Blu-rays, books, video games) and building a personal collection catalogue.
 Scan with your phone camera or a desktop USB barcode scanner / webcam, automatically enrich records with metadata from specialist APIs, and sync your collection across devices via self-hosted PostgreSQL.
 
@@ -266,6 +274,7 @@ MyMediaScanner has no servers and no accounts. Your collection is stored locally
 
 Full policy: https://bovinemagnet.github.io/MyMediaScanner/privacy-policy.html[Privacy Policy] -- source at link:{url-docs}/privacy-policy.adoc[privacy-policy.adoc], rendered to `docs/privacy-policy.html` by `tools/render-privacy-policy.sh`.
 
+[#licence]
 == Licence
 
 Private project. All rights reserved.
