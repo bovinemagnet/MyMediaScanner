@@ -200,6 +200,10 @@ The migrations currently shipped are:
 - `003_critic_scores.sql` — `critic_score`, `critic_source`
 - `004_ownership_and_purchase.sql` — `ownership_status`, `condition`, `price_paid`, `acquired_at`, `retailer`
 - `005_locations_series_progress.sql` — `location_id`, `series_id`, `series_position`, `progress_*`, `started_at`, `completed_at`, `consumed`
+- `006_locations_series_tables.sql` — `locations` and `series` tables
+- `007_join_table_sync.sql` — `updated_at` and `deleted` on `media_item_tags` and `shelf_items`
+- `008_change_cursor.sql` — `change_txid` and its trigger on every synced table (PostgreSQL 13 or later)
+- `009_loan_due_date_and_current_value.sql` — `loans.due_at`, `media_items.current_value`, `media_items.current_value_as_of`
 
 . In the app, go to *Settings > PostgreSQL Configuration*, enter your connection details, and tap *Test Connection*.
 
