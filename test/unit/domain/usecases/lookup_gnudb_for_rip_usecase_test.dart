@@ -200,6 +200,19 @@ void main() {
       );
     });
 
+    test('tracks out of order in the CUE sheet => error naming the track',
+        () async {
+      final offsets = _singleImageOffsets();
+      final result = await buildUseCase(
+        loader: (_) async => [offsets[0], offsets[2], offsets[1]],
+      ).execute(album: _album(), tracks: _tracks());
+      expect(
+        result,
+        isA<GnudbLookupError>()
+            .having((e) => e.message, 'message', contains('rack 2')),
+      );
+    });
+
     test('CUE sheet missing from disk => error naming the file', () async {
       final useCase = LookupGnudbForRipUseCase(
         api: api,
@@ -469,13 +482,19 @@ void main() {
       await library.delete(recursive: true);
     });
 
-    /// Writes [cue] and one FLAC per entry of [frames], scans the folder,
-    /// then looks up the stored album with the default file readers.
+    /// Writes [cue], one FLAC per entry of [frames] and one disc image per
+    /// entry of [imageBytes], then scans the folder. Returns the stored
+    /// album with a use case that has the default file readers.
     /// [cue] is written as UTF-8 unless [encode] says otherwise.
-    Future<({String discId, List<int> frameOffsets, int totalSeconds})>
-        scanAndQuery(String cue, Map<String, int> frames,
-            {int sampleRate = 44100,
-            List<int> Function(String)? encode}) async {
+    Future<
+        ({
+          LookupGnudbForRipUseCase useCase,
+          RipAlbum album,
+          List<RipTrack> tracks
+        })> scan(String cue, Map<String, int> frames,
+        {Map<String, int> imageBytes = const {},
+        int sampleRate = 44100,
+        List<int> Function(String)? encode}) async {
       final dir = await Directory('${library.path}/Album').create();
       await File('${dir.path}/album.cue').writeAsBytes((encode ?? utf8.encode)(cue));
       for (final MapEntry(key: name, value: count) in frames.entries) {
@@ -484,13 +503,19 @@ void main() {
           totalSamples: count * sampleRate ~/ 75,
         ));
       }
+      for (final MapEntry(key: name, value: bytes) in imageBytes.entries) {
+        // Sparse, so the size costs no disk space.
+        final image = await File('${dir.path}/$name').open(mode: FileMode.write);
+        await image.truncate(bytes);
+        await image.close();
+      }
       await ScanRipLibraryUseCase(repository: scannedRepo)
           .execute(library.path)
           .drain<void>();
       final album = (await scannedRepo.getAllNonDeleted()).single;
 
-      return queryFor(
-        LookupGnudbForRipUseCase(
+      return (
+        useCase: LookupGnudbForRipUseCase(
           api: api,
           cache: cache,
           repository: scannedRepo,
@@ -499,6 +524,18 @@ void main() {
         album: album,
         tracks: await scannedRepo.getTracksForAlbum(album.id),
       );
+    }
+
+    /// Scans as [scan] does and returns what the lookup sent to GnuDB.
+    Future<({String discId, List<int> frameOffsets, int totalSeconds})>
+        scanAndQuery(String cue, Map<String, int> frames,
+            {Map<String, int> imageBytes = const {},
+            int sampleRate = 44100,
+            List<int> Function(String)? encode}) async {
+      final scanned = await scan(cue, frames,
+          imageBytes: imageBytes, sampleRate: sampleRate, encode: encode);
+      return queryFor(scanned.useCase,
+          album: scanned.album, tracks: scanned.tracks);
     }
 
     test('single image', () async {
@@ -580,5 +617,168 @@ FILE "3.flac" WAVE
         expect(query.frameOffsets, [150, 15150, 30150]);
       });
     }
+
+    group('with data tracks (#159)', () {
+      test('data track first, in its own file', () async {
+        final query = await scanAndQuery(
+          '''
+FILE "1.iso" BINARY
+  TRACK 01 MODE1/2048
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    PREGAP 00:02:00
+    INDEX 01 00:00:00
+FILE "3.flac" WAVE
+  TRACK 03 AUDIO
+    INDEX 01 00:00:00
+''',
+          {'2.flac': 15000, '3.flac': 15000},
+          imageBytes: {'1.iso': 4500 * 2048},
+        );
+
+        expect(query.frameOffsets, [150, 4800, 19800]);
+        expect(query.totalSeconds, 464);
+        expect(query.discId, '1801ce03');
+      });
+
+      test('data tracks first, in one image of the whole disc', () async {
+        final query = await scanAndQuery(
+          '''
+FILE "image.bin" BINARY
+  TRACK 01 MODE1/2352
+    INDEX 01 00:00:00
+  TRACK 02 MODE1/2352
+    PREGAP 00:02:00
+    INDEX 01 00:40:00
+  TRACK 03 AUDIO
+    INDEX 00 00:58:00
+    INDEX 01 01:00:00
+  TRACK 04 AUDIO
+    INDEX 01 02:00:00
+''',
+          {},
+          imageBytes: {'image.bin': 15000 * 2352},
+        );
+
+        expect(query.frameOffsets, [150, 3300, 4800, 9300]);
+        expect(query.totalSeconds, 204);
+        expect(query.discId, '1b00ca04');
+      });
+
+      // An Enhanced CD keeps its data track in a second session, whose
+      // INDEX 01 is 11400 frames after the end of the audio however the
+      // sheet writes the pregap.
+      final dataTracks = <String, ({String lines, int frames})>{
+        'no pregap': (lines: 'INDEX 01 00:00:00', frames: 4500),
+        'a PREGAP line': (
+          lines: 'PREGAP 00:02:00\n    INDEX 01 00:00:00',
+          frames: 4500
+        ),
+        'the pregap in the file': (
+          lines: 'INDEX 00 00:00:00\n    INDEX 01 00:02:00',
+          frames: 4650
+        ),
+      };
+      for (final MapEntry(key: name, value: (:lines, :frames))
+          in dataTracks.entries) {
+        test('Enhanced CD whose data track has $name', () async {
+          final query = await scanAndQuery(
+            '''
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+FILE "3.bin" BINARY
+  TRACK 03 MODE2/2352
+    $lines
+''',
+            {'1.flac': 15000, '2.flac': 15000},
+            imageBytes: {'3.bin': frames * 2352},
+          );
+
+          expect(query.frameOffsets, [150, 15150, 41550]);
+          expect(query.totalSeconds, 614);
+          expect(query.discId, '14026403');
+        });
+      }
+
+      const dataFirstCue = '''
+FILE "1.bin" BINARY
+  TRACK 01 MODE1/2352
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+''';
+      final unreadable = <String,
+          ({String cue, Map<String, int> imageBytes, String message})>{
+        'data file missing from disk': (
+          cue: dataFirstCue,
+          imageBytes: {},
+          message: '1.bin',
+        ),
+        'data file that is not a whole number of sectors': (
+          cue: dataFirstCue,
+          imageBytes: {'1.bin': 4500 * 2048},
+          message: '1.bin',
+        ),
+        'tracks with different sector sizes in one file': (
+          cue: '''
+FILE "1.bin" BINARY
+  TRACK 01 MODE1/2048
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 01 01:00:00
+''',
+          imageBytes: {'1.bin': 2048 * 2352},
+          message: 'sector sizes',
+        ),
+        'data track after audio in the same file': (
+          cue: '''
+FILE "1.bin" BINARY
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+  TRACK 02 MODE2/2352
+    INDEX 01 01:00:00
+''',
+          imageBytes: {'1.bin': 9000 * 2352},
+          message: 'Track 2',
+        ),
+        'data track of unknown sector size': (
+          cue: dataFirstCue.replaceFirst('MODE1/2352', 'DATA'),
+          imageBytes: {'1.bin': 4500 * 2352},
+          message: 'Track 1',
+        ),
+        'only data tracks': (
+          cue: '''
+FILE "1.bin" BINARY
+  TRACK 01 MODE1/2352
+    INDEX 01 00:00:00
+''',
+          imageBytes: {'1.bin': 4500 * 2352},
+          message: 'no audio tracks',
+        ),
+      };
+      for (final MapEntry(key: name, value: (:cue, :imageBytes, :message))
+          in unreadable.entries) {
+        test('$name => error, and no disc ID is stored', () async {
+          final scanned =
+              await scan(cue, {'2.flac': 15000}, imageBytes: imageBytes);
+          final result = await scanned.useCase
+              .execute(album: scanned.album, tracks: scanned.tracks);
+
+          expect(
+            result,
+            isA<GnudbLookupError>()
+                .having((e) => e.message, 'message', contains(message)),
+          );
+          expect((await scannedRepo.getAllNonDeleted()).single.gnudbDiscId,
+              isNull);
+        });
+      }
+    });
   });
 }

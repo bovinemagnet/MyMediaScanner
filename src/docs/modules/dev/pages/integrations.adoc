@@ -88,7 +88,13 @@ GnuDB is a community-maintained CDDB-compatible database of disc metadata, ident
 *CUE-based rip metadata lookup.*
 GnuDB is not part of the standard barcode scanning flow.
 It is invoked manually via the *Look up on GnuDB* button inside the Rip Album Detail dialog, which is accessible from the *Rips* screen.
-The app reads the CUE sheet associated with the rip album and the exact length of each of its FLAC files, combines those lengths with the INDEX 01 offsets to get the track offsets and lead-out, computes the CDDB disc ID from them, and queries `gnudb.org` to retrieve the disc title, artist, and track names.
+The app reads the CUE sheet associated with the rip album and the exact length of each file the sheet names, combines those lengths with the INDEX 01 offsets to get the track offsets and lead-out, computes the CDDB disc ID from them, and queries `gnudb.org` to retrieve the disc title, artist, and track names.
+Data tracks are counted as well as audio tracks, because the CDDB disc ID covers every track on the disc.
+The files may be FLAC files or raw disc images (`FILE ... BINARY` or `MOTOROLA`), and the length of an image is its size divided by the sector size of the track type.
+`PREGAP` lines are included.
+For an Enhanced CD (audio first, then a data track in its own file), the app adds the standard 11,400-frame gap between the two sessions.
+The CUE sheet must list the data track and its file must be on disk.
+If the sheet leaves the data track out, the app cannot know about it and the lookup will normally find no match.
 
 ==== Setup
 
@@ -123,6 +129,11 @@ Lookup results are cached in the shared `barcode_cache` table under the key `gnu
 ** The `FILE` line in the CUE sheet names a different file from the one on disk, for example a `.wav` name for a `.flac` file.
 * *"<file> ends before track N starts"* — a track's start offset in the CUE sheet lies at or beyond the end of the audio file.
   Either the audio file is truncated, or the CUE sheet belongs to a different rip.
+* *"Could not read the length of <file> as a disc image"* — the file is missing, or its size is not a whole number of sectors for the track type in the CUE sheet.
+* *"Track N is a data track in the same file as the audio before it, so its position on the disc is unknown"* — a single image of an Enhanced CD does not say whether it includes the gap between the sessions.
+  Use a rip with the data track in a separate file.
+* *"<file> holds tracks with different sector sizes"* — a single image mixing, for example, `MODE1/2048` and `AUDIO` tracks is not supported.
+* *"Track N does not start after the track before it in the CUE sheet"* — the INDEX 01 times in the sheet repeat or run backwards.
 * *GnuDB returns "202 No match"* — the disc is not in the GnuDB database.
   This is common for obscure or regional pressings.
   You can still edit the album's metadata manually in the Rip Album Detail dialog.

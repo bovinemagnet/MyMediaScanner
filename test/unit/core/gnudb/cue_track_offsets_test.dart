@@ -59,10 +59,10 @@ FILE "track03.flac" WAVE
       expect(offsets.every((o) => o.inFileFrameOffset == 0), isTrue);
     });
 
-    test('ignores data tracks (non-AUDIO)', () {
+    test('keeps data tracks', () {
       const cue = '''
-FILE "album.flac" WAVE
-  TRACK 01 AUDIO
+FILE "album.bin" BINARY
+  TRACK 01 MODE1/2352
     INDEX 01 00:00:00
   TRACK 02 MODE1/2352
     INDEX 01 01:00:00
@@ -70,8 +70,8 @@ FILE "album.flac" WAVE
     INDEX 01 02:00:00
 ''';
       final offsets = parse(cue);
-      expect(offsets, hasLength(2));
-      expect(offsets.map((o) => o.trackNumber).toList(), [1, 3]);
+      expect(offsets, hasLength(3));
+      expect(offsets.map((o) => o.trackNumber).toList(), [1, 2, 3]);
     });
 
     test('prefers INDEX 01 over INDEX 00 (pregap)', () {
@@ -140,6 +140,18 @@ FILE "album.flac" WAVE
 ''';
         expect(parse(cue).single.inFileFrameOffset, 252 * 75 + frame);
       }
+    });
+
+    test('PREGAP counts as a gap that the file does not hold', () {
+      const cue = '''
+FILE "album.flac" WAVE
+  TRACK 01 AUDIO
+    PREGAP 00:00:33
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 01 01:00:00
+''';
+      expect(parse(cue).map((o) => o.gapFrames), [33, 0]);
     });
 
     test('rejects an out-of-range INDEX 01', () {
