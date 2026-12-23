@@ -3,7 +3,7 @@
 /// The use case:
 ///
 /// 1. Parses the album's CUE sheet to obtain per-track INDEX 01 offsets.
-/// 2. Combines those with the length of each audio file to compute the LBA
+/// 2. Combines those with the length of each file to compute the LBA
 ///    frame offsets and leadout, from which the CDDB Disc ID is derived.
 /// 3. Persists the Disc ID on the rip album.
 /// 4. Checks the candidate cache (keyed by disc id) for a recent
@@ -15,6 +15,8 @@
 /// Author: Paul Snow
 /// Since: 0.0.0
 library;
+
+import 'dart:io';
 
 import 'package:dart_cue/dart_cue.dart';
 import 'package:mymediascanner/core/gnudb/cddb_disc_id_calculator.dart';
@@ -96,6 +98,14 @@ class LookupGnudbForRipUseCase {
     return samples * CddbDiscIdCalculator.framesPerSecond ~/ sampleRate;
   }
 
+  /// Length in frames of the raw disc image at [path], or null when it is
+  /// missing or is not a whole number of sectors.
+  static Future<int?> _imageFrames(String path, int sectorBytes) async {
+    final stat = await FileStat.stat(path);
+    if (stat.type != FileSystemEntityType.file) return null;
+    return stat.size % sectorBytes == 0 ? stat.size ~/ sectorBytes : null;
+  }
+
   /// Runs a GnuDB lookup for [album] using its CUE and the audio files
   /// that [tracks] point to.
   Future<GnudbLookupResult> execute({
@@ -121,6 +131,8 @@ class LookupGnudbForRipUseCase {
     try {
       final resolvedCuePath = _resolveCuePath(album.cueFilePath!);
       cueOffsets = await _loader(resolvedCuePath);
+    } on FormatException catch (e) {
+      return GnudbLookupError('Failed to parse CUE sheet: ${e.message}');
     } catch (e) {
       return GnudbLookupError('Failed to parse CUE sheet: $e');
     }
@@ -214,7 +226,7 @@ class LookupGnudbForRipUseCase {
   /// (#158).
   ///
   /// Throws a [FormatException] when a file cannot be read or ends before
-  /// one of its tracks starts.
+  /// one of its tracks starts, or when the tracks are out of order.
   Future<_DiscLayout> _buildLayout(
       List<CueTrackOffset> cueOffsets, List<RipTrack> ordered) async {
     final lbaOffsets = <int>[];
@@ -224,18 +236,31 @@ class LookupGnudbForRipUseCase {
     while (i < cueOffsets.length) {
       final cueFile = cueOffsets[i].filePath;
       final audioPath = ordered[i].filePath;
-      final fileFrames = await _frameCounter(audioPath);
+      final sectorBytes = cueOffsets[i].sectorBytes;
+      final fileFrames = sectorBytes == null
+          ? await _frameCounter(audioPath)
+          : await _imageFrames(audioPath, sectorBytes);
       if (fileFrames == null) {
-        throw FormatException(
-            'Could not read the length of $audioPath as a FLAC file');
+        throw FormatException('Could not read the length of $audioPath as a '
+            '${sectorBytes == null ? 'FLAC file' : 'disc image'}');
       }
       for (; i < cueOffsets.length && cueOffsets[i].filePath == cueFile; i++) {
+        if (cueOffsets[i].sectorBytes != sectorBytes) {
+          throw FormatException(
+              '$audioPath holds tracks with different sector sizes');
+        }
         final offset = cueOffsets[i].inFileFrameOffset;
         if (offset >= fileFrames) {
           throw FormatException('$audioPath ends before track '
               '${cueOffsets[i].trackNumber} starts');
         }
-        lbaOffsets.add(_pregapFrames + precedingFrames + offset);
+        precedingFrames += cueOffsets[i].gapFrames;
+        final lbaOffset = _pregapFrames + precedingFrames + offset;
+        if (lbaOffsets.isNotEmpty && lbaOffset <= lbaOffsets.last) {
+          throw FormatException('Track ${cueOffsets[i].trackNumber} does not '
+              'start after the track before it in the CUE sheet');
+        }
+        lbaOffsets.add(lbaOffset);
       }
       precedingFrames += fileFrames;
     }
