@@ -1,9 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:mymediascanner/core/gnudb/cue_frame_offsets_parser.dart';
+import 'package:mymediascanner/core/gnudb/cue_track_offsets.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/data/repositories/rip_library_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/gnudb_disc.dart';
@@ -196,6 +197,24 @@ void main() {
         result,
         isA<GnudbLookupError>()
             .having((e) => e.message, 'message', contains('track1.flac')),
+      );
+    });
+
+    test('CUE sheet missing from disk => error naming the file', () async {
+      final useCase = LookupGnudbForRipUseCase(
+        api: api,
+        cache: cache,
+        repository: repo,
+        rootPath: '/lib/album',
+      );
+      final result = await useCase.execute(
+        album: _album(cueFilePath: '/lib/album/gone.cue'),
+        tracks: _tracks(),
+      );
+      expect(
+        result,
+        isA<GnudbLookupError>()
+            .having((e) => e.message, 'message', contains('gone.cue')),
       );
     });
 
@@ -452,11 +471,13 @@ void main() {
 
     /// Writes [cue] and one FLAC per entry of [frames], scans the folder,
     /// then looks up the stored album with the default file readers.
+    /// [cue] is written as UTF-8 unless [encode] says otherwise.
     Future<({String discId, List<int> frameOffsets, int totalSeconds})>
         scanAndQuery(String cue, Map<String, int> frames,
-            {int sampleRate = 44100}) async {
+            {int sampleRate = 44100,
+            List<int> Function(String)? encode}) async {
       final dir = await Directory('${library.path}/Album').create();
-      await File('${dir.path}/album.cue').writeAsString(cue);
+      await File('${dir.path}/album.cue').writeAsBytes((encode ?? utf8.encode)(cue));
       for (final MapEntry(key: name, value: count) in frames.entries) {
         await File('${dir.path}/$name').writeAsBytes(buildFlacFixture(
           sampleRate: sampleRate,
@@ -523,5 +544,41 @@ FILE "3.flac" WAVE
       expect(query.frameOffsets, [150, 15150, 30150]);
       expect(query.totalSeconds, 602);
     });
+
+    // Regression (#160): the lookup had its own CUE parser, which failed
+    // on sheets the scan reads without trouble.
+    final sheets = <String, ({String cue, List<int> Function(String) encode})>{
+      'Latin-1 text': (
+        cue: 'TITLE "Café"\n$perTrackCue',
+        encode: latin1.encode,
+      ),
+      'UTF-16 text': (
+        cue: perTrackCue,
+        encode: (text) => [
+              0xFF, 0xFE, // little-endian byte-order mark
+              for (final unit in text.codeUnits) ...[unit & 0xFF, unit >> 8],
+            ],
+      ),
+      'CR-only line endings': (
+        cue: perTrackCue.replaceAll('\n', '\r'),
+        encode: utf8.encode,
+      ),
+      'lowercase keywords': (
+        cue: perTrackCue.toLowerCase(),
+        encode: utf8.encode,
+      ),
+    };
+    for (final MapEntry(key: name, value: (:cue, :encode)) in sheets.entries) {
+      test('CUE sheet with $name', () async {
+        final query = await scanAndQuery(
+          cue,
+          {'1.flac': 15000, '2.flac': 15000, '3.flac': 15000},
+          encode: encode,
+        );
+
+        expect(query.discId, '0c025803');
+        expect(query.frameOffsets, [150, 15150, 30150]);
+      });
+    }
   });
 }

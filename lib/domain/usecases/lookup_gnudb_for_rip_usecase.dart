@@ -16,8 +16,9 @@
 /// Since: 0.0.0
 library;
 
+import 'package:dart_cue/dart_cue.dart';
 import 'package:mymediascanner/core/gnudb/cddb_disc_id_calculator.dart';
-import 'package:mymediascanner/core/gnudb/cue_frame_offsets_parser.dart';
+import 'package:mymediascanner/core/gnudb/cue_track_offsets.dart';
 import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:mymediascanner/domain/entities/gnudb_disc.dart';
 import 'package:mymediascanner/domain/entities/gnudb_query_result.dart';
@@ -79,8 +80,12 @@ class LookupGnudbForRipUseCase {
   final CueFrameOffsetsLoader _loader;
   final AudioFrameCounter _frameCounter;
 
-  static Future<List<CueTrackOffset>> _defaultLoader(String path) {
-    return CueFrameOffsetsParser.parseFile(path);
+  static Future<List<CueTrackOffset>> _defaultLoader(String path) async {
+    final sheet = await parseCueFile(path);
+    if (sheet == null) {
+      throw FormatException('$path is missing or empty');
+    }
+    return cueTrackOffsets(sheet);
   }
 
   static Future<int?> _defaultFrameCounter(String path) async {
