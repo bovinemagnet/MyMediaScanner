@@ -151,5 +151,31 @@ void main() {
           jsonDecode(m2Logs.last.payloadJson) as Map<String, dynamic>;
       expect(m2Latest['deleted'], 1);
     });
+
+    // Regression (#174): the delete log said position 0 while the local
+    // tombstone kept its position, so the two copies disagreed.
+    test('removeItem logs the position the item had', () async {
+      await shelfRepo.addItem('s1', 'm1', 3);
+      await shelfRepo.removeItem('s1', 'm1');
+
+      final logs = await logsFor('shelf_item', 's1|m1');
+      final deleteLog = logs.singleWhere((l) => l.operation == 'delete');
+      final payload =
+          jsonDecode(deleteLog.payloadJson) as Map<String, dynamic>;
+      expect(payload['position'], 3);
+    });
+
+    test('reorderItems logs the position a dropped item had', () async {
+      await shelfRepo.addItem('s1', 'm1', 0);
+      await shelfRepo.addItem('s1', 'm2', 1);
+
+      await shelfRepo.reorderItems('s1', ['m1']);
+
+      final logs = await logsFor('shelf_item', 's1|m2');
+      final deleteLog = logs.singleWhere((l) => l.operation == 'delete');
+      final payload =
+          jsonDecode(deleteLog.payloadJson) as Map<String, dynamic>;
+      expect(payload['position'], 1);
+    });
   });
 }

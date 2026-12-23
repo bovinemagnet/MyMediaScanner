@@ -105,14 +105,7 @@ class ShelfRepositoryImpl implements IShelfRepository {
     final now = DateTime.now().millisecondsSinceEpoch;
     await _shelvesDao.transaction(() async {
       await _shelvesDao.removeItem(shelfId, mediaItemId, updatedAt: now);
-      await _logItemSync(
-        shelfId: shelfId,
-        mediaItemId: mediaItemId,
-        operation: 'delete',
-        position: 0,
-        updatedAt: now,
-        deleted: 1,
-      );
+      await _logItemRemoval(shelfId, mediaItemId, now);
     });
   }
 
@@ -144,14 +137,7 @@ class ShelfRepositoryImpl implements IShelfRepository {
       final removed =
           before.toSet().difference(orderedMediaItemIds.toSet());
       for (final mediaItemId in removed) {
-        await _logItemSync(
-          shelfId: shelfId,
-          mediaItemId: mediaItemId,
-          operation: 'delete',
-          position: 0,
-          updatedAt: now,
-          deleted: 1,
-        );
+        await _logItemRemoval(shelfId, mediaItemId, now);
       }
     });
   }
@@ -175,6 +161,21 @@ class ShelfRepositoryImpl implements IShelfRepository {
       })),
       createdAt: Value(DateTime.now().millisecondsSinceEpoch),
     ));
+  }
+
+  /// Enqueue the tombstone for a membership that was just soft-deleted.
+  /// The soft delete leaves the position alone, so the log carries the
+  /// stored one and the remote copy matches the local row (#174).
+  Future<void> _logItemRemoval(
+      String shelfId, String mediaItemId, int updatedAt) async {
+    await _logItemSync(
+      shelfId: shelfId,
+      mediaItemId: mediaItemId,
+      operation: 'delete',
+      position: await _shelvesDao.itemPosition(shelfId, mediaItemId) ?? 0,
+      updatedAt: updatedAt,
+      deleted: 1,
+    );
   }
 
   /// Enqueue a `sync_log` row for a shelf membership. The composite
