@@ -192,6 +192,9 @@ Analysis is compute-intensive and runs on a background isolate to keep the UI re
 
 AccurateRip is a community database of CRC checksums for CD track rips.
 The scanner computes the AccurateRip CRC for each track and queries the AccurateRip database.
+AccurateRip identifies single discs, so a multi-disc album is checked disc by disc, grouping tracks by `disc_number`.
+Each disc gets its own disc ID and query, its own first and last track (whose outermost sectors AccurateRip leaves out of the checksum), and its tracks are matched by position on that disc, so a set numbered straight through also works.
+If one disc is unknown to AccurateRip, the other discs are still checked.
 
 .AccurateRip status values
 [cols="1,3", options="header"]
