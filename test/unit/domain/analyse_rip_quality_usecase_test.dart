@@ -47,11 +47,13 @@ class MockAccurateRipClient extends Mock implements AccurateRipClient {}
 RipTrack _track({
   required String id,
   required int trackNumber,
+  int discNumber = 1,
   String? filePath,
 }) =>
     RipTrack(
       id: id,
       ripAlbumId: 'album-1',
+      discNumber: discNumber,
       trackNumber: trackNumber,
       filePath: filePath ?? '/fake/path/track$trackNumber.flac',
       fileSizeBytes: 30000000,
@@ -614,6 +616,210 @@ End of status report
               clickCount: any(named: 'clickCount'),
               qualityCheckedAt: any(named: 'qualityCheckedAt'),
             ));
+      });
+    });
+
+    group('multi-disc albums (#165)', () {
+      // Sample counts per file. Each is over ten sectors, so the first
+      // and last five sectors that AccurateRip skips do not overlap.
+      const sampleCounts = {
+        '/fake/d1t1.flac': 588 * 12,
+        '/fake/d1t2.flac': 588 * 13,
+        '/fake/d2t1.flac': 588 * 15,
+        '/fake/d2t2.flac': 588 * 17,
+      };
+
+      /// PCM that is different for every file and never silent: silence has
+      /// the same checksum whichever sectors are skipped.
+      Uint8List pcmFor(String path) {
+        final samples = sampleCounts[path]!;
+        return Uint8List.fromList([
+          for (var i = 0; i < samples * 4; i++) (i * 31 + samples) % 251 + 1,
+        ]);
+      }
+
+      /// An album of two discs with two tracks each. Disc 2's tracks are
+      /// numbered from [disc2FirstTrack].
+      List<RipTrack> twoDiscs({int disc2FirstTrack = 1}) => [
+            _track(id: 'd1t1', trackNumber: 1, filePath: '/fake/d1t1.flac'),
+            _track(id: 'd1t2', trackNumber: 2, filePath: '/fake/d1t2.flac'),
+            _track(
+                id: 'd2t1',
+                discNumber: 2,
+                trackNumber: disc2FirstTrack,
+                filePath: '/fake/d2t1.flac'),
+            _track(
+                id: 'd2t2',
+                discNumber: 2,
+                trackNumber: disc2FirstTrack + 1,
+                filePath: '/fake/d2t2.flac'),
+          ];
+
+      AccurateRipDiscId discIdOf(List<String> paths) =>
+          AccurateRipDiscId.fromTrackSampleCounts(
+              [for (final path in paths) sampleCounts[path]!]);
+      final disc1 = discIdOf(['/fake/d1t1.flac', '/fake/d1t2.flac']);
+      final disc2 = discIdOf(['/fake/d2t1.flac', '/fake/d2t2.flac']);
+
+      /// What AccurateRip holds for a disc of two tracks ripped perfectly.
+      AccurateRipDiscResult perfectRip(
+              String first, String last, int confidence) =>
+          AccurateRipDiscResult(tracks: [
+            for (final (i, path) in [first, last].indexed)
+              AccurateRipTrackResult(trackNumber: i + 1, entries: [
+                AccurateRipEntry(
+                  confidence: confidence,
+                  crc: computeArV1(pcmFor(path),
+                      isFirstTrack: i == 0, isLastTrack: i == 1),
+                  frame450Crc: 0,
+                ),
+              ]),
+          ]);
+
+      late List<int> queried;
+      late Map<String, ({String? status, int? confidence})> written;
+
+      /// Makes AccurateRip know only the discs in [known], keyed by their
+      /// first disc ID, and records the queries and the written statuses.
+      void stub(List<RipTrack> tracks, Map<int, AccurateRipDiscResult> known) {
+        queried = [];
+        written = {};
+        when(() => mockRepo.getTracksForAlbum('album-1'))
+            .thenAnswer((_) async => tracks);
+        when(() => mockFlacDecoder.isAvailable())
+            .thenAnswer((_) async => true);
+        when(() => mockFlacDecoder.decode(any())).thenAnswer(
+            (inv) async => pcmFor(inv.positionalArguments.single as String));
+        when(() => mockArClient.queryDisc(any())).thenAnswer((inv) async {
+          final id = inv.positionalArguments.single as AccurateRipDiscId;
+          queried.add(id.discId1);
+          return known[id.discId1];
+        });
+        when(() => mockRepo.updateTrackQuality(
+              any(),
+              arStatus: any(named: 'arStatus'),
+              arConfidence: any(named: 'arConfidence'),
+              arCrcV1: any(named: 'arCrcV1'),
+              arCrcV2: any(named: 'arCrcV2'),
+              clickCount: any(named: 'clickCount'),
+              popCount: any(named: 'popCount'),
+              clippingCount: any(named: 'clippingCount'),
+              dropoutCount: any(named: 'dropoutCount'),
+              defectConfidence: any(named: 'defectConfidence'),
+              qualityCheckedAt: any(named: 'qualityCheckedAt'),
+            )).thenAnswer((inv) async {
+          written[inv.positionalArguments.single as String] = (
+            status: inv.namedArguments[#arStatus] as String?,
+            confidence: inv.namedArguments[#arConfidence] as int?,
+          );
+        });
+      }
+
+      AnalyseRipQualityUseCase build({
+        FlacMetadataReader? metadataReader,
+        bool realIsolates = false,
+      }) =>
+          AnalyseRipQualityUseCase(
+            repository: mockRepo,
+            flacDecoder: mockFlacDecoder,
+            accurateRipClient: mockArClient,
+            isolateRunner: realIsolates ? null : _syncIsolateRunner,
+            flacMetadataReader: metadataReader ??
+                (path) async => FlacMetadata(totalSamples: sampleCounts[path]),
+          );
+
+      final bothDiscs = {
+        disc1.discId1: perfectRip('/fake/d1t1.flac', '/fake/d1t2.flac', 5),
+        disc2.discId1: perfectRip('/fake/d2t1.flac', '/fake/d2t2.flac', 9),
+      };
+      const allVerified = {
+        'd1t1': (status: 'verified', confidence: 5),
+        'd1t2': (status: 'verified', confidence: 5),
+        'd2t1': (status: 'verified', confidence: 9),
+        'd2t2': (status: 'verified', confidence: 9),
+      };
+
+      test('the fixture checksum depends on the first and last track flags',
+          () {
+        final pcm = pcmFor('/fake/d2t1.flac');
+        final checksums = {
+          for (final first in [true, false])
+            for (final last in [true, false])
+              computeArV1(pcm, isFirstTrack: first, isLastTrack: last),
+        };
+        expect(checksums, hasLength(4));
+      });
+
+      // The real isolates check that the closures stay sendable on the
+      // AccurateRip path.
+      for (final realIsolates in [false, true]) {
+        test(
+            'each disc is looked up and verified on its own'
+            '${realIsolates ? ', with the real Isolate.run' : ''}', () async {
+          stub(twoDiscs(), bothDiscs);
+
+          final events = await build(realIsolates: realIsolates)
+              .execute('album-1')
+              .toList();
+
+          expect(queried, [disc1.discId1, disc2.discId1]);
+          expect(written, allVerified);
+          expect(events.where((e) => e.currentStep == 'Complete'),
+              hasLength(1));
+          expect(events.last.currentTrack, 4);
+        });
+      }
+
+      test('disc 2 numbered on from disc 1 is verified', () async {
+        stub(twoDiscs(disc2FirstTrack: 3), bothDiscs);
+
+        await build().execute('album-1').drain<void>();
+
+        expect(written, allVerified);
+      });
+
+      test('a disc AccurateRip does not know leaves the other verified',
+          () async {
+        stub(twoDiscs(), {disc2.discId1: bothDiscs[disc2.discId1]!});
+
+        await build().execute('album-1').drain<void>();
+
+        expect(written.map((id, w) => MapEntry(id, w.status)), {
+          'd1t1': 'not_found',
+          'd1t2': 'not_found',
+          'd2t1': 'verified',
+          'd2t2': 'verified',
+        });
+      });
+
+      test('an unreadable length on one disc leaves the other verified',
+          () async {
+        stub(twoDiscs(), bothDiscs);
+
+        await build(
+          metadataReader: (path) async => path == '/fake/d1t2.flac'
+              ? null
+              : FlacMetadata(totalSamples: sampleCounts[path]),
+        ).execute('album-1').drain<void>();
+
+        expect(queried, [disc2.discId1]);
+        expect(written['d1t1']!.status, 'not_found');
+        expect(written['d2t1']!.status, 'verified');
+        expect(written['d2t2']!.status, 'verified');
+      });
+
+      test('a failed query for one disc leaves the other verified', () async {
+        stub(twoDiscs(), bothDiscs);
+        when(() => mockArClient.queryDisc(any())).thenAnswer((inv) async {
+          final id = inv.positionalArguments.single as AccurateRipDiscId;
+          if (id.discId1 == disc1.discId1) throw Exception('offline');
+          return bothDiscs[id.discId1];
+        });
+
+        await build().execute('album-1').drain<void>();
+
+        expect(written['d1t1']!.status, 'not_found');
+        expect(written['d2t1']!.status, 'verified');
       });
     });
 

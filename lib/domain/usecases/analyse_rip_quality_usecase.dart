@@ -224,23 +224,23 @@ class AnalyseRipQualityUseCase {
       return;
     }
 
-    // Gather sample counts for disc ID computation
-    final sampleCounts = <int>[];
+    // AccurateRip knows single discs, so everything about it is worked out
+    // per disc of the album (#165). Tracks come ordered by disc and track.
+    final discs = <int, List<RipTrack>>{};
     for (final track in tracks) {
-      final metadata = await _metadataReader(track.filePath);
-      if (metadata?.totalSamples != null) {
-        sampleCounts.add(metadata!.totalSamples!);
-      } else if (metadata?.durationMs != null) {
-        // Fallback when STREAMINFO totalSamples was missing/zero.
-        sampleCounts.add((metadata!.durationMs! * 44100) ~/ 1000);
-      } else {
-        sampleCounts.add(0);
-      }
+      (discs[track.discNumber] ??= []).add(track);
     }
 
-    // Compute disc ID and query AccurateRip (once for all tracks)
-    ar.AccurateRipDiscResult? arResult;
-    if (sampleCounts.every((c) => c > 0)) {
+    // Query AccurateRip once for each disc that still needs analysis
+    final arResults = <int, ar.AccurateRipDiscResult?>{};
+    for (final track in tracksNeedingAnalysis) {
+      final discNumber = track.discNumber;
+      if (arResults.containsKey(discNumber)) continue;
+      arResults[discNumber] = null;
+
+      final sampleCounts = await _readSampleCounts(discs[discNumber]!);
+      if (sampleCounts.contains(0)) continue;
+
       yield QualityAnalysisProgress(
         currentTrack: 0,
         totalTracks: totalTracks,
@@ -250,7 +250,7 @@ class AnalyseRipQualityUseCase {
       try {
         final discId =
             ar.AccurateRipDiscId.fromTrackSampleCounts(sampleCounts);
-        arResult = await _arClient.queryDisc(discId);
+        arResults[discNumber] = await _arClient.queryDisc(discId);
       } catch (_) {
         // AccurateRip query failed — continue with click detection
       }
@@ -260,10 +260,10 @@ class AnalyseRipQualityUseCase {
     var failedTracks = 0;
     for (var i = 0; i < tracksNeedingAnalysis.length; i++) {
       final track = tracksNeedingAnalysis[i];
-      final trackIndex =
-          tracks.indexWhere((t) => t.id == track.id);
-      final isFirst = trackIndex == 0;
-      final isLast = trackIndex == tracks.length - 1;
+      final disc = discs[track.discNumber]!;
+      final discIndex = disc.indexOf(track);
+      final isFirst = discIndex == 0;
+      final isLast = discIndex == disc.length - 1;
 
       yield QualityAnalysisProgress(
         currentTrack: i + 1,
@@ -310,10 +310,12 @@ class AnalyseRipQualityUseCase {
       final crcV1 = crcResults.$1;
       final crcV2 = crcResults.$2;
 
-      // Check against AccurateRip results
+      // Check against AccurateRip results. AccurateRip numbers a disc's
+      // tracks from 1, whereas a set may be numbered straight through.
+      final arResult = arResults[track.discNumber];
       if (arResult != null) {
         final arTrack = arResult.tracks
-            .where((t) => t.trackNumber == track.trackNumber)
+            .where((t) => t.trackNumber == discIndex + 1)
             .firstOrNull;
 
         if (arTrack != null) {
@@ -407,6 +409,24 @@ class AnalyseRipQualityUseCase {
       currentStep: 'Complete',
       failedTracks: failedTracks,
     );
+  }
+
+  /// Reads the sample count of each of [tracks], with 0 for a track whose
+  /// length is unknown.
+  Future<List<int>> _readSampleCounts(List<RipTrack> tracks) async {
+    final sampleCounts = <int>[];
+    for (final track in tracks) {
+      final metadata = await _metadataReader(track.filePath);
+      if (metadata?.totalSamples != null) {
+        sampleCounts.add(metadata!.totalSamples!);
+      } else if (metadata?.durationMs != null) {
+        // Fallback when STREAMINFO totalSamples was missing/zero.
+        sampleCounts.add((metadata!.durationMs! * 44100) ~/ 1000);
+      } else {
+        sampleCounts.add(0);
+      }
+    }
+    return sampleCounts;
   }
 
   /// Try to find and parse a rip log file in the album directory.
