@@ -183,6 +183,7 @@ class ScanRipLibraryUseCase {
             discCount: result.discCount,
             totalSizeBytes: result.totalSizeBytes,
             mediaItemId: existing.mediaItemId,
+            gnudbDiscId: existing.gnudbDiscId,
             lastScannedAt: now,
             updatedAt: now,
             cueFilePath: result.cueFilePath,

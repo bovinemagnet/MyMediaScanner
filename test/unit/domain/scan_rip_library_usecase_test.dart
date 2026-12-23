@@ -9,8 +9,11 @@ library;
 
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mymediascanner/data/local/database/app_database.dart';
+import 'package:mymediascanner/data/repositories/rip_library_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
@@ -95,5 +98,24 @@ void main() {
       () => mockRepo.insertAlbumWithTracks(captureAny(), any()),
     ).captured.single as RipAlbum;
     expect(album.coverPath, isNull);
+  });
+
+  test('a rescan keeps the GnuDB disc ID found by an earlier lookup '
+      '(#173)', () async {
+    await makeAlbumDir();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = RipLibraryRepositoryImpl(ripLibraryDao: db.ripLibraryDao);
+    final useCase = ScanRipLibraryUseCase(repository: repo);
+
+    await useCase.execute('${tempDir.path}/library').drain<void>();
+    final scanned = (await repo.getAllNonDeleted()).single;
+    await repo.updateGnudbDiscId(scanned.id, '08025603');
+
+    await useCase.execute('${tempDir.path}/library').drain<void>();
+
+    final rescanned = (await repo.getAllNonDeleted()).single;
+    expect(rescanned.id, scanned.id);
+    expect(rescanned.gnudbDiscId, '08025603');
   });
 }
