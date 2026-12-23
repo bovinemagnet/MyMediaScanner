@@ -24,6 +24,11 @@ IMPORTANT: If you are upgrading, apply `008_change_cursor.sql` to your server be
 Until you do, sync stops with the error "The sync server needs migration 008_change_cursor.sql (PostgreSQL 13 or later) before this version can sync."
 The migration is safe to run more than once, and the first sync after upgrading downloads everything from the server once.
 
+IMPORTANT: If you are upgrading, also apply `009_loan_due_date_and_current_value.sql` to your server.
+Without it, the server rejects every loan and media item upload with an error such as `column "due_at" of relation "loans" does not exist`; downloads are unaffected.
+Nothing is lost: rejected uploads stay pending on your device and are sent on the first sync after you apply the migration.
+The migration is safe to run more than once.
+
 If you want to sync while away from home, see <<tailscale>> — it is a far safer way to reach your server than opening a port on your router.
 
 == Setting up the connection

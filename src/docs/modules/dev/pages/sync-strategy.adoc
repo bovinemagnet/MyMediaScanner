@@ -76,8 +76,13 @@ Some rows may be fetched twice; this is harmless because applying a remote row i
 The legacy timestamp watermark is ignored, so the first pull after upgrading fetches everything once.
 
 IMPORTANT: Migration 008 requires PostgreSQL 13 or later and is safe to run more than once.
-Migrations are applied by hand, in order (001 to 008), with `psql`.
+Migrations are applied by hand, in order (001 to 009), with `psql`.
 If 008 has not been applied, sync stops with "The sync server needs migration 008_change_cursor.sql (PostgreSQL 13 or later) before this version can sync."
+
+Migration `009_loan_due_date_and_current_value.sql` adds `loans.due_at BIGINT`, `media_items.current_value DOUBLE PRECISION` and `media_items.current_value_as_of BIGINT`.
+Without it, the server rejects every loan and media-item push with an error such as `column "due_at" of relation "loans" does not exist`.
+Rejected entries stay pending on the device and are pushed by the first sync after the migration is applied, and pulls are unaffected.
+A new column on a synced local table needs a matching server migration, which `test/unit/data/sync/server_migrations_test.dart` checks.
 
 === Concurrent Edit Threshold
 
