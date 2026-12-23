@@ -380,7 +380,7 @@ class ScanRipLibraryUseCase {
             albumTitle: cueTitle,
             barcode: cueBarcode,
             trackCount: cueTracks.length,
-            discCount: cueSheet.discNumber ?? maxDisc,
+            discCount: _totalDiscs(cueSheet) ?? maxDisc,
             totalSizeBytes: totalSize,
             tracks: cueTracks,
             cueFilePath: cueRelativePath,
@@ -436,7 +436,7 @@ class ScanRipLibraryUseCase {
         albumTitle: cueSheet.title,
         barcode: cueSheet.barcode,
         trackCount: cueTracks.length,
-        discCount: cueSheet.discNumber ?? 1,
+        discCount: _totalDiscs(cueSheet) ?? 1,
         totalSizeBytes: totalSize,
         tracks: cueTracks,
         cueFilePath: cueRelativePath,
@@ -445,5 +445,13 @@ class ScanRipLibraryUseCase {
     }
 
     return results;
+  }
+
+  /// Number of discs in the set from `REM TOTALDISCS`, or null when the
+  /// sheet does not give a usable one. `REM DISCNUMBER` is no substitute:
+  /// it is the number of this disc (#161).
+  static int? _totalDiscs(CueSheet sheet) {
+    final total = int.tryParse(sheet.remComments['TOTALDISCS'] ?? '');
+    return total != null && total > 0 ? total : null;
   }
 }
