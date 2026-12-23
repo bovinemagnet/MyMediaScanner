@@ -143,6 +143,17 @@ class ShelvesDao extends DatabaseAccessor<AppDatabase>
     return row?.updatedAt;
   }
 
+  /// Stored position of a membership, tombstoned or not, or null when no
+  /// row exists.
+  Future<int?> itemPosition(String shelfId, String mediaItemId) async {
+    final row = await (select(shelfItemsTable)
+          ..where((t) =>
+              t.shelfId.equals(shelfId) &
+              t.mediaItemId.equals(mediaItemId)))
+        .getSingleOrNull();
+    return row?.position;
+  }
+
   /// Raw upsert used by sync pull — writes whatever the remote row says,
   /// including tombstones.
   Future<void> upsertItemRow(ShelfItemsTableCompanion row) {
