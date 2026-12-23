@@ -19,6 +19,8 @@ import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/domain/usecases/scan_rip_library_usecase.dart';
 
+import '../../helpers/flac_fixtures.dart';
+
 class MockRipLibraryRepository extends Mock implements IRipLibraryRepository {}
 
 void main() {
@@ -117,5 +119,62 @@ void main() {
     final rescanned = (await repo.getAllNonDeleted()).single;
     expect(rescanned.id, scanned.id);
     expect(rescanned.gnudbDiscId, '08025603');
+  });
+
+  // REM DISCNUMBER says which disc a sheet is for, not how many the set has.
+  group('disc count of an album with a CUE sheet (#161)', () {
+    final cases = <String, ({String rem, List<int> tagged, int expected})>{
+      'REM TOTALDISCS, audio in the folder': (
+        rem: 'REM DISCNUMBER 1\nREM TOTALDISCS 2',
+        tagged: [1],
+        expected: 2,
+      ),
+      'REM TOTALDISCS, no audio in the folder': (
+        rem: 'REM DISCNUMBER 2\nREM TOTALDISCS 3',
+        tagged: [],
+        expected: 3,
+      ),
+      'no REM TOTALDISCS, so the highest disc in the audio tags': (
+        rem: 'REM DISCNUMBER 1',
+        tagged: [1, 2],
+        expected: 2,
+      ),
+      'no REM TOTALDISCS and no audio in the folder': (
+        rem: 'REM DISCNUMBER 2',
+        tagged: [],
+        expected: 1,
+      ),
+      'REM TOTALDISCS that is not a positive number': (
+        rem: 'REM DISCNUMBER 1\nREM TOTALDISCS 0',
+        tagged: [1, 2],
+        expected: 2,
+      ),
+    };
+    for (final MapEntry(key: name, value: (:rem, :tagged, :expected))
+        in cases.entries) {
+      test(name, () async {
+        final albumDir = await Directory('${tempDir.path}/library/Album')
+            .create(recursive: true);
+        await File('${albumDir.path}/album.cue').writeAsString('''
+$rem
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+''');
+        for (final (i, disc) in tagged.indexed) {
+          await File('${albumDir.path}/${i + 1}.flac').writeAsBytes(
+              buildFlacFixture(tags: {'DISCNUMBER': '$disc'}));
+        }
+
+        await ScanRipLibraryUseCase(repository: mockRepo)
+            .execute('${tempDir.path}/library')
+            .drain<void>();
+
+        final album = verify(
+          () => mockRepo.insertAlbumWithTracks(captureAny(), any()),
+        ).captured.single as RipAlbum;
+        expect(album.discCount, expected);
+      });
+    }
   });
 }
