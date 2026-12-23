@@ -3,8 +3,8 @@
 /// The use case:
 ///
 /// 1. Parses the album's CUE sheet to obtain per-track INDEX 01 offsets.
-/// 2. Combines those with track durations to compute the LBA frame offsets
-///    and leadout, from which the CDDB Disc ID is derived.
+/// 2. Combines those with the length of each audio file to compute the LBA
+///    frame offsets and leadout, from which the CDDB Disc ID is derived.
 /// 3. Persists the Disc ID on the rip album.
 /// 4. Checks the candidate cache (keyed by disc id) for a recent
 ///    response before hitting the network.
@@ -18,6 +18,7 @@ library;
 
 import 'package:mymediascanner/core/gnudb/cddb_disc_id_calculator.dart';
 import 'package:mymediascanner/core/gnudb/cue_frame_offsets_parser.dart';
+import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:mymediascanner/domain/entities/gnudb_disc.dart';
 import 'package:mymediascanner/domain/entities/gnudb_query_result.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
@@ -67,19 +68,31 @@ class LookupGnudbForRipUseCase {
     required this._repository,
     required this._rootPath,
     CueFrameOffsetsLoader? loader,
-  })  : _loader = loader ?? _defaultLoader;
+    AudioFrameCounter? frameCounter,
+  })  : _loader = loader ?? _defaultLoader,
+        _frameCounter = frameCounter ?? _defaultFrameCounter;
 
   final IGnudbService _api;
   final IGnudbCandidateCache _cache;
   final IRipLibraryRepository _repository;
   final String _rootPath;
   final CueFrameOffsetsLoader _loader;
+  final AudioFrameCounter _frameCounter;
 
   static Future<List<CueTrackOffset>> _defaultLoader(String path) {
     return CueFrameOffsetsParser.parseFile(path);
   }
 
-  /// Runs a GnuDB lookup for [album] using its CUE and [tracks] durations.
+  static Future<int?> _defaultFrameCounter(String path) async {
+    final metadata = await FlacReader.readMetadata(path);
+    final samples = metadata?.totalSamples;
+    final sampleRate = metadata?.sampleRate;
+    if (samples == null || sampleRate == null) return null;
+    return samples * CddbDiscIdCalculator.framesPerSecond ~/ sampleRate;
+  }
+
+  /// Runs a GnuDB lookup for [album] using its CUE and the audio files
+  /// that [tracks] point to.
   Future<GnudbLookupResult> execute({
     required RipAlbum album,
     required List<RipTrack> tracks,
@@ -114,14 +127,13 @@ class LookupGnudbForRipUseCase {
       return GnudbLookupError(
           'CUE has ${cueOffsets.length} tracks but album has ${ordered.length}');
     }
-    for (final t in ordered) {
-      if (t.durationMs == null || t.durationMs! <= 0) {
-        return GnudbLookupError(
-            'Track ${t.trackNumber} is missing a valid duration');
-      }
-    }
 
-    final layout = _buildLayout(cueOffsets, ordered);
+    final _DiscLayout layout;
+    try {
+      layout = await _buildLayout(cueOffsets, ordered);
+    } on FormatException catch (e) {
+      return GnudbLookupError(e.message);
+    }
     final discId = CddbDiscIdCalculator.calculate(
       frameOffsets: layout.lbaOffsets,
       leadoutFrame: layout.leadoutFrame,
@@ -191,41 +203,43 @@ class LookupGnudbForRipUseCase {
     return '$_rootPath$sep$cueRelativePath';
   }
 
-  _DiscLayout _buildLayout(
-      List<CueTrackOffset> cueOffsets, List<RipTrack> ordered) {
-    // LBA offsets grow through every FILE boundary: when the FILE changes,
-    // the cumulative frame count jumps by the total frames of the tracks in
-    // the file we are leaving.
+  /// Places every track on the disc using the exact length of each audio
+  /// file. Track durations are no use here: a scan leaves the last track
+  /// of every FILE without one, and they are rounded to milliseconds
+  /// (#158).
+  ///
+  /// Throws a [FormatException] when a file cannot be read or ends before
+  /// one of its tracks starts.
+  Future<_DiscLayout> _buildLayout(
+      List<CueTrackOffset> cueOffsets, List<RipTrack> ordered) async {
     final lbaOffsets = <int>[];
-    int cumulativeFileFrames = 0;
-    String? currentFile;
-    int firstTrackInFileIndex = 0;
+    var precedingFrames = 0;
 
-    for (int i = 0; i < cueOffsets.length; i++) {
-      final o = cueOffsets[i];
-      if (o.filePath != currentFile) {
-        if (currentFile != null) {
-          for (int j = firstTrackInFileIndex; j < i; j++) {
-            cumulativeFileFrames +=
-                (((ordered[j].durationMs ?? 0) * 75) ~/ 1000);
-          }
-        }
-        currentFile = o.filePath;
-        firstTrackInFileIndex = i;
+    var i = 0;
+    while (i < cueOffsets.length) {
+      final cueFile = cueOffsets[i].filePath;
+      final audioPath = ordered[i].filePath;
+      final fileFrames = await _frameCounter(audioPath);
+      if (fileFrames == null) {
+        throw FormatException(
+            'Could not read the length of $audioPath as a FLAC file');
       }
-      lbaOffsets.add(_pregapFrames + cumulativeFileFrames + o.inFileFrameOffset);
+      for (; i < cueOffsets.length && cueOffsets[i].filePath == cueFile; i++) {
+        final offset = cueOffsets[i].inFileFrameOffset;
+        if (offset >= fileFrames) {
+          throw FormatException('$audioPath ends before track '
+              '${cueOffsets[i].trackNumber} starts');
+        }
+        lbaOffsets.add(_pregapFrames + precedingFrames + offset);
+      }
+      precedingFrames += fileFrames;
     }
 
-    final totalTrackFrames = ordered
-        .map((t) => ((t.durationMs ?? 0) * 75) ~/ 1000)
-        .fold<int>(0, (a, b) => a + b);
-    final leadoutFrame = _pregapFrames + totalTrackFrames;
-    final totalSeconds = leadoutFrame ~/ 75;
-
+    final leadoutFrame = _pregapFrames + precedingFrames;
     return _DiscLayout(
       lbaOffsets: lbaOffsets,
       leadoutFrame: leadoutFrame,
-      totalSeconds: totalSeconds,
+      totalSeconds: leadoutFrame ~/ CddbDiscIdCalculator.framesPerSecond,
     );
   }
 
@@ -241,6 +255,10 @@ class LookupGnudbForRipUseCase {
 /// Allows tests to inject an in-memory CUE offsets source.
 typedef CueFrameOffsetsLoader = Future<List<CueTrackOffset>> Function(
     String resolvedPath);
+
+/// Returns the length of the audio file at a path in CD frames (1/75 s),
+/// or null when it cannot be read.
+typedef AudioFrameCounter = Future<int?> Function(String filePath);
 
 class _DiscLayout {
   const _DiscLayout({

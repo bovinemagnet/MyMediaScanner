@@ -26,6 +26,7 @@ class FlacMetadata {
     this.totalTracks,
     this.durationMs,
     this.totalSamples,
+    this.sampleRate,
     this.rawTags = const {},
     this.coverArt,
     this.coverArtMimeType,
@@ -46,6 +47,9 @@ class FlacMetadata {
   /// Preferred over [durationMs] when computing AccurateRip disc IDs or
   /// anything else that needs sample-accurate counts.
   final int? totalSamples;
+
+  /// Samples per second, set whenever [totalSamples] is.
+  final int? sampleRate;
 
   /// All Vorbis Comment tags as uppercase key → value pairs.
   ///
@@ -96,9 +100,11 @@ class FlacReader {
     final streamInfo = doc.streamInfo;
     int? durationMs;
     int? totalSamples;
+    int? sampleRate;
     if (streamInfo.sampleRate > 0 && streamInfo.totalSamples > 0) {
       durationMs = (streamInfo.totalSamples * 1000) ~/ streamInfo.sampleRate;
       totalSamples = streamInfo.totalSamples;
+      sampleRate = streamInfo.sampleRate;
     }
 
     final barcode = tags['BARCODE'] ?? tags['UPC'] ?? tags['EAN'];
@@ -116,6 +122,7 @@ class FlacReader {
           _parseInt(tags['TOTALTRACKS']) ?? _parseInt(tags['TRACKTOTAL']),
       durationMs: durationMs,
       totalSamples: totalSamples,
+      sampleRate: sampleRate,
       rawTags: tags,
       coverArt: picture?.data,
       coverArtMimeType: picture?.mimeType,

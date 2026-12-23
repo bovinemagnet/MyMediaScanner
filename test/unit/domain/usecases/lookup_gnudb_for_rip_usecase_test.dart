@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/core/gnudb/cue_frame_offsets_parser.dart';
+import 'package:mymediascanner/data/local/database/app_database.dart';
+import 'package:mymediascanner/data/repositories/rip_library_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/gnudb_disc.dart';
 import 'package:mymediascanner/domain/entities/gnudb_query_result.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
@@ -9,6 +14,9 @@ import 'package:mymediascanner/domain/repositories/i_gnudb_candidate_cache.dart'
 import 'package:mymediascanner/domain/repositories/i_gnudb_service.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/domain/usecases/lookup_gnudb_for_rip_usecase.dart';
+import 'package:mymediascanner/domain/usecases/scan_rip_library_usecase.dart';
+
+import '../../../helpers/flac_fixtures.dart';
 
 class _MockApi extends Mock implements IGnudbService {}
 
@@ -31,7 +39,9 @@ RipAlbum _album({
       updatedAt: 0,
     );
 
-List<RipTrack> _tracks({int count = 3, int durationMs = 200000}) => [
+/// Tracks as a scan stores them for a CUE sheet with one FILE per track:
+/// the last track of every FILE has no duration (#158).
+List<RipTrack> _tracks({int count = 3}) => [
       for (var i = 1; i <= count; i++)
         RipTrack(
           id: 'track-$i',
@@ -39,7 +49,6 @@ List<RipTrack> _tracks({int count = 3, int durationMs = 200000}) => [
           discNumber: 1,
           trackNumber: i,
           filePath: '/lib/album/track$i.flac',
-          durationMs: durationMs,
           fileSizeBytes: 0,
           updatedAt: 0,
         ),
@@ -91,15 +100,46 @@ void main() {
     when(() => cache.write(any(), any())).thenAnswer((_) async {});
   });
 
-  LookupGnudbForRipUseCase buildUseCase(
-      {CueFrameOffsetsLoader? loader}) =>
+  // The single image is 10 minutes long: 45000 frames.
+  LookupGnudbForRipUseCase buildUseCase({
+    CueFrameOffsetsLoader? loader,
+    AudioFrameCounter? frameCounter,
+  }) =>
       LookupGnudbForRipUseCase(
         api: api,
         cache: cache,
         repository: repo,
         rootPath: '/lib/album',
         loader: loader ?? (path) async => _singleImageOffsets(),
+        frameCounter: frameCounter ?? (path) async => 45000,
       );
+
+  /// Runs a lookup that finds no match and returns what was sent to GnuDB.
+  Future<({String discId, List<int> frameOffsets, int totalSeconds})>
+      queryFor(LookupGnudbForRipUseCase useCase,
+          {RipAlbum? album, List<RipTrack>? tracks}) async {
+    when(() => api.query(
+          discId: any(named: 'discId'),
+          frameOffsets: any(named: 'frameOffsets'),
+          totalSeconds: any(named: 'totalSeconds'),
+        )).thenAnswer((_) async => const GnudbQueryNoMatch());
+
+    final result = await useCase.execute(
+        album: album ?? _album(), tracks: tracks ?? _tracks());
+    expect(result, isA<GnudbLookupNoMatch>(),
+        reason: result is GnudbLookupError ? result.message : null);
+
+    final captured = verify(() => api.query(
+          discId: captureAny(named: 'discId'),
+          frameOffsets: captureAny(named: 'frameOffsets'),
+          totalSeconds: captureAny(named: 'totalSeconds'),
+        )).captured;
+    return (
+      discId: captured[0] as String,
+      frameOffsets: captured[1] as List<int>,
+      totalSeconds: captured[2] as int,
+    );
+  }
 
   group('early validation errors', () {
     test('no cue => error', () async {
@@ -136,15 +176,27 @@ void main() {
       expect(result, isA<GnudbLookupError>());
     });
 
-    test('missing duration => error', () async {
-      final tracks = _tracks()
-          .map((t) => t.copyWith(durationMs: null))
-          .toList();
-      final result = await buildUseCase().execute(
-        album: _album(),
-        tracks: tracks,
+    test('audio file whose length cannot be read => error naming the file',
+        () async {
+      final result = await buildUseCase(frameCounter: (_) async => null)
+          .execute(album: _album(), tracks: _tracks());
+      expect(
+        result,
+        isA<GnudbLookupError>()
+            .having((e) => e.message, 'message', contains('track1.flac')),
       );
-      expect(result, isA<GnudbLookupError>());
+    });
+
+    test('audio file shorter than its CUE offsets => error naming the file',
+        () async {
+      // Track 3 starts at frame 30000.
+      final result = await buildUseCase(frameCounter: (_) async => 30000)
+          .execute(album: _album(), tracks: _tracks());
+      expect(
+        result,
+        isA<GnudbLookupError>()
+            .having((e) => e.message, 'message', contains('track1.flac')),
+      );
     });
 
     test('track count mismatch => error', () async {
@@ -327,28 +379,149 @@ void main() {
     });
   });
 
-  group('multi-file CUE produces correct LBAs', () {
+  group('disc layout', () {
     test('per-track file cue yields cumulative offsets', () async {
-      // 3 tracks of 200s each → 15000 frames each.
-      // Expected LBAs: 150, 15150, 30150 → identical to single-image case,
-      // which means the Disc ID should match the first test's 08025603.
-      when(() => api.query(
-            discId: any(named: 'discId'),
-            frameOffsets: any(named: 'frameOffsets'),
-            totalSeconds: any(named: 'totalSeconds'),
-          )).thenAnswer((_) async => const GnudbQueryNoMatch());
+      // 3 files of 200s each → 15000 frames each, the same layout as the
+      // single image.
+      final query = await queryFor(buildUseCase(
+        loader: (_) async => _perTrackOffsets(),
+        frameCounter: (_) async => 15000,
+      ));
 
-      final uc = buildUseCase(loader: (_) async => _perTrackOffsets());
-      await uc.execute(album: _album(), tracks: _tracks());
+      expect(query.discId, '0c025803');
+      expect(query.frameOffsets, [150, 15150, 30150]);
+      expect(query.totalSeconds, 602);
+    });
 
-      final captured = verify(() => api.query(
-            discId: captureAny(named: 'discId'),
-            frameOffsets: captureAny(named: 'frameOffsets'),
-            totalSeconds: captureAny(named: 'totalSeconds'),
-          )).captured;
-      expect(captured[0], '0c025803');
-      expect(captured[1], [150, 15150, 30150]);
-      expect(captured[2], 602);
+    test('each file contributes its own exact frame count', () async {
+      // 18937 frames is 252493 ms, which converts back to only 18936.
+      const lengths = {
+        '/lib/album/track1.flac': 18937,
+        '/lib/album/track2.flac': 15001,
+        '/lib/album/track3.flac': 20000,
+      };
+      final query = await queryFor(buildUseCase(
+        loader: (_) async => _perTrackOffsets(),
+        frameCounter: (path) async => lengths[path],
+      ));
+
+      expect(query.frameOffsets, [150, 19087, 34088]);
+      expect(query.totalSeconds, 54088 ~/ 75);
+    });
+
+    test('audio hidden before track 1 counts towards the lead-out',
+        () async {
+      // Track 1 starts one minute into a 10-minute image.
+      final query = await queryFor(buildUseCase(
+        loader: (_) async => const [
+          CueTrackOffset(
+              trackNumber: 1,
+              filePath: 'album.flac',
+              inFileFrameOffset: 4500),
+          CueTrackOffset(
+              trackNumber: 2,
+              filePath: 'album.flac',
+              inFileFrameOffset: 15000),
+          CueTrackOffset(
+              trackNumber: 3,
+              filePath: 'album.flac',
+              inFileFrameOffset: 30000),
+        ],
+      ));
+
+      expect(query.frameOffsets, [4650, 15150, 30150]);
+      expect(query.totalSeconds, 602);
+    });
+  });
+
+  group('albums stored by a real scan (#158)', () {
+    late Directory library;
+    late AppDatabase db;
+    late RipLibraryRepositoryImpl scannedRepo;
+
+    setUp(() async {
+      library = await Directory.systemTemp.createTemp('mms_gnudb_scan_');
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      scannedRepo = RipLibraryRepositoryImpl(ripLibraryDao: db.ripLibraryDao);
+    });
+
+    tearDown(() async {
+      await db.close();
+      await library.delete(recursive: true);
+    });
+
+    /// Writes [cue] and one FLAC per entry of [frames], scans the folder,
+    /// then looks up the stored album with the default file readers.
+    Future<({String discId, List<int> frameOffsets, int totalSeconds})>
+        scanAndQuery(String cue, Map<String, int> frames,
+            {int sampleRate = 44100}) async {
+      final dir = await Directory('${library.path}/Album').create();
+      await File('${dir.path}/album.cue').writeAsString(cue);
+      for (final MapEntry(key: name, value: count) in frames.entries) {
+        await File('${dir.path}/$name').writeAsBytes(buildFlacFixture(
+          sampleRate: sampleRate,
+          totalSamples: count * sampleRate ~/ 75,
+        ));
+      }
+      await ScanRipLibraryUseCase(repository: scannedRepo)
+          .execute(library.path)
+          .drain<void>();
+      final album = (await scannedRepo.getAllNonDeleted()).single;
+
+      return queryFor(
+        LookupGnudbForRipUseCase(
+          api: api,
+          cache: cache,
+          repository: scannedRepo,
+          rootPath: library.path,
+        ),
+        album: album,
+        tracks: await scannedRepo.getTracksForAlbum(album.id),
+      );
+    }
+
+    test('single image', () async {
+      final query = await scanAndQuery(
+        await File('test/fixtures/gnudb/sample.cue').readAsString(),
+        {'album.flac': 45000},
+      );
+
+      expect(query.discId, '0c025803');
+      expect(query.frameOffsets, [150, 15150, 30150]);
+      expect(query.totalSeconds, 602);
+    });
+
+    const perTrackCue = '''
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+FILE "3.flac" WAVE
+  TRACK 03 AUDIO
+    INDEX 01 00:00:00
+''';
+
+    test('one file per track', () async {
+      final query = await scanAndQuery(
+        perTrackCue,
+        {'1.flac': 18937, '2.flac': 15001, '3.flac': 20000},
+      );
+
+      expect(query.frameOffsets, [150, 19087, 34088]);
+      expect(query.totalSeconds, 54088 ~/ 75);
+    });
+
+    test('files that are not 44.1 kHz', () async {
+      final query = await scanAndQuery(
+        perTrackCue,
+        {'1.flac': 15000, '2.flac': 15000, '3.flac': 15000},
+        sampleRate: 48000,
+      );
+
+      expect(query.frameOffsets, [150, 15150, 30150]);
+      expect(query.totalSeconds, 602);
     });
   });
 }
