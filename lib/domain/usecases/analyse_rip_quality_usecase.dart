@@ -258,6 +258,7 @@ class AnalyseRipQualityUseCase {
     }
 
     // Process each track that needs analysis
+    final pcmReader = _TrackPcmReader(_flacDecoder);
     var failedTracks = 0;
     for (var i = 0; i < tracksNeedingAnalysis.length; i++) {
       final track = tracksNeedingAnalysis[i];
@@ -274,12 +275,12 @@ class AnalyseRipQualityUseCase {
 
       Uint8List pcmData;
       try {
-        // Call the decoder directly: it already runs the decode in its
+        // Decode without _isolateRunner: the decoder already runs in its
         // own isolate. Wrapping it in another _isolateRunner created the
         // closure inside this async* frame, which dragged the
         // generator's _AsyncCompleter into the isolate spawn message —
         // an unsendable object — so every decode failed instantly.
-        pcmData = await _flacDecoder.decode(track.filePath);
+        pcmData = await pcmReader.read(track, _imageSpan(track, disc));
       } catch (_) {
         // Decode failed — stamp the track so re-analysis stays possible
         // and count the failure so it reaches the UI via the final
@@ -412,23 +413,46 @@ class AnalyseRipQualityUseCase {
     );
   }
 
-  /// Reads the sample count of each of [tracks], with 0 for a track whose
-  /// length is unknown.
-  Future<List<int>> _readSampleCounts(List<RipTrack> tracks) async {
+  /// Reads the sample count of each track of [disc], with 0 for a track
+  /// whose length is unknown.
+  Future<List<int>> _readSampleCounts(List<RipTrack> disc) async {
+    final fileLengths = <String, int>{};
     final sampleCounts = <int>[];
-    for (final track in tracks) {
-      final metadata = await _metadataReader(track.filePath);
-      if (metadata?.totalSamples != null) {
-        sampleCounts.add(metadata!.totalSamples!);
-      } else if (metadata?.durationMs != null) {
-        // Fallback when STREAMINFO totalSamples was missing/zero.
-        sampleCounts.add((metadata!.durationMs! * 44100) ~/ 1000);
-      } else {
-        sampleCounts.add(0);
-      }
+    for (final track in disc) {
+      final fileLength =
+          fileLengths[track.filePath] ??= await _readFileLength(track.filePath);
+      final span = _imageSpan(track, disc);
+      final start = span?.start ?? 0;
+      final end = span?.end ?? fileLength;
+      sampleCounts.add(start < end && end <= fileLength ? end - start : 0);
     }
     return sampleCounts;
   }
+
+  /// Reads the sample count of the file at [path], or 0 when it is unknown.
+  Future<int> _readFileLength(String path) async {
+    final metadata = await _metadataReader(path);
+    // The duration is a fallback for a STREAMINFO without totalSamples.
+    return metadata?.totalSamples ??
+        ((metadata?.durationMs ?? 0) * 44100) ~/ 1000;
+  }
+
+  /// The samples of its file that [track] covers, or null when no other
+  /// track of [disc] shares the file, which is then analysed whole. A null
+  /// end is the end of the file.
+  static _SampleSpan? _imageSpan(RipTrack track, List<RipTrack> disc) {
+    if (disc.where((t) => t.filePath == track.filePath).length < 2) return null;
+    final endMs = track.endMs;
+    return (
+      start: _samplesAt(track.startMs ?? 0),
+      end: endMs == null ? null : _samplesAt(endMs),
+    );
+  }
+
+  /// The sample at [ms], a CUE position rounded down to milliseconds.
+  /// Rounding to the nearest sector (1/75 s) recovers the exact position;
+  /// one sample off, no AccurateRip checksum would match (#163).
+  static int _samplesAt(int ms) => (ms * 75 + 500) ~/ 1000 * _samplesPerSector;
 
   /// Finds the rip log entry for each track of [discs], keyed by track ID.
   ///
@@ -497,6 +521,47 @@ class AnalyseRipQualityUseCase {
       // Directory not accessible or other IO error
     }
     return logs;
+  }
+}
+
+/// A range of samples in an audio file; a null end is the end of the file.
+typedef _SampleSpan = ({int start, int? end});
+
+/// Decodes tracks to PCM. The tracks of a CUE image share one long file, so
+/// the last image is kept and decoded only once, even when that fails.
+class _TrackPcmReader {
+  _TrackPcmReader(this._decoder);
+
+  /// 16-bit stereo.
+  static const _bytesPerSample = 4;
+
+  final FlacDecoder _decoder;
+  String? _imagePath;
+  Uint8List? _image;
+
+  /// Decodes [track]: all of its file, or only [span] of a shared one.
+  Future<Uint8List> read(RipTrack track, _SampleSpan? span) async {
+    final path = track.filePath;
+    if (_imagePath != path) {
+      _image = null;
+      _imagePath = span == null ? null : path;
+      final pcm = await _decoder.decode(path);
+      if (span == null) return pcm;
+      _image = pcm;
+    }
+    final image = _image;
+    if (span == null || image == null) {
+      throw FlacDecodeException('Failed to decode $path');
+    }
+    final start = span.start * _bytesPerSample;
+    final end = span.end == null ? image.length : span.end! * _bytesPerSample;
+    if (start >= end || end > image.length) {
+      throw FlacDecodeException(
+          '$path does not hold all of track ${track.trackNumber}');
+    }
+    // A copy, not a view: sending a view to an isolate copies its whole
+    // buffer, which for an image is about 700 MB.
+    return image.sublist(start, end);
   }
 }
 
