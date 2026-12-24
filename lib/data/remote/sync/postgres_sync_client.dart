@@ -139,12 +139,22 @@ class PostgresSyncClient {
 
   /// Builds a multi-row INSERT ... ON CONFLICT SQL statement for batch upserts.
   ///
+  /// An existing row is replaced only if the record is at least as new,
+  /// or if the row has not changed since the pull that [sinceTxid] comes
+  /// from (#143). In the second case the edit was made with that version
+  /// in view, so it counts as later even if this device's clock is behind.
+  /// Equal timestamps must pass: a resolved conflict keeps the remote
+  /// row's `updated_at`, and an upload may be repeated after a crash.
+  ///
+  /// The statement returns the key columns of every row it wrote.
+  ///
   /// Returns the generated SQL string and ordered parameter list.
   /// Exposed as static for testability without requiring a live connection.
   static ({String sql, List<dynamic> params}) buildBatchUpsertSql(
     String table,
-    List<Map<String, dynamic>> records,
-  ) {
+    List<Map<String, dynamic>> records, {
+    int? sinceTxid,
+  }) {
     _assertSafeTable(table);
     final columns = records.first.keys.toList();
     _assertSafeColumns(columns);
@@ -168,9 +178,17 @@ class PostgresSyncClient {
         .map((c) => '$c = EXCLUDED.$c')
         .join(', ');
 
+    var unchanged = '';
+    if (sinceTxid != null) {
+      params.add(sinceTxid);
+      unchanged = '$table.change_txid < \$${params.length} OR ';
+    }
+
     final sql = 'INSERT INTO $table (${columns.join(', ')}) '
         'VALUES ${valueClauses.join(', ')} '
-        'ON CONFLICT (${conflictTarget.join(', ')}) DO UPDATE SET $updates';
+        'ON CONFLICT (${conflictTarget.join(', ')}) DO UPDATE SET $updates '
+        'WHERE $unchanged$table.updated_at <= EXCLUDED.updated_at '
+        'RETURNING ${conflictTarget.join(', ')}';
 
     return (sql: sql, params: params);
   }
@@ -241,22 +259,35 @@ class PostgresSyncClient {
   ///
   /// Records are split into chunks of [_batchSize] to avoid overly large
   /// queries whilst still minimising round-trips.
-  Future<void> upsertRecords(
+  ///
+  /// Returns the records the server refused because another device has
+  /// written a newer version since the pull that [sinceTxid] comes from
+  /// (null if there has been none). See [buildBatchUpsertSql].
+  Future<List<Map<String, dynamic>>> upsertRecords(
     String table,
-    List<Map<String, dynamic>> records,
-  ) async {
-    if (records.isEmpty) return;
+    List<Map<String, dynamic>> records, {
+    int? sinceTxid,
+  }) async {
+    if (records.isEmpty) return const [];
     _assertSafeTable(table);
-    await _connectionLock.synchronized(() async {
+    final keyColumns = _conflictTargetByTable[table] ?? _defaultConflictTarget;
+    String keyOf(Map<String, dynamic> row) =>
+        keyColumns.map((c) => row[c]).join('|');
+    return _connectionLock.synchronized(() async {
       final conn = await _getConnection();
+      final refused = <Map<String, dynamic>>[];
       for (var i = 0; i < records.length; i += _batchSize) {
         final batch = records.sublist(
           i,
           i + _batchSize > records.length ? records.length : i + _batchSize,
         );
-        final (:sql, :params) = buildBatchUpsertSql(table, batch);
-        await conn.execute(sql, parameters: params);
+        final (:sql, :params) =
+            buildBatchUpsertSql(table, batch, sinceTxid: sinceTxid);
+        final result = await conn.execute(sql, parameters: params);
+        final written = {for (final row in result) keyOf(row.toColumnMap())};
+        refused.addAll(batch.where((r) => !written.contains(keyOf(r))));
       }
+      return refused;
     });
   }
 

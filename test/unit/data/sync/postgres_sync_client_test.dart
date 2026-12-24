@@ -170,6 +170,45 @@ void main() {
       expect(result.params.length, 153);
     });
 
+    // #143: a row another device changed since the last pull must not be
+    // overwritten by an older edit.
+    group('buildBatchUpsertSql version check', () {
+      final records = [
+        {'id': '1', 'name': 'A', 'updated_at': 100},
+      ];
+
+      test('replaces a row only if it is unchanged since the pull or not '
+          'newer, and returns the keys written', () {
+        final result = PostgresSyncClient.buildBatchUpsertSql('tags', records,
+            sinceTxid: 700);
+
+        expect(
+            result.sql,
+            endsWith(r'WHERE tags.change_txid < $4 '
+                'OR tags.updated_at <= EXCLUDED.updated_at RETURNING id'));
+        expect(result.params, ['1', 'A', 100, 700]);
+      });
+
+      test('compares every row when there has been no pull', () {
+        final result = PostgresSyncClient.buildBatchUpsertSql('tags', records);
+
+        expect(
+            result.sql,
+            endsWith('WHERE tags.updated_at <= EXCLUDED.updated_at '
+                'RETURNING id'));
+        expect(result.params, ['1', 'A', 100]);
+      });
+
+      test('returns both key columns of a join table', () {
+        final result =
+            PostgresSyncClient.buildBatchUpsertSql('media_item_tags', [
+          {'media_item_id': 'm1', 'tag_id': 't1', 'updated_at': 1},
+        ]);
+
+        expect(result.sql, endsWith('RETURNING media_item_id, tag_id'));
+      });
+    });
+
     group('buildBatchUpsertSql composite conflict targets', () {
       // The join tables have no `id` column — their PKs are composite.
       // A hard-coded `ON CONFLICT (id)` would fail at the SQL layer for

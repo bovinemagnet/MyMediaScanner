@@ -46,9 +46,14 @@ class SyncRepositoryImpl implements ISyncRepository {
   static const _purgeThresholdMs = 30 * 24 * 60 * 60 * 1000;
 
   @override
-  Future<void> pushChanges() async {
+  Future<void> pushChanges() => _push();
+
+  Future<void> _push({bool isRetry = false}) async {
     await _emitStatus(isSyncing: true);
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final pullCursor = prefs.getInt(_pullCursorKey);
+      var needsPull = false;
       final pending = await _syncLogDao.getPending();
       final total = pending.length;
 
@@ -62,9 +67,9 @@ class SyncRepositoryImpl implements ISyncRepository {
       Object? firstFailure;
 
       // Entities with unresolved conflicts must not be pushed — the
-      // unconditional upsert would overwrite the other device's edit
-      // before the user has chosen a resolution. They stay pending and
-      // push after resolveConflicts refreshes their payload.
+      // upload could overwrite the other device's edit before the user
+      // has chosen a resolution. They stay pending and push after
+      // resolveConflicts refreshes their payload.
       final conflictedIds =
           await _conflictsDao.conflictedEntityIds('media_item');
 
@@ -110,8 +115,23 @@ class SyncRepositoryImpl implements ISyncRepository {
           // server.
           final table =
               PostgresSyncClient.tableForEntityType(log.entityType);
-          await _syncClient.upsertRecords(table, [decoded]);
+          final refused = await _syncClient.upsertRecords(
+            table,
+            [decoded],
+            sinceTxid: pullCursor,
+          );
           stopwatch.stop();
+          // Another device has written a newer version since our last
+          // pull (#143). A later entry for the same row carries a full,
+          // newer snapshot, so this one is not needed; without one, pull
+          // again below to settle it.
+          if (refused.isNotEmpty &&
+              !pending.skip(i + 1).any((later) =>
+                  later.entityType == log.entityType &&
+                  later.entityId == log.entityId)) {
+            needsPull = true;
+            continue;
+          }
           // Network IO sits outside the transaction so the SQLite write
           // lock isn't held for the round-trip. Once the upsert is
           // confirmed, atomically mark the log entry synced and stamp its
@@ -126,7 +146,7 @@ class SyncRepositoryImpl implements ISyncRepository {
               resolvedBy: 'auto',
             );
           });
-          if (log.entityType == 'media_item') {
+          if (log.entityType == 'media_item' && refused.isEmpty) {
             pushedMediaItemIds.add(log.entityId);
           }
         } on Exception catch (e) {
@@ -150,6 +170,17 @@ class SyncRepositoryImpl implements ISyncRepository {
         pushedMediaItemIds.toList(),
         DateTime.now().millisecondsSinceEpoch,
       );
+
+      // The pull fetches every refused row, as it changed after the
+      // cursor, and either applies it and retires our entry or records a
+      // conflict. It also moves the cursor past the row, so a resolved
+      // conflict is not raised again. Then push whatever is left, once:
+      // anything refused again waits for the next sync.
+      if (needsPull && !isRetry) {
+        await pullChanges();
+        await _push(isRetry: true);
+        return;
+      }
 
       _progressController.add(SyncProgress.idle);
       // Push runs after pull in a sync cycle, so this is the cycle's

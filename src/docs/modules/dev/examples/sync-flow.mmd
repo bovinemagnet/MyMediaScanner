@@ -3,36 +3,11 @@ sequenceDiagram
     participant SQLite as Local SQLite
     participant PG as PostgreSQL
 
-    Note over App,PG: Push Phase
-
-    App->>SQLite: Query rows where synced_at IS NULL OR updated_at > synced_at
-    SQLite-->>App: Changed rows
-
-    App->>App: Partition changed rows into batches of 50
-
-    loop For each batch of up to 50 rows
-        loop For each row in batch — conflict detection
-            App->>PG: Fetch current remote version of row
-            PG-->>App: Remote row (or not found)
-
-            alt local.updated_at > remote.updated_at
-                Note over App: Local wins — field-by-field merge
-            else remote.updated_at within conflict threshold
-                Note over App: Flag for user review
-            else remote.updated_at >= local.updated_at
-                Note over App: Remote wins for conflicting fields
-            end
-        end
-
-        App->>PG: Multi-row INSERT...ON CONFLICT DO UPDATE (batch)
-        PG-->>App: OK
-        App->>SQLite: Update synced_at = now() for all rows in batch
-        App->>SQLite: Write to sync_log (direction=push, batch_size=N)
-    end
-
     Note over App,PG: Pull Phase
 
-    App->>PG: Query rows where updated_at > last_synced_at (per table)
+    App->>PG: Read the pull horizon
+    PG-->>App: Horizon
+    App->>PG: Query rows where change_txid >= cursor (per table)
     PG-->>App: Remote changes
 
     loop For each remote row
@@ -41,13 +16,35 @@ sequenceDiagram
 
         alt Row not found locally
             App->>SQLite: Insert new row
-        else local.updated_at > remote.updated_at
-            Note over App: Local wins — skip remote value
-        else
-            App->>SQLite: Merge remote values into local row
+        else Media item edited on both sides within the threshold
+            App->>SQLite: Record conflict for user review
+        else Remote row is newer
+            App->>SQLite: Apply remote row
+        else Local row is newer
+            Note over App: Local wins, keep local row
         end
+    end
 
-        App->>SQLite: Write to sync_log (direction=pull)
+    App->>App: Store the horizon as the new cursor
+
+    Note over App,PG: Push Phase
+
+    App->>SQLite: Query pending sync_log entries
+    SQLite-->>App: Queued row snapshots
+
+    loop For each entry without an unresolved conflict
+        App->>PG: INSERT...ON CONFLICT DO UPDATE...WHERE...RETURNING keys
+        alt Row returned
+            PG-->>App: Key of the written row
+            App->>SQLite: Mark entry as synced
+        else Another device wrote a newer version since the pull
+            PG-->>App: No key (refused)
+            Note over App: Drop entry if a later one is queued
+        end
+    end
+
+    opt A refused entry is still queued
+        App->>PG: Pull again, then push what is left once more
     end
 
     Note over App,SQLite: Sync complete
