@@ -1,6 +1,7 @@
 // Author: Paul Snow
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -821,6 +822,192 @@ End of status report
         expect(written['d1t1']!.status, 'not_found');
         expect(written['d2t1']!.status, 'verified');
       });
+    });
+
+    group('rip logs in the album folder', () {
+      // Track lengths in CD sectors of 588 samples.
+      const sectors = {
+        'd1t1.flac': 100,
+        'd1t2.flac': 200,
+        'd2t1.flac': 300,
+        'd2t2.flac': 400,
+      };
+
+      /// An EAC log that verifies every track of a disc. [lengths] are the
+      /// track lengths in sectors, listed in the log's table of contents
+      /// unless [withToc] is false.
+      String eacLog(List<int> lengths,
+          {required int confidence, bool withToc = true}) {
+        final log = StringBuffer('Exact Audio Copy V1.6 from 23. October 2019\n'
+            '\nEAC extraction logfile from 15. March 2026\n\n'
+            'Used drive            : X   Adapter: 1   ID: 0\n\n');
+        if (withToc) {
+          log.write('TOC of the extracted CD\n\n'
+              '     Track |   Start  |  Length  | Start sector | End sector\n'
+              '    -------------------------------------------------------\n');
+          var start = 0;
+          for (final (i, length) in lengths.indexed) {
+            log.write('        ${i + 1}  |  0:00.00 |  0:00.00 |'
+                '  $start  |  ${start + length - 1}\n');
+            start += length;
+          }
+        }
+        for (var i = 1; i <= lengths.length; i++) {
+          log.write('\nTrack  $i\n\n     Filename C:\\Music\\$i.flac\n\n'
+              '     Copy CRC 882B01BE\n'
+              '     Accurately ripped (confidence $confidence)  [F4E2268A]\n'
+              '     Copy OK\n');
+        }
+        log.write('\nEnd of status report\n');
+        return log.toString();
+      }
+
+      List<int> utf16le(String text) => [
+            0xFF, 0xFE, // byte-order mark
+            for (final unit in text.codeUnits) ...[unit & 0xFF, unit >> 8],
+          ];
+
+      /// Analyses an album made of [tracks] in a folder holding [logs], and
+      /// returns the last status and confidence written for each track.
+      /// FLAC decoding is unavailable, so a track that no log verifies ends
+      /// up as not_checked.
+      Future<Map<String, (String?, int?)>> analyse(
+        List<({String file, int disc, int number})> tracks,
+        Map<String, List<int>> logs,
+      ) async {
+        final dir = await Directory.systemTemp.createTemp('mms_rip_logs_');
+        addTearDown(() => dir.delete(recursive: true));
+        for (final MapEntry(key: name, value: bytes) in logs.entries) {
+          await File('${dir.path}/$name').writeAsBytes(bytes);
+        }
+
+        when(() => mockRepo.getTracksForAlbum('album-1')).thenAnswer((_) async =>
+            [
+              for (final (:file, :disc, :number) in tracks)
+                _track(
+                    id: file,
+                    discNumber: disc,
+                    trackNumber: number,
+                    filePath: '${dir.path}/$file'),
+            ]);
+        when(() => mockFlacDecoder.isAvailable())
+            .thenAnswer((_) async => false);
+        final written = <String, (String?, int?)>{};
+        when(() => mockRepo.updateTrackQuality(
+              any(),
+              arStatus: any(named: 'arStatus'),
+              arConfidence: any(named: 'arConfidence'),
+              arCrcV1: any(named: 'arCrcV1'),
+              arCrcV2: any(named: 'arCrcV2'),
+              peakLevel: any(named: 'peakLevel'),
+              trackQuality: any(named: 'trackQuality'),
+              copyCrc: any(named: 'copyCrc'),
+              ripLogSource: any(named: 'ripLogSource'),
+              qualityCheckedAt: any(named: 'qualityCheckedAt'),
+            )).thenAnswer((inv) async {
+          written[inv.positionalArguments.single as String] = (
+            inv.namedArguments[#arStatus] as String?,
+            inv.namedArguments[#arConfidence] as int?,
+          );
+        });
+
+        await AnalyseRipQualityUseCase(
+          repository: mockRepo,
+          flacDecoder: mockFlacDecoder,
+          accurateRipClient: mockArClient,
+          isolateRunner: _syncIsolateRunner,
+          flacMetadataReader: (path) async => FlacMetadata(
+              totalSamples: sectors[File(path).uri.pathSegments.last]! * 588),
+        ).execute('album-1').drain<void>();
+        return written;
+      }
+
+      const oneDisc = [
+        (file: 'd1t1.flac', disc: 1, number: 1),
+        (file: 'd1t2.flac', disc: 1, number: 2),
+      ];
+      const twoDiscs = [
+        ...oneDisc,
+        (file: 'd2t1.flac', disc: 2, number: 1),
+        (file: 'd2t2.flac', disc: 2, number: 2),
+      ];
+      const notChecked = ('not_checked', null);
+
+      test('a UTF-16 log, as EAC writes, is read (#164)', () async {
+        final written = await analyse(oneDisc, {
+          'rip.log': utf16le(eacLog([100, 200], confidence: 7)),
+        });
+
+        expect(written, {
+          'd1t1.flac': ('verified', 7),
+          'd1t2.flac': ('verified', 7),
+        });
+      });
+
+      test('a log that cannot be decoded does not hide the others (#164)',
+          () async {
+        final written = await analyse(oneDisc, {
+          // Marked as UTF-8 but not valid UTF-8.
+          for (final name in ['a.log', 'z.log'])
+            name: [0xEF, 0xBB, 0xBF, 0xFF, 0xFF],
+          'rip.log': utf8.encode(eacLog([100, 200], confidence: 7)),
+        });
+
+        expect(written['d1t1.flac'], ('verified', 7));
+      });
+
+      test("one disc's log does not verify another disc (#187)", () async {
+        final written = await analyse(twoDiscs, {
+          'disc1.log': utf8.encode(eacLog([100, 200], confidence: 7)),
+        });
+
+        expect(written, {
+          'd1t1.flac': ('verified', 7),
+          'd1t2.flac': ('verified', 7),
+          'd2t1.flac': notChecked,
+          'd2t2.flac': notChecked,
+        });
+      });
+
+      for (final disc2First in [1, 3]) {
+        test(
+            'each disc uses its own log when disc 2 starts at track '
+            '$disc2First (#187)', () async {
+          final written = await analyse([
+            ...oneDisc,
+            (file: 'd2t1.flac', disc: 2, number: disc2First),
+            (file: 'd2t2.flac', disc: 2, number: disc2First + 1),
+          ], {
+            'disc1.log': utf8.encode(eacLog([100, 200], confidence: 7)),
+            'disc2.log': utf8.encode(eacLog([300, 400], confidence: 9)),
+          });
+
+          expect(written, {
+            'd1t1.flac': ('verified', 7),
+            'd1t2.flac': ('verified', 7),
+            'd2t1.flac': ('verified', 9),
+            'd2t2.flac': ('verified', 9),
+          });
+        });
+      }
+
+      // Without a table of contents there is no telling which disc a log
+      // is for, so AccurateRip has to check the audio.
+      final unmatched = {
+        'has no table of contents':
+            eacLog([100, 200], confidence: 7, withToc: false),
+        'has one track length that differs':
+            eacLog([100, 201], confidence: 7),
+        'has fewer tracks than the disc': eacLog([100], confidence: 7),
+      };
+      for (final MapEntry(key: name, value: log) in unmatched.entries) {
+        test('a multi-disc album ignores a log that $name (#187)', () async {
+          final written =
+              await analyse(twoDiscs, {'rip.log': utf8.encode(log)});
+
+          expect(written.values, everyElement(notChecked));
+        });
+      }
     });
 
     group('reports decode failures instead of failing silently', () {
