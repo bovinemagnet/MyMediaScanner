@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_defect_detector/audio_defect_detector.dart' as add;
+import 'package:dart_cue/dart_cue.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/core/utils/flac_decoder.dart';
@@ -13,6 +14,7 @@ import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:dart_accuraterip/dart_accuraterip.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
+import 'package:mymediascanner/domain/services/cue_track_planner.dart';
 import 'package:mymediascanner/domain/usecases/analyse_rip_quality_usecase.dart';
 
 // ---------------------------------------------------------------------------
@@ -821,6 +823,216 @@ End of status report
 
         expect(written['d1t1']!.status, 'not_found');
         expect(written['d2t1']!.status, 'verified');
+      });
+    });
+
+    group('CUE sheets (#163)', () {
+      const image = '/fake/Album.flac';
+
+      // INDEX 01 at frames 0, 13 and 31, which are not whole milliseconds.
+      // Each track is over ten sectors, so the sectors that AccurateRip
+      // skips on the first and last track do not overlap.
+      const imageSheet = '''
+FILE "Album.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 00 00:00:12
+    INDEX 01 00:00:13
+  TRACK 03 AUDIO
+    INDEX 01 00:00:31
+''';
+      const imageSamples = 588 * 50;
+      const trackSamples = [588 * 13, 588 * 18, 588 * 19];
+
+      /// Never silent, and different at every position.
+      final imagePcm = Uint8List.fromList([
+        for (var i = 0; i < imageSamples * 4; i++) (i * 31 + i ~/ 251) % 255 + 1,
+      ]);
+
+      /// The part of the image that holds the track at [index].
+      Uint8List pcmOf(int index) {
+        final start = trackSamples.take(index).fold(0, (a, b) => a + b);
+        return imagePcm.sublist(start * 4, (start + trackSamples[index]) * 4);
+      }
+
+      final discId = AccurateRipDiscId.fromTrackSampleCounts(trackSamples);
+
+      late List<AccurateRipDiscId> queried;
+      late Map<String, ({String? status, int? confidence})> written;
+
+      /// Analyses the tracks that a scan makes from [sheet]. AccurateRip
+      /// knows the disc in the image when [known], with a different
+      /// confidence for every track.
+      Future<List<QualityAnalysisProgress>> analyse(
+        String sheet, {
+        bool known = true,
+        bool realIsolates = false,
+        Uint8List Function(String path)? decode,
+        int? Function(String path)? samples,
+        DefectDetector? detector,
+      }) {
+        queried = [];
+        written = {};
+        when(() => mockRepo.getTracksForAlbum('album-1'))
+            .thenAnswer((_) async => [
+                  for (final plan
+                      in planCueTracks(parseCueSheet(sheet)!, '/fake'))
+                    RipTrack(
+                      id: 't${plan.trackNumber}',
+                      ripAlbumId: 'album-1',
+                      trackNumber: plan.trackNumber,
+                      filePath: plan.filePath,
+                      fileSizeBytes: 0,
+                      updatedAt: 0,
+                      startMs: plan.startMs,
+                      endMs: plan.endMs,
+                    ),
+                ]);
+        when(() => mockFlacDecoder.isAvailable())
+            .thenAnswer((_) async => true);
+        when(() => mockFlacDecoder.decode(any())).thenAnswer((inv) async =>
+            (decode ?? (_) => imagePcm)(
+                inv.positionalArguments.single as String));
+        when(() => mockArClient.queryDisc(any())).thenAnswer((inv) async {
+          final id = inv.positionalArguments.single as AccurateRipDiscId;
+          queried.add(id);
+          if (!known || id.discId1 != discId.discId1) return null;
+          return AccurateRipDiscResult(tracks: [
+            for (var i = 0; i < trackSamples.length; i++)
+              AccurateRipTrackResult(trackNumber: i + 1, entries: [
+                AccurateRipEntry(
+                  confidence: i + 5,
+                  crc: computeArV2(pcmOf(i),
+                      isFirstTrack: i == 0,
+                      isLastTrack: i == trackSamples.length - 1),
+                  frame450Crc: 0,
+                ),
+              ]),
+          ]);
+        });
+        when(() => mockRepo.updateTrackQuality(
+              any(),
+              arStatus: any(named: 'arStatus'),
+              arConfidence: any(named: 'arConfidence'),
+              arCrcV1: any(named: 'arCrcV1'),
+              arCrcV2: any(named: 'arCrcV2'),
+              clickCount: any(named: 'clickCount'),
+              popCount: any(named: 'popCount'),
+              clippingCount: any(named: 'clippingCount'),
+              dropoutCount: any(named: 'dropoutCount'),
+              defectConfidence: any(named: 'defectConfidence'),
+              qualityCheckedAt: any(named: 'qualityCheckedAt'),
+            )).thenAnswer((inv) async {
+          written[inv.positionalArguments.single as String] = (
+            status: inv.namedArguments[#arStatus] as String?,
+            confidence: inv.namedArguments[#arConfidence] as int?,
+          );
+        });
+
+        return AnalyseRipQualityUseCase(
+          repository: mockRepo,
+          flacDecoder: mockFlacDecoder,
+          accurateRipClient: mockArClient,
+          isolateRunner: realIsolates ? null : _syncIsolateRunner,
+          flacMetadataReader: (path) async => FlacMetadata(
+              totalSamples: (samples ?? (_) => imageSamples)(path)),
+          defectDetector: detector,
+        ).execute('album-1').toList();
+      }
+
+      for (final realIsolates in [false, true]) {
+        test(
+            'each track of an image is verified on its own part of it'
+            '${realIsolates ? ', with the real Isolate.run' : ''}', () async {
+          final events =
+              await analyse(imageSheet, realIsolates: realIsolates);
+
+          expect(queried.map((id) => (id.discId1, id.discId2, id.cddbDiscId)),
+              [(discId.discId1, discId.discId2, discId.cddbDiscId)]);
+          expect(written, {
+            't1': (status: 'verified', confidence: 5),
+            't2': (status: 'verified', confidence: 6),
+            't3': (status: 'verified', confidence: 7),
+          });
+          expect(events.last.failedTracks, 0);
+          verify(() => mockFlacDecoder.decode(image)).called(1);
+        });
+      }
+
+      test('defects are counted on the part of the image a track holds',
+          () async {
+        final scanned = <Uint8List>[];
+
+        await analyse(imageSheet, known: false, detector: (
+          pcmData, {
+          required format,
+          required config,
+        }) {
+          scanned.add(pcmData);
+          return add.analysePcm(pcmData, format: format, config: config);
+        });
+
+        expect(scanned, [pcmOf(0), pcmOf(1), pcmOf(2)]);
+        expect(
+            scanned.map((pcm) => pcm.buffer.lengthInBytes),
+            trackSamples.map((samples) => samples * 4),
+            reason: 'a view would send the whole image to every isolate');
+      });
+
+      test('an image that cannot be decoded is tried once', () async {
+        final events = await analyse(imageSheet,
+            decode: (path) => throw FlacDecodeException(path));
+
+        expect(events.last.failedTracks, 3);
+        expect(written.values.map((w) => w.status),
+            ['not_checked', 'not_checked', 'not_checked']);
+        verify(() => mockFlacDecoder.decode(image)).called(1);
+      });
+
+      test('tracks that an incomplete image does not hold fail', () async {
+        // The image stops inside track 2.
+        const samples = 588 * 20;
+
+        final events = await analyse(imageSheet,
+            samples: (_) => samples,
+            decode: (_) => imagePcm.sublist(0, samples * 4));
+
+        expect(queried, isEmpty);
+        expect(events.last.failedTracks, 2);
+        expect(written.map((id, w) => MapEntry(id, w.status)), {
+          't1': 'not_found',
+          't2': 'not_checked',
+          't3': 'not_checked',
+        });
+      });
+
+      test('a file that holds one track is still analysed whole', () async {
+        // Track 2 starts after a pregap, which belongs to its file.
+        const sheet = '''
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 00 00:00:00
+    INDEX 01 00:00:20
+''';
+        final scanned = <int>[];
+
+        await analyse(sheet, known: false, detector: (
+          pcmData, {
+          required format,
+          required config,
+        }) {
+          scanned.add(pcmData.length);
+          return add.analysePcm(pcmData, format: format, config: config);
+        });
+
+        expect(queried.single.discId1,
+            AccurateRipDiscId.fromTrackSampleCounts(
+                const [imageSamples, imageSamples]).discId1);
+        expect(scanned, [imagePcm.length, imagePcm.length]);
       });
     });
 

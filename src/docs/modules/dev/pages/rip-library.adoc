@@ -196,6 +196,15 @@ An album with one disc uses the first log that lists tracks, matched by track nu
 For an album with several discs, a log is used only for the disc whose track lengths match the log's table of contents.
 A log that matches no disc, or has no table of contents, is ignored, and those tracks are checked against AccurateRip instead.
 
+=== CUE Single-Image Rips
+
+When several tracks share one audio file, each track is analysed only on its own part of the file, from its `start_ms` to its `end_ms` in `rip_tracks` (a `NULL` `end_ms` means the end of the file), and the disc ID uses the lengths of these parts.
+CUE positions are whole CD sectors (1/75 s, 588 samples) but are stored rounded down to milliseconds, so they are rounded back to the nearest sector, because AccurateRip needs the exact sample.
+The image is decoded once per analysis and kept in memory until its tracks are done.
+A track that the image does not hold completely is counted as failed and stored as `not_checked`.
+A file that holds a single track is analysed whole, even when INDEX 01 is not at its start.
+An image whose first track does not start at the beginning of the file is not found in AccurateRip, because the disc ID assumes that it does.
+
 === AccurateRip Verification
 
 AccurateRip is a community database of CRC checksums for CD track rips.
