@@ -34,28 +34,38 @@ No persistent connection is maintained between syncs.
 == Last-Write-Wins Conflict Resolution
 
 The sync engine uses a per-field, last-write-wins strategy based on `updated_at` timestamps.
-The full sync cycle is as follows:
+The full sync cycle pulls first and then pushes, as follows:
 
 === Push Phase
 
-1. The client queries local SQLite for all rows where `synced_at IS NULL OR updated_at > synced_at`.
-   These are rows that have been created or modified since the last successful sync.
-2. For each changed row, the client fetches the current version of that row from PostgreSQL.
-3. A field-by-field comparison is performed:
-   * If `local.updated_at > remote.updated_at` for a given field, the local value wins.
-   * If `remote.updated_at >= local.updated_at`, the remote value is retained.
-4. The resolved rows are upserted into PostgreSQL in batches of up to 50 using multi-row `INSERT … ON CONFLICT (id) DO UPDATE` statements, reducing network round-trips.
-5. On success, `synced_at` is updated to the current timestamp in the local SQLite row.
+1. Every local save queues a full snapshot of the row in `sync_log`.
+   The push goes through the pending entries, oldest first, one at a time, skipping media items with an unresolved conflict.
+2. Each entry is uploaded with `INSERT … ON CONFLICT … DO UPDATE … WHERE … RETURNING <key columns>`.
+   An existing row is replaced only if it has not changed since this device's last pull (`change_txid < :cursor`) or the upload is at least as new (`+updated_at <= EXCLUDED.updated_at+`).
+   A refused row is missing from the returned keys.
+3. An accepted entry is marked as synced; for media items `synced_at` is set.
+4. A refused entry is handled as follows, and the refusal is not reported as an error:
+   * If a later entry for the same row is queued, the refused one is dropped, as the later one carries a full snapshot.
+   * Otherwise the client pulls again, which either applies the newer remote row or records a conflict (media items edited within the concurrent edit threshold), and then pushes what is left once more.
+     Applying the row retires the entry, except for media items, where the queued snapshot is replaced with the merged row and uploaded by that second push.
+   * Anything refused a second time stays queued for the next sync.
+
+==== Why the server checks each upload
+
+Without the check, an edit that another device uploaded between this device's pull and push was overwritten by an older one.
+Equal timestamps are accepted because a resolved conflict can keep the remote row's `updated_at`, and an upload may be repeated after a crash.
+An unchanged row is always replaced because the edit was made with that version already pulled, so it still counts as later when the device's clock is behind.
+The check is made by the client's SQL statement and needs no new server migration, so a device still running an older version of the app can overwrite newer edits until it is updated.
 
 === Pull Phase
 
-After pushing, the client pulls any rows that have changed in PostgreSQL since the previous pull, using a server-side change cursor rather than `updated_at`:
+Before pushing, the client pulls any rows that have changed in PostgreSQL since the previous pull, using a server-side change cursor rather than `updated_at`:
 
 1. Before reading any table, the client reads a horizon from the server: `pg_snapshot_xmin(pg_current_snapshot())`.
    Every transaction below the horizon has finished.
 2. The client queries each synced table for rows where `change_txid >= :cursor`, where the cursor is the horizon stored by the previous pull (SharedPreferences key `sync_pull_cursor_txid`).
    On the first pull there is no cursor, so everything is fetched.
-3. Each remote row is merged into the local SQLite database using the same last-write-wins field comparison.
+3. Each remote row is merged into the local SQLite database using last-write-wins.
 4. Rows present remotely but absent locally are inserted (this handles additions from other devices).
 5. Soft-deleted rows pulled from PostgreSQL set `deleted = 1` locally — the record is never hard-deleted.
 6. Once the whole pull completes, the horizon read in step 1 is stored as the new cursor.

@@ -218,11 +218,13 @@ void main() {
         tagsDao: db.tagsDao,
         syncLogDao: db.syncLogDao,
       );
-      when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+      when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
     });
 
     List<Map<String, dynamic>> pushedTo(String table) {
-      final calls = verify(() => client.upsertRecords(table, captureAny()));
+      final calls = verify(() => client.upsertRecords(table, captureAny(),
+            sinceTxid: any(named: 'sinceTxid')));
       return calls.captured
           .cast<List<Map<String, dynamic>>>()
           .expand((batch) => batch)
@@ -252,7 +254,8 @@ void main() {
 
       await repo.pushChanges();
 
-      verifyNever(() => client.upsertRecords('tags', any()));
+      verifyNever(() => client.upsertRecords('tags', any(),
+            sinceTxid: any(named: 'sinceTxid')));
     });
 
     test('a newer pending tag edit still pushes', () async {
@@ -297,7 +300,8 @@ void main() {
       await repo.pullChanges();
       await repo.pushChanges();
 
-      verifyNever(() => client.upsertRecords('media_item_tags', any()));
+      verifyNever(() => client.upsertRecords('media_item_tags', any(),
+            sinceTxid: any(named: 'sinceTxid')));
     });
 
     test('a stale pending shelf membership does not undo a newer remote '
@@ -324,7 +328,8 @@ void main() {
       await repo.pullChanges();
       await repo.pushChanges();
 
-      verifyNever(() => client.upsertRecords('shelf_items', any()));
+      verifyNever(() => client.upsertRecords('shelf_items', any(),
+            sinceTxid: any(named: 'sinceTxid')));
     });
   });
 }

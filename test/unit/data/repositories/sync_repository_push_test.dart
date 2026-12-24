@@ -51,8 +51,9 @@ void main() {
       syncLogDao: db.syncLogDao,
     );
 
-    when(() => client.upsertRecords(any(), any()))
-        .thenAnswer((_) async {});
+    when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid')))
+        .thenAnswer((_) async => []);
   });
 
   tearDown(() async {

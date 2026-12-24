@@ -36,7 +36,8 @@ void main() {
       syncClient: client,
     );
 
-    when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+    when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
   });
 
   tearDown(() async {
@@ -124,7 +125,8 @@ void main() {
     final valid = await historyEntry('log-valid');
     expect(valid.synced, isTrue,
         reason: 'a valid entry must still push despite a sibling failure');
-    verify(() => client.upsertRecords('tags', any())).called(1);
+    verify(() => client.upsertRecords('tags', any(),
+            sinceTxid: any(named: 'sinceTxid'))).called(1);
   });
 
   test('an invalid entry stays available for inspection/retry', () async {

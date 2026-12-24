@@ -121,7 +121,8 @@ void main() {
     when(() => client.pullRecords('media_items',
             sinceTxid: any(named: 'sinceTxid')))
         .thenAnswer((_) async => [remoteRow('m1')]);
-    when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+    when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
 
     await repo.pullChanges();
     expect(await repo.getConflicts(), isNotEmpty,
@@ -129,7 +130,8 @@ void main() {
 
     await repo.pushChanges();
 
-    final pushed = verify(() => client.upsertRecords('media_items', captureAny()))
+    final pushed = verify(() => client.upsertRecords('media_items', captureAny(),
+            sinceTxid: any(named: 'sinceTxid')))
         .captured
         .cast<List<Map<String, dynamic>>>()
         .expand((batch) => batch)
@@ -147,7 +149,8 @@ void main() {
     when(() => client.pullRecords('media_items',
             sinceTxid: any(named: 'sinceTxid')))
         .thenAnswer((_) async => [remoteRow('m1')]);
-    when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+    when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
 
     await repo.pullChanges();
     expect(await repo.getConflicts(), isNotEmpty);
@@ -234,7 +237,8 @@ void main() {
 
   test('clearSyncHistory removes completed history (#131)', () async {
     await mediaRepo.save(baseItem('m1'));
-    when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+    when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
     await repo.pushChanges();
     expect(await repo.getSyncHistory(), isNotEmpty,
         reason: 'precondition: the push left a completed history entry');
@@ -280,14 +284,16 @@ void main() {
       when(() => client.pullRecords('media_items',
               sinceTxid: any(named: 'sinceTxid')))
           .thenAnswer((_) async => [remoteRow('m1')]);
-      when(() => client.upsertRecords(any(), any())).thenAnswer((_) async {});
+      when(() => client.upsertRecords(any(), any(),
+            sinceTxid: any(named: 'sinceTxid'))).thenAnswer((_) async => []);
       await repo.pullChanges();
       await repo.dispose();
 
       repo = restart();
       await repo.pushChanges();
 
-      verifyNever(() => client.upsertRecords('media_items', any()));
+      verifyNever(() => client.upsertRecords('media_items', any(),
+            sinceTxid: any(named: 'sinceTxid')));
     });
 
     test('resolving a conflict removes it for good', () async {
