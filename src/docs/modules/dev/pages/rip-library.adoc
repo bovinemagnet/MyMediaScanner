@@ -212,6 +212,8 @@ The scanner computes the AccurateRip CRC for each track and queries the Accurate
 AccurateRip identifies single discs, so a multi-disc album is checked disc by disc, grouping tracks by `disc_number`.
 Each disc gets its own disc ID and query, its own first and last track (whose outermost sectors AccurateRip leaves out of the checksum), and its tracks are matched by position on that disc, so a set numbered straight through also works.
 If one disc is unknown to AccurateRip, the other discs are still checked.
+AccurateRip only holds audio CDs, so a disc is looked up only when all its files are 44.1 kHz, 16-bit stereo.
+The tracks of any other disc are checked for defects instead and stored as `not_found`.
 
 .AccurateRip status values
 [cols="1,3", options="header"]
@@ -234,6 +236,10 @@ NOTE: AccurateRip queries require internet access. Results are cached in `rip_tr
 
 Click and pop detection analyses the audio waveform for impulsive noise artefacts caused by disc surface damage or ripping errors.
 When artefacts above the detection threshold are found, `click_pop_detected` is set to `true` and the track is flagged in the UI.
+
+The detector gets the sample rate and channel count from the file's STREAMINFO block; a file whose format cannot be read is treated as CD audio.
+Both FLAC decoders return 16-bit PCM whatever the file's bit depth.
+Because the `flac` command cannot convert the bit depth, the faster native decoder used by *Analyse All* hands files that are not 16-bit to the built-in decoder.
 
 Detection sensitivity is configurable from *Settings → Audio Quality → Click detection sensitivity*.
 Three levels are available — *Low* (only obvious defects, fewest false positives), *Medium* (default, balanced), and *High* (aggressive, more false positives).

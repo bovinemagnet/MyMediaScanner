@@ -1036,6 +1036,156 @@ FILE "2.flac" WAVE
       });
     });
 
+    group('audio that is not in CD format (#166)', () {
+      /// Samples in every file: odd, so that mono PCM is not a whole number
+      /// of stereo samples.
+      const samples = 588 * 20 + 1;
+      const cd = FlacMetadata(
+          totalSamples: samples,
+          sampleRate: 44100,
+          bitsPerSample: 16,
+          channels: 2);
+
+      late List<int> queried;
+      late Map<String, String?> statuses;
+      late List<({int rate, int bits, int channels, int samples})> scanned;
+
+      /// Analyses [tracks] of files in the given [formats], with the real
+      /// defect detector. AccurateRip knows none of the discs.
+      Future<List<QualityAnalysisProgress>> analyse(
+          List<RipTrack> tracks, Map<String, FlacMetadata?> formats) {
+        queried = [];
+        statuses = {};
+        scanned = [];
+        when(() => mockRepo.getTracksForAlbum('album-1'))
+            .thenAnswer((_) async => tracks);
+        when(() => mockFlacDecoder.isAvailable())
+            .thenAnswer((_) async => true);
+        when(() => mockFlacDecoder.decode(any())).thenAnswer((inv) async {
+          final format = formats[inv.positionalArguments.single];
+          return Uint8List(samples * (format?.channels ?? 2) * 2);
+        });
+        when(() => mockArClient.queryDisc(any())).thenAnswer((inv) async {
+          final id = inv.positionalArguments.single as AccurateRipDiscId;
+          queried.add(id.trackCount);
+          return null;
+        });
+        when(() => mockRepo.updateTrackQuality(
+              any(),
+              arStatus: any(named: 'arStatus'),
+              clickCount: any(named: 'clickCount'),
+              popCount: any(named: 'popCount'),
+              clippingCount: any(named: 'clippingCount'),
+              dropoutCount: any(named: 'dropoutCount'),
+              defectConfidence: any(named: 'defectConfidence'),
+              qualityCheckedAt: any(named: 'qualityCheckedAt'),
+            )).thenAnswer((inv) async {
+          statuses[inv.positionalArguments.single as String] =
+              inv.namedArguments[#arStatus] as String?;
+        });
+
+        return AnalyseRipQualityUseCase(
+          repository: mockRepo,
+          flacDecoder: mockFlacDecoder,
+          accurateRipClient: mockArClient,
+          isolateRunner: _syncIsolateRunner,
+          flacMetadataReader: (path) async => formats[path],
+          defectDetector: (pcmData, {required format, required config}) {
+            scanned.add((
+              rate: format.sampleRate,
+              bits: format.bitDepth,
+              channels: format.channels,
+              samples: pcmData.length ~/ format.bytesPerFrame,
+            ));
+            return add.analysePcm(pcmData, format: format, config: config);
+          },
+        ).execute('album-1').toList();
+      }
+
+      for (final (name, rate, bits, channels) in [
+        ('mono', 44100, 16, 1),
+        ('96 kHz', 96000, 16, 2),
+        ('24-bit', 44100, 24, 2),
+        ('8 kHz 8-bit mono', 8000, 8, 1),
+      ]) {
+        test('$name audio is described as it is and not looked up', () async {
+          final events = await analyse([
+            _track(id: 't1', trackNumber: 1, filePath: '/fake/1.flac'),
+          ], {
+            '/fake/1.flac': FlacMetadata(
+                totalSamples: samples,
+                sampleRate: rate,
+                bitsPerSample: bits,
+                channels: channels),
+          });
+
+          expect(scanned, [
+            // The decoder converts every bit depth to 16.
+            (rate: rate, bits: 16, channels: channels, samples: samples),
+          ]);
+          expect(queried, isEmpty);
+          expect(statuses, {'t1': 'not_found'});
+          expect(events.last.failedTracks, 0);
+        });
+      }
+
+      test('one track that is not CD audio leaves only its disc out',
+          () async {
+        await analyse([
+          _track(id: 'd1t1', trackNumber: 1, filePath: '/fake/1.flac'),
+          _track(id: 'd1t2', trackNumber: 2, filePath: '/fake/2.flac'),
+          _track(
+              id: 'd2t1',
+              discNumber: 2,
+              trackNumber: 1,
+              filePath: '/fake/3.flac'),
+        ], {
+          '/fake/1.flac': cd,
+          '/fake/2.flac': const FlacMetadata(
+              totalSamples: samples,
+              sampleRate: 48000,
+              bitsPerSample: 16,
+              channels: 2),
+          '/fake/3.flac': cd,
+        });
+
+        expect(queried, [1]);
+        expect(scanned.map((s) => s.rate), [44100, 48000, 44100]);
+      });
+
+      test('a file whose format is unknown is taken for CD audio', () async {
+        await analyse([
+          _track(id: 't1', trackNumber: 1, filePath: '/fake/1.flac'),
+        ], {'/fake/1.flac': null});
+
+        expect(scanned,
+            [(rate: 44100, bits: 16, channels: 2, samples: samples)]);
+      });
+
+      test('a CUE image is cut at its own sample rate', () async {
+        // Track 2 starts at sector 7 (93.3 ms, stored as 93).
+        await analyse([
+          _track(id: 't1', trackNumber: 1, filePath: '/fake/a.flac')
+              .copyWith(startMs: 0, endMs: 93),
+          _track(id: 't2', trackNumber: 2, filePath: '/fake/a.flac')
+              .copyWith(startMs: 93),
+        ], {
+          '/fake/a.flac': const FlacMetadata(
+              totalSamples: samples,
+              sampleRate: 96000,
+              bitsPerSample: 24,
+              channels: 1),
+        });
+
+        const track2Start = 7 * 96000 ~/ 75;
+        expect(scanned, [
+          (rate: 96000, bits: 16, channels: 1, samples: track2Start),
+          (rate: 96000, bits: 16, channels: 1, samples: samples - track2Start),
+        ]);
+        expect(queried, isEmpty);
+      });
+    });
+
     group('rip logs in the album folder', () {
       // Track lengths in CD sectors of 588 samples.
       const sectors = {
