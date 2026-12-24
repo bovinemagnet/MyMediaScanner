@@ -74,7 +74,7 @@ Uint8List _buildStreamInfoBlock({
 
   // Channels - 1 (3 bits) = 1 (stereo), bits per sample - 1 (5 bits) = 15 (16-bit)
   // These sit in the lower nibble of byte 12 and upper nibble of byte 13
-  data[12] |= 0x01; // channels - 1 = 1 (stereo), top bit into lower nibble
+  data[12] |= 0x02; // channels - 1 = 1 (stereo), then the top bit of bps-1 = 0
   data[13] = 0xF0; // bps-1 = 15 (lower 4 of bps occupy upper 4 bits here) + top 4 of total samples
 
   // Total samples (36 bits): top 4 bits in lower nibble of byte 13,

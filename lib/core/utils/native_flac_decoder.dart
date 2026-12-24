@@ -13,6 +13,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mymediascanner/core/utils/flac_decoder.dart';
+import 'package:mymediascanner/core/utils/flac_reader.dart';
 
 /// Decodes FLAC files via the system `flac` binary.
 ///
@@ -31,8 +32,15 @@ class NativeFlacDecoder extends FlacDecoder {
     }
   }
 
+  /// Decodes files that are not 16-bit with the in-process decoder: `flac`
+  /// cannot convert the bit depth, and callers rely on 16-bit PCM (#166).
   @override
   Future<Uint8List> decode(String flacFilePath) async {
+    final metadata = await FlacReader.readMetadata(flacFilePath);
+    if ((metadata?.bitsPerSample ?? 16) != 16) {
+      return super.decode(flacFilePath);
+    }
+
     final ProcessResult result;
     try {
       result = await Process.run(

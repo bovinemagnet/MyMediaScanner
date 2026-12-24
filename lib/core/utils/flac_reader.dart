@@ -27,6 +27,8 @@ class FlacMetadata {
     this.durationMs,
     this.totalSamples,
     this.sampleRate,
+    this.bitsPerSample,
+    this.channels,
     this.rawTags = const {},
     this.coverArt,
     this.coverArtMimeType,
@@ -48,8 +50,14 @@ class FlacMetadata {
   /// anything else that needs sample-accurate counts.
   final int? totalSamples;
 
-  /// Samples per second, set whenever [totalSamples] is.
+  /// Samples per second.
   final int? sampleRate;
+
+  /// Bits per sample in the file; [FlacDecoder] converts them to 16.
+  final int? bitsPerSample;
+
+  /// Number of audio channels.
+  final int? channels;
 
   /// All Vorbis Comment tags as uppercase key → value pairs.
   ///
@@ -63,6 +71,13 @@ class FlacMetadata {
 
   /// MIME type of [coverArt] (e.g. `image/jpeg`), or null.
   final String? coverArtMimeType;
+
+  /// Whether the audio is in the format of an audio CD, 44.1 kHz 16-bit
+  /// stereo. Values that are unknown are taken to match.
+  bool get isCdAudio =>
+      (sampleRate ?? 44100) == 44100 &&
+      (bitsPerSample ?? 16) == 16 &&
+      (channels ?? 2) == 2;
 
   /// The effective artist — ALBUMARTIST takes precedence over ARTIST.
   String? get effectiveArtist => albumArtist ?? artist;
@@ -100,11 +115,9 @@ class FlacReader {
     final streamInfo = doc.streamInfo;
     int? durationMs;
     int? totalSamples;
-    int? sampleRate;
     if (streamInfo.sampleRate > 0 && streamInfo.totalSamples > 0) {
       durationMs = (streamInfo.totalSamples * 1000) ~/ streamInfo.sampleRate;
       totalSamples = streamInfo.totalSamples;
-      sampleRate = streamInfo.sampleRate;
     }
 
     final barcode = tags['BARCODE'] ?? tags['UPC'] ?? tags['EAN'];
@@ -122,7 +135,9 @@ class FlacReader {
           _parseInt(tags['TOTALTRACKS']) ?? _parseInt(tags['TRACKTOTAL']),
       durationMs: durationMs,
       totalSamples: totalSamples,
-      sampleRate: sampleRate,
+      sampleRate: streamInfo.sampleRate > 0 ? streamInfo.sampleRate : null,
+      bitsPerSample: streamInfo.bitsPerSample,
+      channels: streamInfo.channelCount,
       rawTags: tags,
       coverArt: picture?.data,
       coverArtMimeType: picture?.mimeType,

@@ -36,6 +36,16 @@ void main() {
       skip: flacOnPath ? false : 'system flac binary not on PATH',
     );
 
+    // The callers rely on 16-bit PCM from either decoder (#166).
+    for (final name in ['decode_stereo_24_96000', 'decode_mono_8_8000']) {
+      test('converts $name to 16-bit PCM', () async {
+        final pcm =
+            await NativeFlacDecoder().decode('test/fixtures/$name.flac');
+
+        expect(pcm, await File('test/fixtures/$name.pcm').readAsBytes());
+      });
+    }
+
     test(
       'isAvailable returns true when flac is on PATH',
       () async {

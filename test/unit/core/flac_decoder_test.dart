@@ -26,6 +26,14 @@ void main() {
       expect(pcm, equals(expected));
     });
 
+    for (final name in ['decode_stereo_24_96000', 'decode_mono_8_8000']) {
+      test('converts $name to 16-bit PCM', () async {
+        final pcm = await FlacDecoder().decode('test/fixtures/$name.flac');
+
+        expect(pcm, await File('test/fixtures/$name.pcm').readAsBytes());
+      });
+    }
+
     test('decodes without a usable system flac binary on PATH', () async {
       // Construct a decoder whose configured binary path does not exist on
       // disk. The implementation must not depend on the external `flac` CLI.

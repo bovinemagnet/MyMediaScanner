@@ -136,6 +136,28 @@ void main() {
       expect(metadata!.totalSamples, equals(samples));
     });
 
+    test('exposes the audio format from STREAMINFO', () async {
+      final cd = FlacReader.readMetadataFromBytes(buildFlacFixture())!;
+      final hiRes = (await FlacReader.readMetadata(
+          'test/fixtures/decode_stereo_24_96000.flac'))!;
+      final mono = (await FlacReader.readMetadata(
+          'test/fixtures/decode_mono_8_8000.flac'))!;
+
+      expect((cd.sampleRate, cd.bitsPerSample, cd.channels), (44100, 16, 2));
+      expect((hiRes.sampleRate, hiRes.bitsPerSample, hiRes.channels),
+          (96000, 24, 2));
+      expect((mono.sampleRate, mono.bitsPerSample, mono.channels),
+          (8000, 8, 1));
+    });
+
+    test('exposes the sample rate when the sample count is unknown', () {
+      final metadata = FlacReader.readMetadataFromBytes(
+          buildFlacFixture(sampleRate: 48000, totalSamples: 0))!;
+
+      expect(metadata.totalSamples, isNull);
+      expect(metadata.sampleRate, 48000);
+    });
+
     test('rejects non-FLAC files', () {
       final bytes = Uint8List.fromList([0x49, 0x44, 0x33, 0x04]); // ID3 header
 
