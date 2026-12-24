@@ -73,6 +73,9 @@ typedef DefectDetector = add.AnalysisResult Function(
   required add.DetectorConfig config,
 });
 
+/// Samples per channel in one CD sector (1/75 s).
+const int _samplesPerSector = 588;
+
 /// Analyses the audio quality of all tracks in a rip album.
 class AnalyseRipQualityUseCase {
   AnalyseRipQualityUseCase({
@@ -162,22 +165,27 @@ class AnalyseRipQualityUseCase {
 
     final totalTracks = tracks.length;
 
-    // Step 1: Try to parse a rip log file
+    // Rip logs and AccurateRip know single discs, so both are matched per
+    // disc of the album (#165, #187). Tracks come ordered by disc and track.
+    final discs = <int, List<RipTrack>>{};
+    for (final track in tracks) {
+      (discs[track.discNumber] ??= []).add(track);
+    }
+
+    // Step 1: Try to parse the rip log files
     yield QualityAnalysisProgress(
       currentTrack: 0,
       totalTracks: totalTracks,
       currentStep: 'Parsing log',
     );
 
-    final logResults = await _tryParseLog(tracks);
+    final logResults = await _matchLogs(discs.values.toList());
     final now = DateTime.now().millisecondsSinceEpoch;
 
     // Apply log results where tracks were accurately ripped
     final tracksNeedingAnalysis = <RipTrack>[];
     for (final track in tracks) {
-      final logResult = logResults
-          ?.where((r) => r.trackNumber == track.trackNumber)
-          .firstOrNull;
+      final logResult = logResults[track.id];
 
       if (logResult != null &&
           logResult.accurateRipStatus == rl.AccurateRipStatus.verified) {
@@ -222,13 +230,6 @@ class AnalyseRipQualityUseCase {
         ));
       }
       return;
-    }
-
-    // AccurateRip knows single discs, so everything about it is worked out
-    // per disc of the album (#165). Tracks come ordered by disc and track.
-    final discs = <int, List<RipTrack>>{};
-    for (final track in tracks) {
-      (discs[track.discNumber] ??= []).add(track);
     }
 
     // Query AccurateRip once for each disc that still needs analysis
@@ -429,28 +430,73 @@ class AnalyseRipQualityUseCase {
     return sampleCounts;
   }
 
-  /// Try to find and parse a rip log file in the album directory.
-  Future<List<rl.RipLogTrack>?> _tryParseLog(List<RipTrack> tracks) async {
-    if (tracks.isEmpty) return null;
+  /// Finds the rip log entry for each track of [discs], keyed by track ID.
+  ///
+  /// The only disc of an album takes the first log, matched by track
+  /// number. With more discs, a log counts only for the disc whose track
+  /// lengths it lists: used for another disc, it would mark tracks as
+  /// verified that nobody checked (#187).
+  Future<Map<String, rl.RipLogTrack>> _matchLogs(
+      List<List<RipTrack>> discs) async {
+    final logs = await _readLogs(File(discs.first.first.filePath).parent);
+    if (logs.isEmpty) return const {};
 
-    // Get the album directory from the first track's path
-    final firstTrackPath = tracks.first.filePath;
-    final albumDir = File(firstTrackPath).parent;
+    final results = <String, rl.RipLogTrack>{};
+    if (discs.length == 1) {
+      for (final track in discs.single) {
+        final logTrack = logs.first
+            .where((r) => r.trackNumber == track.trackNumber)
+            .firstOrNull;
+        if (logTrack != null) results[track.id] = logTrack;
+      }
+      return results;
+    }
 
+    for (final disc in discs) {
+      final sampleCounts = await _readSampleCounts(disc);
+      final log =
+          logs.where((log) => _listsLengths(log, sampleCounts)).firstOrNull;
+      if (log == null) continue;
+      for (final (i, track) in disc.indexed) {
+        results[track.id] = log[i];
+      }
+    }
+    return results;
+  }
+
+  /// Whether [log] has exactly the tracks whose lengths are [sampleCounts].
+  static bool _listsLengths(List<rl.RipLogTrack> log, List<int> sampleCounts) {
+    if (log.length != sampleCounts.length) return false;
+    for (final (i, logTrack) in log.indexed) {
+      final sectors = logTrack.lengthSectors;
+      if (sectors == null || sectors * _samplesPerSector != sampleCounts[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Parses every rip log in [albumDir] that lists tracks, skipping those
+  /// that cannot be read.
+  Future<List<List<rl.RipLogTrack>>> _readLogs(Directory albumDir) async {
+    final logs = <List<rl.RipLogTrack>>[];
     try {
       final entries = await albumDir.list().toList();
       for (final entry in entries) {
         if (entry is File && entry.path.toLowerCase().endsWith('.log')) {
-          final content = await entry.readAsString();
-          final log = rl.parseRipLog(content);
-          if (log.tracks.isNotEmpty) return log.tracks;
+          try {
+            // Detects the encoding: EAC writes its logs as UTF-16 (#164).
+            final log = await rl.parseRipLogFile(entry.path);
+            if (log.tracks.isNotEmpty) logs.add(log.tracks);
+          } catch (_) {
+            // Unreadable log — the others may still be usable
+          }
         }
       }
     } catch (_) {
       // Directory not accessible or other IO error
     }
-
-    return null;
+    return logs;
   }
 }
 
