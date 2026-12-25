@@ -1,4 +1,5 @@
 import 'package:mymediascanner/domain/entities/media_item.dart';
+import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
@@ -32,11 +33,13 @@ class RefreshMetadataUseCase {
       typeHint: item.mediaType,
     );
 
-    // Only merge when we have exactly one result; ignore multi-match and
-    // not-found so the caller gets back the unchanged item.
+    // Only merge a single result, or the one of several that the item was
+    // saved as; otherwise the caller gets back the unchanged item.
     final MetadataResult? metadata = switch (scanResult) {
       SingleScanResult(:final metadata) => metadata,
-      _ => null,
+      MultiMatchScanResult(:final candidates) =>
+        await _fetchSavedTitle(item, candidates),
+      NotFoundScanResult() => null,
     };
 
     if (metadata == null) return item;
@@ -69,5 +72,32 @@ class RefreshMetadataUseCase {
       return resolveSeries.execute(updated, metadata);
     }
     return updated;
+  }
+
+  /// Metadata for the one of [candidates] with the TMDB ID stored on
+  /// [item], or null if there isn't one.
+  Future<MetadataResult?> _fetchSavedTitle(
+    MediaItem item,
+    List<MetadataCandidate> candidates,
+  ) async {
+    final tmdbId = item.extraMetadata['tmdb_id']?.toString();
+    if (tmdbId == null) return null;
+    for (final candidate in candidates) {
+      if (candidate.sourceApi != 'tmdb' ||
+          candidate.sourceId != tmdbId ||
+          candidate.mediaType != item.mediaType) {
+        continue;
+      }
+      final metadata = await _metadataRepo.fetchCandidateDetail(
+        candidate,
+        item.barcode,
+        item.barcodeType,
+      );
+      // The fetch searches by title again and can settle for another one.
+      return metadata?.extraMetadata['tmdb_id']?.toString() == tmdbId
+          ? metadata
+          : null;
+    }
+    return null;
   }
 }

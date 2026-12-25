@@ -27,7 +27,7 @@ image::screenshots/13-suggestions.png[Suggestions screen with ranked recommendat
 
 | Genre overlap
 | 0.45
-| Fraction of the candidate's genres that appear in `TasteProfile.lovedGenres`.
+| Sum of the `TasteProfile.lovedGenres` weights of the candidate's genres, capped at `1.0`.
 
 | Tag overlap
 | 0.20
@@ -43,7 +43,7 @@ image::screenshots/13-suggestions.png[Suggestions screen with ranked recommendat
 
 | Personal rating
 | 0.05
-| `(user_rating - 1.0) / 4.0` normalised to `[0, 1]` for items you have already rated. `0.0` for unrated items.
+| `user_rating / 5.0` for items you have already rated. `0.0` for unrated items.
 |===
 
 The weights sum to 1.0.
@@ -54,8 +54,7 @@ The final score is a float in `[0.0, 1.0]`.
 `TasteProfileBuilder` derives a `TasteProfile` from your owned, non-deleted items:
 
 `lovedGenres`::
-The set of all genre strings that appear on items with `user_rating >= 4.0`.
-Each genre is weighted by how many highly-rated items carry it, but only the top 20 genres are retained.
+The genre strings that appear on items with `user_rating >= 4.0`, each weighted by the share of those items carrying it.
 
 `lovedTags`::
 The names of the tags you have assigned to items with `user_rating >= 4.0`, each weighted by the share of those items carrying it.
@@ -63,11 +62,10 @@ Tag names are read from the tag tables and passed in alongside the items, becaus
 Same-named tags on one item count once.
 
 `collectedSeriesIds`::
-The set of `series_id` values for series where `SeriesDao.watchSeriesWithCounts()` reports `owned_count >= 2`.
+The set of `series_id` values carried by two or more of the items passed to the builder, which are your owned items.
 A series appears here only when you own at least two instalments, indicating active collecting intent.
 
 `TasteProfile` is recalculated each time `RecommendNextUseCase` is invoked.
-For large collections the calculation is performed on a background isolate to keep the UI responsive.
 
 == Candidate Filtering
 
@@ -84,38 +82,30 @@ Items that pass all filters are candidates for scoring.
 
 == RecommendationReasons
 
-Each scored candidate is returned as a `ScoredRecommendation` containing:
+Each scored candidate is returned as a `Recommendation` containing:
 
 * The `MediaItem` domain entity.
 * The total score.
 * A list of `RecommendationReason` objects, one per signal that contributed a non-zero component.
 
-`RecommendationReason` carries a `type` (an enum value such as `genreMatch`, `seriesCollecting`) and a human-readable `label` string (e.g. "Matches your love of Drama", "Part of a series you collect").
-These are rendered as chips on the Dashboard recommendation tile and on the full recommendations screen.
+`RecommendationReason` carries a human-readable `label` string (e.g. "Matches genres you like: Drama", "Part of a series you collect") and the `weight` that signal contributed to the score.
+Labels are rendered as chips on the Dashboard recommendation tile and on wishlist suggestion cards.
 
 == Dashboard Tile
 
-The *Recommended next* tile on the Dashboard shows the top three recommendations from `RecommendNextUseCase`.
+The *Recommended next* tile on the Dashboard shows the top five recommendations from `RecommendNextUseCase`.
 Each card displays:
 
 * Cover thumbnail.
-* Title and year.
+* Title.
 * Top two reason chips.
-* An *Add to Wishlist* shortcut if the item is somehow not yet in the collection (can occur when browsing series gaps; see xref:wishlist.adoc[]).
+* The score, out of 100.
 
 Tapping a card navigates to the item detail screen.
 The list updates when an owned item or its tags change.
 
-== Full Recommendations Screen
-
-The full recommendations list is accessible from the Dashboard tile's *See all* link.
-It shows up to 50 ranked candidates with all reason chips visible.
-
-Filtering controls allow you to restrict recommendations by media type.
-The list re-ranks in real time as filters change (all scoring happens in memory after the initial candidate retrieval).
-
 == Related Pages
 
 * xref:wishlist.adoc[Wishlist and Suggestions] — wishlist management and trending suggestions, which reuse `RecommendationScorer`
-* xref:series.adoc[Series and Franchise Grouping] — how `collectedSeriesIds` is derived
+* xref:series.adoc[Series and Franchise Grouping] — how items are grouped into the series that `collectedSeriesIds` counts
 * xref:progress.adoc[Reading and Watching Progress] — how `consumed` and in-progress state affect candidate filtering

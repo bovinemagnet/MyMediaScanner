@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
+import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
@@ -173,6 +174,96 @@ void main() {
       await useCase.execute(existingItem);
 
       verify(() => mockMediaItemRepo.update(any())).called(1);
+    });
+  });
+
+  // A title search usually finds several films, so an item saved by
+  // picking one of them has to be recognised by its TMDB ID (#193).
+  group('RefreshMetadataUseCase with several matches', () {
+    const barcode = '5051892002172';
+    const item = MediaItem(
+      id: 'item-1',
+      barcode: barcode,
+      barcodeType: 'ean13',
+      mediaType: MediaType.film,
+      title: 'Alien',
+      extraMetadata: {'tmdb_id': 348, 'media_type': 'movie'},
+      dateAdded: 1000,
+      dateScanned: 1000,
+      updatedAt: 1000,
+    );
+    const film = MetadataCandidate(
+      sourceApi: 'tmdb',
+      sourceId: '348',
+      title: 'Alien',
+      mediaType: MediaType.film,
+    );
+    const otherFilm = MetadataCandidate(
+      sourceApi: 'tmdb',
+      sourceId: '679',
+      title: 'Aliens',
+      mediaType: MediaType.film,
+    );
+
+    void stubLookup(List<MetadataCandidate> candidates) {
+      when(() => mockMetadataRepo.lookupBarcode(
+            barcode,
+            typeHint: MediaType.film,
+          )).thenAnswer((_) async => ScanResult.multiMatch(
+            candidates: candidates,
+            barcode: barcode,
+            barcodeType: 'ean13',
+          ));
+      when(() => mockMediaItemRepo.update(any())).thenAnswer((_) async => {});
+    }
+
+    void stubDetail(int tmdbId) =>
+        when(() => mockMetadataRepo.fetchCandidateDetail(
+              film,
+              barcode,
+              'ean13',
+            )).thenAnswer((_) async => MetadataResult(
+              barcode: barcode,
+              barcodeType: 'ean13',
+              title: 'Alien',
+              genres: const ['Horror', 'Science Fiction'],
+              extraMetadata: {'tmdb_id': tmdbId, 'media_type': 'movie'},
+            ));
+
+    test('refreshes from the title the item was saved as', () async {
+      stubLookup([otherFilm, film]);
+      stubDetail(348);
+
+      final result = await useCase.execute(item);
+
+      expect(result.genres, ['Horror', 'Science Fiction']);
+      verify(() => mockMetadataRepo.fetchCandidateDetail(
+          film, barcode, 'ean13')).called(1);
+    });
+
+    test('leaves the item alone when none of them is that title', () async {
+      // TMDB numbers films and TV separately, so the same ID on a TV
+      // series is a different title.
+      stubLookup([otherFilm, film.copyWith(mediaType: MediaType.tv)]);
+
+      expect(await useCase.execute(item), item);
+      verifyNever(() => mockMediaItemRepo.update(any()));
+    });
+
+    test('leaves the item alone when it has no TMDB ID', () async {
+      stubLookup([otherFilm, film]);
+      final unidentified = item.copyWith(extraMetadata: const {});
+
+      expect(await useCase.execute(unidentified), unidentified);
+      verifyNever(() => mockMediaItemRepo.update(any()));
+    });
+
+    test('leaves the item alone when another title comes back', () async {
+      stubLookup([otherFilm, film]);
+      stubDetail(679);
+
+      expect(await useCase.execute(item), item);
+      verifyNever(() => mockMediaItemRepo.update(any()));
     });
   });
 }

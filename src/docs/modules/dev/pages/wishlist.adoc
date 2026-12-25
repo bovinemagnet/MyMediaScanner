@@ -70,8 +70,9 @@ The wishlist suggestions surface is accessible at `/wishlist-suggestions` (linke
 * `/trending/movie/week` — top 20 trending films for the current week.
 * `/trending/tv/week` — top 20 trending TV series for the current week.
 
-Results are merged and deduplicated by `tmdb_id`.
-Items already present in `media_items` (whether `owned` or `wishlist`) are filtered out using a lookup against the local `tmdb_id` index.
+The two result lists are combined.
+Only owned items are filtered out, by matching `tmdb_id` against the IDs stored on them; wishlist items are not filtered.
+Genre names come from a fixed table of TMDB genre IDs in `tmdb_genres.dart`, which splits combined TV genres such as "Sci-Fi & Fantasy" into separate names.
 
 IMPORTANT: Wishlist suggestions require a TMDB API key to be configured in *Settings > API Keys*.
 When no key is present, the screen shows a prompt to configure one.
@@ -79,10 +80,10 @@ See xref:api-configuration.adoc[API Configuration] for details.
 
 === Ranking
 
-After deduplication, the remaining candidates are passed through `RecommendationScorer` using your current `TasteProfile`.
+After filtering, the remaining candidates are passed through `RecommendationScorer` using your current `TasteProfile`.
 This is the same scorer used by xref:recommendations.adoc[`RecommendNextUseCase`], with identical weights.
-Tags play no part here, because trending titles from TMDB have none.
-The full ranked list is sorted by score descending.
+Suggestions are ranked by genre only: trending titles from TMDB have no tags, series or rating, and `dateAdded` is set to `0` so recency adds nothing.
+Titles scoring `0` are left out, the rest are sorted by score descending, and the top ten are returned by default.
 
 Because trending data changes weekly and your taste profile is recalculated on each invocation, the ranked suggestions list is not cached.
 Pull down to refresh at any time.
@@ -93,7 +94,7 @@ Each card on the suggestions screen shows:
 
 * TMDB poster thumbnail.
 * Title, year, and media type.
-* Score chips showing which taste signals matched (e.g. "Matches your love of Thriller").
+* Score chips showing which taste signals matched (e.g. "Matches genres you like: Thriller").
 * *Add to Wishlist* button.
 * *Dismiss* button — hides the suggestion from the list for 30 days without adding it to the collection.
 
