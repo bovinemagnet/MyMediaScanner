@@ -72,6 +72,7 @@ It searches online sources for artwork and reports back one of three outcomes: c
 A brief status message is shown while the lookup runs, and the app reports whether it succeeded or, if the lookup failed, shows an error.
 For films and TV, a refresh also brings in genres, including for items saved without them, replacing any already listed.
 If the lookup finds several titles, it uses the one you saved if it can recognise it; otherwise the item stays as it is.
+When nothing matching is found, the item is left as it is and the app says "No matching metadata found".
 
 TIP: Refreshing is useful when a metadata source has since corrected or expanded its entry for the item, for instance adding a critic score that was not yet available when you first scanned it.
 

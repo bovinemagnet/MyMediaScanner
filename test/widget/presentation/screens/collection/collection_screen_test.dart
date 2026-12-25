@@ -7,6 +7,7 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
+import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/repositories/i_borrower_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
+import 'package:mymediascanner/domain/repositories/i_metadata_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/screens/collection/collection_screen.dart';
@@ -34,6 +37,8 @@ class MockLoanRepository extends Mock implements ILoanRepository {}
 class MockBorrowerRepository extends Mock implements IBorrowerRepository {}
 
 class MockRipLibraryRepository extends Mock implements IRipLibraryRepository {}
+
+class MockMetadataRepository extends Mock implements IMetadataRepository {}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -86,6 +91,7 @@ Widget _wrap({
   required ILoanRepository loanRepo,
   required IBorrowerRepository borrowerRepo,
   required IRipLibraryRepository ripRepo,
+  IMetadataRepository? metadataRepo,
 }) {
   final router = GoRouter(
     initialLocation: '/collection',
@@ -124,6 +130,8 @@ Widget _wrap({
       loanRepositoryProvider.overrideWithValue(loanRepo),
       borrowerRepositoryProvider.overrideWithValue(borrowerRepo),
       ripLibraryRepositoryProvider.overrideWithValue(ripRepo),
+      if (metadataRepo != null)
+        metadataRepositoryProvider.overrideWithValue(metadataRepo),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -237,6 +245,52 @@ void main() {
         expect(find.text('Film One'), findsOneWidget);
         expect(find.text('Film Two'), findsOneWidget);
         expect(find.text('Film Three'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets(
+      'refreshing from the right-click menu says when nothing was found',
+      (tester) async {
+        _configureDesktopViewport(tester);
+        final metadataRepo = MockMetadataRepository();
+        when(() => mediaRepo.watchByStatus(OwnershipStatus.owned))
+            .thenAnswer((_) => Stream.value([_item(title: 'Film One')]));
+        when(() => loanRepo.watchActiveLoans())
+            .thenAnswer((_) => Stream.value([]));
+        when(() => loanRepo.watchAll())
+            .thenAnswer((_) => Stream.value([]));
+        when(() => ripRepo.watchRippedMediaItemIds())
+            .thenAnswer((_) => Stream.value(<String>{}));
+        when(() => metadataRepo.lookupBarcode(
+              any(),
+              typeHint: MediaType.film,
+            )).thenAnswer((_) async => const ScanResult.notFound(
+              barcode: '1234567890123',
+              barcodeType: 'ean13',
+            ));
+
+        await tester.pumpWidget(
+          _wrap(
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+            metadataRepo: metadataRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.text('Film One'),
+          buttons: kSecondaryMouseButton,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Refresh metadata'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.text('No matching metadata found'), findsOneWidget);
       },
       variant: TargetPlatformVariant.desktop(),
     );

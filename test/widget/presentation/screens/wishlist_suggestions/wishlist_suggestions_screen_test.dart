@@ -22,9 +22,13 @@ WishlistSuggestion _suggestion({
   String id = 'tt001',
   String title = 'Interstellar',
   int? year = 2014,
+  MediaType mediaType = MediaType.film,
+  Map<String, dynamic> extraMetadata = const {},
 }) =>
     WishlistSuggestion(
       externalId: id,
+      mediaType: mediaType,
+      extraMetadata: extraMetadata,
       title: title,
       year: year,
       source: 'tmdb',
@@ -125,6 +129,36 @@ void main() {
 
     final status = captured[1] as OwnershipStatus;
     expect(status, OwnershipStatus.wishlist);
+  });
+
+  testWidgets('saves a TV series as TV, with its TMDB ID', (tester) async {
+    when(() => saveUseCase.execute(
+          any(),
+          ownershipStatus: any(named: 'ownershipStatus'),
+        )).thenAnswer((_) async => _mediaItem());
+
+    await tester.pumpWidget(_wrap(
+      suggestions: [
+        _suggestion(
+          id: 'tmdb:1396',
+          title: 'Breaking Bad',
+          mediaType: MediaType.tv,
+          extraMetadata: const {'tmdb_id': 1396, 'media_type': 'tv'},
+        ),
+      ],
+      saveUseCase: saveUseCase,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wishlist'));
+    await tester.pumpAndSettle();
+
+    final saved = verify(() => saveUseCase.execute(
+          captureAny(),
+          ownershipStatus: any(named: 'ownershipStatus'),
+        )).captured.single as MetadataResult;
+    expect(saved.mediaType, MediaType.tv);
+    expect(saved.extraMetadata, {'tmdb_id': 1396, 'media_type': 'tv'});
   });
 
   testWidgets(

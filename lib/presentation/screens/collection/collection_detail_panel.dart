@@ -58,15 +58,17 @@ class CollectionDetailPanel extends ConsumerWidget {
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
-                          await RefreshMetadataUseCase(
+                          final refreshed = await RefreshMetadataUseCase(
                             metadataRepository:
                                 ref.read(metadataRepositoryProvider),
                             mediaItemRepository:
                                 ref.read(mediaItemRepositoryProvider),
                           ).execute(item);
                           ref.invalidate(mediaItemProvider(itemId));
-                          messenger.showSnackBar(const SnackBar(
-                              content: Text('Metadata refreshed')));
+                          messenger.showSnackBar(SnackBar(
+                              content: Text(identical(refreshed, item)
+                                  ? 'No matching metadata found'
+                                  : 'Metadata refreshed')));
                         } catch (e) {
                           messenger.showSnackBar(SnackBar(
                               content:

@@ -350,13 +350,21 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
       const SnackBar(content: Text('Refreshing metadata\u2026')),
     );
     try {
-      await RefreshMetadataUseCase(
+      final refreshed = await RefreshMetadataUseCase(
         metadataRepository: ref.read(metadataRepositoryProvider),
         mediaItemRepository: ref.read(mediaItemRepositoryProvider),
       ).execute(item);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Metadata refreshed')));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              identical(refreshed, item)
+                  ? 'No matching metadata found'
+                  : 'Metadata refreshed',
+            ),
+          ),
+        );
     } catch (e) {
       messenger
         ..hideCurrentSnackBar()

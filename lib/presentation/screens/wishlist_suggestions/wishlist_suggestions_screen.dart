@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
-import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/recommendation.dart';
@@ -157,11 +156,12 @@ class _SuggestionTile extends ConsumerWidget {
     final metadata = MetadataResult(
       barcode: s.externalId,
       barcodeType: 'TMDB',
-      mediaType: MediaType.film,
+      mediaType: s.mediaType,
       title: s.title,
       coverUrl: s.coverUrl,
       year: s.year,
       genres: s.genres,
+      extraMetadata: s.extraMetadata,
       sourceApis: const ['tmdb'],
     );
     await usecase.execute(metadata, ownershipStatus: OwnershipStatus.wishlist);

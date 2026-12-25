@@ -25,9 +25,12 @@ import 'package:mymediascanner/domain/entities/borrower.dart';
 import 'package:mymediascanner/domain/entities/loan.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
+import 'package:mymediascanner/domain/entities/metadata_result.dart';
+import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/repositories/i_borrower_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
+import 'package:mymediascanner/domain/repositories/i_metadata_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_tag_repository.dart';
 import 'package:mymediascanner/presentation/providers/metadata_provider.dart';
@@ -47,6 +50,8 @@ class MockBorrowerRepository extends Mock implements IBorrowerRepository {}
 class MockRipLibraryRepository extends Mock implements IRipLibraryRepository {}
 
 class MockTagRepository extends Mock implements ITagRepository {}
+
+class MockMetadataRepository extends Mock implements IMetadataRepository {}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -98,6 +103,7 @@ Widget _wrap({
   required IBorrowerRepository borrowerRepo,
   required IRipLibraryRepository ripRepo,
   required ITagRepository tagRepo,
+  IMetadataRepository? metadataRepo,
 }) {
   return ProviderScope(
     overrides: [
@@ -106,6 +112,8 @@ Widget _wrap({
       borrowerRepositoryProvider.overrideWithValue(borrowerRepo),
       ripLibraryRepositoryProvider.overrideWithValue(ripRepo),
       tagRepositoryProvider.overrideWithValue(tagRepo),
+      if (metadataRepo != null)
+        metadataRepositoryProvider.overrideWithValue(metadataRepo),
       // Seed the item directly so tests do not depend on repository.getById
       // being called at build time.
       mediaItemProvider(item.id).overrideWith((_) async => item),
@@ -285,6 +293,62 @@ void main() {
         verify(() => mediaRepo.softDelete(_kItemId)).called(1);
       },
     );
+
+    // -----------------------------------------------------------------------
+    // Refresh metadata says whether anything was found (#195)
+    // -----------------------------------------------------------------------
+    for (final (name, scanResult, message) in [
+      (
+        'a match',
+        const ScanResult.single(
+          metadata: MetadataResult(
+            barcode: '5055201813916',
+            barcodeType: 'ean13',
+            title: 'Blade Runner 2049',
+          ),
+          isDuplicate: true,
+        ),
+        'Metadata refreshed',
+      ),
+      (
+        'no match',
+        const ScanResult.notFound(
+          barcode: '5055201813916',
+          barcodeType: 'ean13',
+        ),
+        'No matching metadata found',
+      ),
+    ]) {
+      testWidgets('refreshing with $name says "$message"', (tester) async {
+        _stubLendingProviders(loanRepo, borrowerRepo);
+        _stubNoRip(ripRepo);
+        final metadataRepo = MockMetadataRepository();
+        when(() => metadataRepo.lookupBarcode(
+              any(),
+              typeHint: MediaType.film,
+            )).thenAnswer((_) async => scanResult);
+        when(() => mediaRepo.update(any())).thenAnswer((_) async {});
+
+        await tester.pumpWidget(
+          _wrap(
+            item: _baseItem,
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+            tagRepo: tagRepo,
+            metadataRepo: metadataRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Refresh metadata'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.text(message), findsOneWidget);
+      });
+    }
 
     // -----------------------------------------------------------------------
     // 4. Lend button / loan creation — exercised elsewhere

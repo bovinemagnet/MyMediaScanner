@@ -564,7 +564,7 @@ $MediaItemCopyWith<$Res> get item {
 /// @nodoc
 mixin _$WishlistSuggestion {
 
- String get externalId; String get title; String? get subtitle; String? get coverUrl; int? get year; List<String> get genres; String get source; double get score; List<RecommendationReason> get reasons;
+ String get externalId; MediaType get mediaType; String get title; String? get subtitle; String? get coverUrl; int? get year; List<String> get genres; Map<String, dynamic> get extraMetadata; String get source; double get score; List<RecommendationReason> get reasons;
 /// Create a copy of WishlistSuggestion
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -576,20 +576,20 @@ $WishlistSuggestionCopyWith<WishlistSuggestion> get copyWith => _$WishlistSugges
 @override
 bool operator ==(Object other) {
   final _this = this as WishlistSuggestion;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WishlistSuggestion&&(identical(other.externalId, _this.externalId) || other.externalId == _this.externalId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.year, _this.year) || other.year == _this.year)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.score, _this.score) || other.score == _this.score)&&const DeepCollectionEquality().equals(other.reasons, _this.reasons));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WishlistSuggestion&&(identical(other.externalId, _this.externalId) || other.externalId == _this.externalId)&&(identical(other.mediaType, _this.mediaType) || other.mediaType == _this.mediaType)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&(identical(other.coverUrl, _this.coverUrl) || other.coverUrl == _this.coverUrl)&&(identical(other.year, _this.year) || other.year == _this.year)&&const DeepCollectionEquality().equals(other.genres, _this.genres)&&const DeepCollectionEquality().equals(other.extraMetadata, _this.extraMetadata)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.score, _this.score) || other.score == _this.score)&&const DeepCollectionEquality().equals(other.reasons, _this.reasons));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WishlistSuggestion;
-  return Object.hash(runtimeType,_this.externalId,_this.title,_this.subtitle,_this.coverUrl,_this.year,const DeepCollectionEquality().hash(_this.genres),_this.source,_this.score,const DeepCollectionEquality().hash(_this.reasons));
+  return Object.hash(runtimeType,_this.externalId,_this.mediaType,_this.title,_this.subtitle,_this.coverUrl,_this.year,const DeepCollectionEquality().hash(_this.genres),const DeepCollectionEquality().hash(_this.extraMetadata),_this.source,_this.score,const DeepCollectionEquality().hash(_this.reasons));
 }
 
 @override
 String toString() {
   final _this = this as WishlistSuggestion;
-  return 'WishlistSuggestion(externalId: ${_this.externalId}, title: ${_this.title}, subtitle: ${_this.subtitle}, coverUrl: ${_this.coverUrl}, year: ${_this.year}, genres: ${_this.genres}, source: ${_this.source}, score: ${_this.score}, reasons: ${_this.reasons})';
+  return 'WishlistSuggestion(externalId: ${_this.externalId}, mediaType: ${_this.mediaType}, title: ${_this.title}, subtitle: ${_this.subtitle}, coverUrl: ${_this.coverUrl}, year: ${_this.year}, genres: ${_this.genres}, extraMetadata: ${_this.extraMetadata}, source: ${_this.source}, score: ${_this.score}, reasons: ${_this.reasons})';
 }
 
 
@@ -600,7 +600,7 @@ abstract mixin class $WishlistSuggestionCopyWith<$Res>  {
   factory $WishlistSuggestionCopyWith(WishlistSuggestion value, $Res Function(WishlistSuggestion) _then) = _$WishlistSuggestionCopyWithImpl;
 @useResult
 $Res call({
- String externalId, String title, String? subtitle, String? coverUrl, int? year, List<String> genres, String source, double score, List<RecommendationReason> reasons
+ String externalId, MediaType mediaType, String title, String? subtitle, String? coverUrl, int? year, List<String> genres, Map<String, dynamic> extraMetadata, String source, double score, List<RecommendationReason> reasons
 });
 
 
@@ -617,15 +617,17 @@ class _$WishlistSuggestionCopyWithImpl<$Res>
 
 /// Create a copy of WishlistSuggestion
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? externalId = null,Object? title = null,Object? subtitle = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? genres = null,Object? source = null,Object? score = null,Object? reasons = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? externalId = null,Object? mediaType = null,Object? title = null,Object? subtitle = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? genres = null,Object? extraMetadata = null,Object? source = null,Object? score = null,Object? reasons = null,}) {
   return _then(WishlistSuggestion(
 externalId: null == externalId ? _self.externalId : externalId // ignore: cast_nullable_to_non_nullable
-as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,mediaType: null == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
+as MediaType,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
 as String?,coverUrl: freezed == coverUrl ? _self.coverUrl : coverUrl // ignore: cast_nullable_to_non_nullable
 as String?,year: freezed == year ? _self.year : year // ignore: cast_nullable_to_non_nullable
 as int?,genres: null == genres ? _self.genres : genres // ignore: cast_nullable_to_non_nullable
-as List<String>,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as List<String>,extraMetadata: null == extraMetadata ? _self.extraMetadata : extraMetadata // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as double,reasons: null == reasons ? _self.reasons : reasons // ignore: cast_nullable_to_non_nullable
 as List<RecommendationReason>,
@@ -710,10 +712,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String externalId,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  String source,  double score,  List<RecommendationReason> reasons)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String externalId,  MediaType mediaType,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  Map<String, dynamic> extraMetadata,  String source,  double score,  List<RecommendationReason> reasons)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WishlistSuggestion() when $default != null:
-return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.source,_that.score,_that.reasons);case _:
+return $default(_that.externalId,_that.mediaType,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.extraMetadata,_that.source,_that.score,_that.reasons);case _:
   return orElse();
 
 }
@@ -731,10 +733,10 @@ return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String externalId,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  String source,  double score,  List<RecommendationReason> reasons)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String externalId,  MediaType mediaType,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  Map<String, dynamic> extraMetadata,  String source,  double score,  List<RecommendationReason> reasons)  $default,) {final _that = this;
 switch (_that) {
 case _WishlistSuggestion():
-return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.source,_that.score,_that.reasons);}
+return $default(_that.externalId,_that.mediaType,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.extraMetadata,_that.source,_that.score,_that.reasons);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -748,10 +750,10 @@ return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String externalId,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  String source,  double score,  List<RecommendationReason> reasons)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String externalId,  MediaType mediaType,  String title,  String? subtitle,  String? coverUrl,  int? year,  List<String> genres,  Map<String, dynamic> extraMetadata,  String source,  double score,  List<RecommendationReason> reasons)?  $default,) {final _that = this;
 switch (_that) {
 case _WishlistSuggestion() when $default != null:
-return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.source,_that.score,_that.reasons);case _:
+return $default(_that.externalId,_that.mediaType,_that.title,_that.subtitle,_that.coverUrl,_that.year,_that.genres,_that.extraMetadata,_that.source,_that.score,_that.reasons);case _:
   return null;
 
 }
@@ -763,10 +765,11 @@ return $default(_that.externalId,_that.title,_that.subtitle,_that.coverUrl,_that
 
 
 class _WishlistSuggestion implements WishlistSuggestion {
-  const _WishlistSuggestion({required this.externalId, required this.title, this.subtitle, this.coverUrl, this.year,  List<String> genres = const [], required this.source, required this.score, required  List<RecommendationReason> reasons}): _genres = genres,_reasons = reasons;
+  const _WishlistSuggestion({required this.externalId, required this.mediaType, required this.title, this.subtitle, this.coverUrl, this.year,  List<String> genres = const [],  Map<String, dynamic> extraMetadata = const {}, required this.source, required this.score, required  List<RecommendationReason> reasons}): _genres = genres,_extraMetadata = extraMetadata,_reasons = reasons;
   
 
 @override final  String externalId;
+@override final  MediaType mediaType;
 @override final  String title;
 @override final  String? subtitle;
 @override final  String? coverUrl;
@@ -776,6 +779,13 @@ class _WishlistSuggestion implements WishlistSuggestion {
   if (_genres is EqualUnmodifiableListView) return _genres;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_genres);
+}
+
+ final  Map<String, dynamic> _extraMetadata;
+@override@JsonKey() Map<String, dynamic> get extraMetadata {
+  if (_extraMetadata is EqualUnmodifiableMapView) return _extraMetadata;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_extraMetadata);
 }
 
 @override final  String source;
@@ -798,18 +808,18 @@ _$WishlistSuggestionCopyWith<_WishlistSuggestion> get copyWith => __$WishlistSug
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WishlistSuggestion&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.genres, _genres)&&(identical(other.source, source) || other.source == source)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, _reasons));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WishlistSuggestion&&(identical(other.externalId, externalId) || other.externalId == externalId)&&(identical(other.mediaType, mediaType) || other.mediaType == mediaType)&&(identical(other.title, title) || other.title == title)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.coverUrl, coverUrl) || other.coverUrl == coverUrl)&&(identical(other.year, year) || other.year == year)&&const DeepCollectionEquality().equals(other.genres, _genres)&&const DeepCollectionEquality().equals(other.extraMetadata, _extraMetadata)&&(identical(other.source, source) || other.source == source)&&(identical(other.score, score) || other.score == score)&&const DeepCollectionEquality().equals(other.reasons, _reasons));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,externalId,title,subtitle,coverUrl,year,const DeepCollectionEquality().hash(_genres),source,score,const DeepCollectionEquality().hash(_reasons));
+    return Object.hash(runtimeType,externalId,mediaType,title,subtitle,coverUrl,year,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_extraMetadata),source,score,const DeepCollectionEquality().hash(_reasons));
 }
 
 @override
 String toString() {
-    return 'WishlistSuggestion(externalId: $externalId, title: $title, subtitle: $subtitle, coverUrl: $coverUrl, year: $year, genres: $genres, source: $source, score: $score, reasons: $reasons)';
+    return 'WishlistSuggestion(externalId: $externalId, mediaType: $mediaType, title: $title, subtitle: $subtitle, coverUrl: $coverUrl, year: $year, genres: $genres, extraMetadata: $extraMetadata, source: $source, score: $score, reasons: $reasons)';
 }
 
 
@@ -820,7 +830,7 @@ abstract mixin class _$WishlistSuggestionCopyWith<$Res> implements $WishlistSugg
   factory _$WishlistSuggestionCopyWith(_WishlistSuggestion value, $Res Function(_WishlistSuggestion) _then) = __$WishlistSuggestionCopyWithImpl;
 @override @useResult
 $Res call({
- String externalId, String title, String? subtitle, String? coverUrl, int? year, List<String> genres, String source, double score, List<RecommendationReason> reasons
+ String externalId, MediaType mediaType, String title, String? subtitle, String? coverUrl, int? year, List<String> genres, Map<String, dynamic> extraMetadata, String source, double score, List<RecommendationReason> reasons
 });
 
 
@@ -837,15 +847,17 @@ class __$WishlistSuggestionCopyWithImpl<$Res>
 
 /// Create a copy of WishlistSuggestion
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? externalId = null,Object? title = null,Object? subtitle = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? genres = null,Object? source = null,Object? score = null,Object? reasons = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? externalId = null,Object? mediaType = null,Object? title = null,Object? subtitle = freezed,Object? coverUrl = freezed,Object? year = freezed,Object? genres = null,Object? extraMetadata = null,Object? source = null,Object? score = null,Object? reasons = null,}) {
   return _then(_WishlistSuggestion(
 externalId: null == externalId ? _self.externalId : externalId // ignore: cast_nullable_to_non_nullable
-as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,mediaType: null == mediaType ? _self.mediaType : mediaType // ignore: cast_nullable_to_non_nullable
+as MediaType,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
 as String?,coverUrl: freezed == coverUrl ? _self.coverUrl : coverUrl // ignore: cast_nullable_to_non_nullable
 as String?,year: freezed == year ? _self.year : year // ignore: cast_nullable_to_non_nullable
 as int?,genres: null == genres ? _self._genres : genres // ignore: cast_nullable_to_non_nullable
-as List<String>,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as List<String>,extraMetadata: null == extraMetadata ? _self._extraMetadata : extraMetadata // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as double,reasons: null == reasons ? _self._reasons : reasons // ignore: cast_nullable_to_non_nullable
 as List<RecommendationReason>,

@@ -7,10 +7,11 @@ import 'package:mymediascanner/domain/services/recommendation_scorer.dart';
 import 'package:mymediascanner/domain/services/taste_profile_builder.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 
-/// Suggests items the user does NOT yet own, ranked against their taste
-/// profile. Uses TMDB's weekly trending list as a candidate pool, then
-/// reuses [RecommendationScorer] for ranking — keeps the scoring story
-/// consistent between owned-recommendations and wishlist-suggestions.
+/// Suggests items the user neither owns nor has on the wishlist, ranked
+/// against their taste profile. Uses TMDB's weekly trending list as a
+/// candidate pool, then reuses [RecommendationScorer] for ranking — keeps
+/// the scoring story consistent between owned-recommendations and
+/// wishlist-suggestions.
 class WishlistSuggestionsUseCase {
   WishlistSuggestionsUseCase({
     required IMediaItemRepository mediaRepository,
@@ -37,26 +38,40 @@ class WishlistSuggestionsUseCase {
     if (owned.isEmpty) return const [];
 
     final profile = _profileBuilder.build(owned);
-    final ownedTmdbIds = <String>{
-      for (final item in owned)
-        if (item.extraMetadata['tmdb_id'] != null)
-          item.extraMetadata['tmdb_id'].toString(),
-    };
+    final wishlist =
+        await _mediaRepo.watchByStatus(OwnershipStatus.wishlist).first;
+    // TMDB numbers films and TV separately, so an ID alone isn't enough.
+    final knownTitles = <(MediaType, String)>{};
+    // Suggestions added before their TMDB ID was stored have it only in
+    // the barcode, and were all saved as films.
+    final knownBarcodes = <String>{};
+    for (final item in [...owned, ...wishlist]) {
+      final tmdbId = item.extraMetadata['tmdb_id'];
+      if (tmdbId != null) {
+        knownTitles.add((item.mediaType, tmdbId.toString()));
+      } else {
+        knownBarcodes.add(item.barcode);
+      }
+    }
 
     final candidates = await source.trendingCandidates();
 
     final suggestions = <WishlistSuggestion>[];
     for (final candidate in candidates) {
       final tmdbId = candidate.sourceId;
-      if (ownedTmdbIds.contains(tmdbId)) continue;
       final metadata = candidate.metadata;
+      final mediaType = metadata.mediaType ?? MediaType.unknown;
+      if (knownTitles.contains((mediaType, tmdbId)) ||
+          knownBarcodes.contains('tmdb:$tmdbId')) {
+        continue;
+      }
 
       // Build a synthetic MediaItem so we can reuse the scorer.
       final synthetic = MediaItem(
         id: 'suggest-$tmdbId',
         barcode: 'tmdb:$tmdbId',
         barcodeType: 'TMDB',
-        mediaType: metadata.mediaType ?? MediaType.unknown,
+        mediaType: mediaType,
         title: metadata.title ?? '',
         coverUrl: metadata.coverUrl,
         year: metadata.year,
@@ -71,10 +86,12 @@ class WishlistSuggestionsUseCase {
       if (result.score <= 0) continue;
       suggestions.add(WishlistSuggestion(
         externalId: 'tmdb:$tmdbId',
+        mediaType: mediaType,
         title: synthetic.title,
         coverUrl: synthetic.coverUrl,
         year: synthetic.year,
         genres: synthetic.genres,
+        extraMetadata: synthetic.extraMetadata,
         source: 'tmdb',
         score: result.score,
         reasons: result.reasons,
