@@ -1,3 +1,4 @@
+import 'package:mymediascanner/data/mappers/tmdb_genres.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_movie_detail_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_search_result_dto.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
@@ -19,6 +20,7 @@ abstract final class TmdbMapper {
       coverUrl: dto.posterUrl,
       year: dto.effectiveYear,
       description: dto.overview,
+      genres: tmdbGenreNames(dto.genreIds),
       extraMetadata: {
         'tmdb_id': dto.id,
         if (isTV) 'media_type': 'tv' else 'media_type': 'movie',

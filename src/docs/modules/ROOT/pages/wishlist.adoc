@@ -33,7 +33,7 @@ TIP: If you scan the barcode of an item that is already sitting on your wishlist
 
 == Wishlist Suggestions
 
-Beyond items you already know about, MyMediaScanner can suggest trending films and TV titles you do not yet own, ranked against your own taste — the genres you love, the tags you use, and the series you actively collect.
+Beyond items you already know about, MyMediaScanner can suggest trending films and TV titles you do not yet own, ranked by the genres of items you own and rate 4 or higher.
 
 On desktop, *Wishlist suggestions* has its own entry in the sidebar.
 On mobile, reach it from the *Suggestions for wishlist* link on the dashboard's *Recommended next* card.
@@ -43,7 +43,7 @@ Tap the wishlist button on any card to add that title straight to your wishlist.
 
 IMPORTANT: Wishlist suggestions are pulled from TMDB, so they require a TMDB API key.
 See xref:api-keys.adoc[API Keys] to set one up.
-If the list is empty even with a key configured, try rating a few items in your collection first — the suggestions are ranked using ratings and genres you have already recorded, so a brand-new collection has nothing yet to match against.
+An empty list even with a key configured means that nothing trending shares a genre with something you own and rate 4 or higher, so try rating more of your collection.
 
 == Related pages
 

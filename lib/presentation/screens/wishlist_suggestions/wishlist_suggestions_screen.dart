@@ -49,8 +49,8 @@ class WishlistSuggestionsScreen extends ConsumerWidget {
               const ScreenHeader(
                 title: 'Wishlist suggestions',
                 subtitle:
-                    'Trending titles you do not yet own, ranked against '
-                    'the genres and series you collect.',
+                    'Trending titles you do not yet own, ranked by '
+                    'the genres you rate highly.',
               ),
             Expanded(
               child: async.when(
@@ -65,9 +65,10 @@ class WishlistSuggestionsScreen extends ConsumerWidget {
                     return const EmptyState(
                       icon: Icons.tips_and_updates_outlined,
                       message:
-                          'No suggestions yet\nAdd a TMDB API key in '
-                          'Settings and rate a few items so the scorer has '
-                          'something to learn from.',
+                          'No suggestions right now\nThey appear when a '
+                          'trending title shares a genre with something you '
+                          'own and rate 4 or higher. A TMDB API key is '
+                          'needed too: add one in Settings.',
                     );
                   }
                   return ListView.separated(

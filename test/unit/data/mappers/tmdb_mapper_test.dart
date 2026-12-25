@@ -48,6 +48,33 @@ void main() {
     });
   });
 
+  group('TmdbMapper genres', () {
+    List<String> genres(List<int>? ids) => TmdbMapper.fromSearchResult(
+          TmdbSearchResultDto(id: 1, title: 'T', genreIds: ids),
+          '5051892002172',
+          'ean13',
+        ).genres;
+
+    test('names the genres of a film', () {
+      expect(genres([18, 53, 35]), ['Drama', 'Thriller', 'Comedy']);
+    });
+
+    test('splits combined TV genres so that they match those of films', () {
+      expect(genres([10765, 10759]),
+          ['Science Fiction', 'Fantasy', 'Action', 'Adventure']);
+      expect(genres([10768]), ['War', 'Politics']);
+    });
+
+    test('lists a genre once when two IDs give the same name', () {
+      expect(genres([28, 10759]), ['Action', 'Adventure']);
+    });
+
+    test('skips unknown IDs and copes with none', () {
+      expect(genres([999999, 27]), ['Horror']);
+      expect(genres(null), isEmpty);
+    });
+  });
+
   group('TmdbMapper.toCandidate', () {
     test('maps movie search result to MetadataCandidate', () {
       const dto = TmdbSearchResultDto(

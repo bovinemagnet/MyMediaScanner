@@ -27,7 +27,7 @@ class WishlistSuggestionsUseCase {
   final TasteProfileBuilder _profileBuilder;
 
   /// Returns up to [limit] suggestions. Empty when no TMDB key is
-  /// configured or the collection is too thin to build a profile.
+  /// configured or nothing trending matches the user's taste.
   Future<List<WishlistSuggestion>> suggest({int limit = 10}) async {
     final source = _source;
     if (source == null) return const [];
@@ -62,7 +62,8 @@ class WishlistSuggestionsUseCase {
         year: metadata.year,
         genres: metadata.genres,
         extraMetadata: metadata.extraMetadata,
-        dateAdded: DateTime.now().millisecondsSinceEpoch,
+        // Not in the collection, so it mustn't score as recently added.
+        dateAdded: 0,
         dateScanned: 0,
         updatedAt: 0,
       );
