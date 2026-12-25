@@ -86,14 +86,23 @@ class TagsDao extends DatabaseAccessor<AppDatabase> with _$TagsDaoMixin {
 
   /// Live tag names per media item in one query: assignments and tags
   /// that are soft-deleted are excluded.
-  Future<Map<String, List<String>>> getTagNamesByMediaItemId() async {
-    final query = select(mediaItemTagsTable).join([
-      innerJoin(tagsTable, tagsTable.id.equalsExp(mediaItemTagsTable.tagId)),
-    ])
-      ..where(mediaItemTagsTable.deleted.equals(0) &
-          tagsTable.deleted.equals(0));
+  Future<Map<String, List<String>>> getTagNamesByMediaItemId() async =>
+      _namesByMediaItemId(await _liveAssignments().get());
+
+  /// As [getTagNamesByMediaItemId], for as long as it is listened to.
+  Stream<Map<String, List<String>>> watchTagNamesByMediaItemId() =>
+      _liveAssignments().watch().map(_namesByMediaItemId);
+
+  JoinedSelectStatement<HasResultSet, dynamic> _liveAssignments() =>
+      select(mediaItemTagsTable).join([
+        innerJoin(tagsTable, tagsTable.id.equalsExp(mediaItemTagsTable.tagId)),
+      ])
+        ..where(mediaItemTagsTable.deleted.equals(0) &
+            tagsTable.deleted.equals(0));
+
+  Map<String, List<String>> _namesByMediaItemId(List<TypedResult> rows) {
     final result = <String, List<String>>{};
-    for (final row in await query.get()) {
+    for (final row in rows) {
       result
           .putIfAbsent(row.readTable(mediaItemTagsTable).mediaItemId, () => [])
           .add(row.readTable(tagsTable).name);

@@ -8,7 +8,6 @@ MediaItem _item({
   double? rating,
   List<String> genres = const [],
   String? seriesId,
-  Map<String, dynamic> extra = const {},
 }) =>
     MediaItem(
       id: id,
@@ -19,7 +18,6 @@ MediaItem _item({
       genres: genres,
       userRating: rating,
       seriesId: seriesId,
-      extraMetadata: extra,
       dateAdded: 0,
       dateScanned: 0,
       updatedAt: 0,
@@ -64,23 +62,25 @@ void main() {
     expect(profile.collectedSeriesIds, {'mcu'});
   });
 
-  test('tag counts from extraMetadata only count loved items', () {
+  test('only tags on items rated >= 4.0 contribute to lovedTags', () {
     final profile = builder.build([
-      _item(
-        id: '1',
-        rating: 5.0,
-        extra: {
-          'tags': ['noir', 'gritty']
-        },
-      ),
-      _item(
-        id: '2',
-        rating: 2.0,
-        extra: {
-          'tags': ['romcom']
-        },
-      ),
-    ]);
-    expect(profile.lovedTags.keys, unorderedEquals(['noir', 'gritty']));
+      _item(id: '1', rating: 5.0),
+      _item(id: '2', rating: 2.0),
+      _item(id: '3', rating: 4.0),
+    ], tagNamesByItemId: {
+      '1': ['noir', 'gritty'],
+      '2': ['romcom'],
+      '3': ['noir'],
+    });
+    expect(profile.lovedTags, {'noir': 1.0, 'gritty': 0.5});
+  });
+
+  test('two tags of the same name on one item count once', () {
+    final profile = builder.build([
+      _item(id: '1', rating: 5.0),
+    ], tagNamesByItemId: {
+      '1': ['noir', 'noir'],
+    });
+    expect(profile.lovedTags, {'noir': 1.0});
   });
 }

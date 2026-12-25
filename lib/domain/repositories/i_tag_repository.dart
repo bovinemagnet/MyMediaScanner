@@ -12,4 +12,8 @@ abstract interface class ITagRepository {
   /// Names of the live tags assigned to each media item, keyed by media
   /// item id. Items with no live assignments are absent.
   Future<Map<String, List<String>>> getTagNamesByMediaItemId();
+
+  /// [getTagNamesByMediaItemId], emitted again whenever a tag or an
+  /// assignment changes.
+  Stream<Map<String, List<String>>> watchTagNamesByMediaItemId();
 }

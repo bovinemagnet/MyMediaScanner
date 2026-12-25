@@ -10,20 +10,26 @@ import 'package:mymediascanner/domain/usecases/recommend_next_usecase.dart';
 import 'package:mymediascanner/domain/usecases/wishlist_suggestions_usecase.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
+import 'package:mymediascanner/presentation/providers/tag_provider.dart';
 
 final recommendNextUseCaseProvider = Provider<RecommendNextUseCase>((ref) {
   return const RecommendNextUseCase();
 });
 
 /// Top-N "recommended next" items derived from the live owned-items
-/// stream. Recomputes whenever the owned set changes.
+/// and tag streams. Recomputes whenever the owned set or its tags change.
 final recommendedNextProvider =
-    StreamProvider.family<List<Recommendation>, int>((ref, limit) {
-  final repo = ref.watch(mediaItemRepositoryProvider);
+    Provider.family<AsyncValue<List<Recommendation>>, int>((ref, limit) {
   final usecase = ref.watch(recommendNextUseCaseProvider);
-  return repo
-      .watchByStatus(OwnershipStatus.owned)
-      .map((items) => usecase.rank(items, limit: limit));
+  final owned = ref.watch(ownedItemsProvider);
+  final tagNames = ref.watch(tagNamesByMediaItemIdProvider);
+  // Wait for both, so the list isn't shown without tags and then reordered.
+  if (tagNames.isLoading) return const AsyncLoading();
+  return owned.whenData((items) => usecase.rank(
+        items,
+        tagNamesByItemId: tagNames.requireValue,
+        limit: limit,
+      ));
 });
 
 /// Convenience: top 5.

@@ -85,6 +85,18 @@ void main() {
     expect(usecase.rank(items, limit: 3), hasLength(3));
   });
 
+  test('ranks an item sharing a tag with a loved one', () {
+    final result = usecase.rank([
+      _item(id: 'loved', rating: 5.0, consumed: true),
+      _item(id: 'tagged'),
+      _item(id: 'untagged'),
+    ], tagNamesByItemId: {
+      'loved': ['noir'],
+      'tagged': ['noir'],
+    });
+    expect(result.map((r) => r.item.id), ['tagged']);
+  });
+
   test('orders by descending score', () {
     // Profile loves Sci-Fi (built from items rated >= 4 with that genre).
     final items = [

@@ -22,6 +22,7 @@ import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart'
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
+import 'package:mymediascanner/presentation/providers/tag_provider.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/widgets/recommendations_section.dart';
 
@@ -189,6 +190,7 @@ void main() {
         overrides: [
           mediaItemRepositoryProvider.overrideWithValue(repo),
           statisticsProvider.overrideWith((ref) async => _emptyStats),
+          tagNamesByMediaItemIdProvider.overrideWith((ref) => Stream.value({})),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),

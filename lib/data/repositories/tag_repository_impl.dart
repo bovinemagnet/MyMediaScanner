@@ -113,6 +113,10 @@ class TagRepositoryImpl implements ITagRepository {
   Future<Map<String, List<String>>> getTagNamesByMediaItemId() =>
       _tagsDao.getTagNamesByMediaItemId();
 
+  @override
+  Stream<Map<String, List<String>>> watchTagNamesByMediaItemId() =>
+      _tagsDao.watchTagNamesByMediaItemId();
+
   /// Enqueue a `sync_log` row carrying a full snake_case snapshot of
   /// [tag]. Push uses the payload keys to derive the upsert column list.
   Future<void> _logSync(Tag tag, String operation) {

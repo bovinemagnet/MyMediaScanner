@@ -81,6 +81,7 @@ See xref:api-configuration.adoc[API Configuration] for details.
 
 After deduplication, the remaining candidates are passed through `RecommendationScorer` using your current `TasteProfile`.
 This is the same scorer used by xref:recommendations.adoc[`RecommendNextUseCase`], with identical weights.
+Tags play no part here, because trending titles from TMDB have none.
 The full ranked list is sorted by score descending.
 
 Because trending data changes weekly and your taste profile is recalculated on each invocation, the ranked suggestions list is not cached.

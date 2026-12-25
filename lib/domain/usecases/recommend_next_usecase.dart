@@ -30,10 +30,17 @@ class RecommendNextUseCase {
   /// signal — i.e. the user has neither rated anything highly nor shown
   /// series-collecting behaviour. A recency-only recommendation isn't
   /// useful and just echoes the collection chronology.
-  List<Recommendation> rank(List<MediaItem> ownedItems, {int limit = 5}) {
+  List<Recommendation> rank(
+    List<MediaItem> ownedItems, {
+    Map<String, List<String>> tagNamesByItemId = const {},
+    int limit = 5,
+  }) {
     if (ownedItems.isEmpty) return const [];
 
-    final profile = _profileBuilder.build(ownedItems);
+    final profile = _profileBuilder.build(
+      ownedItems,
+      tagNamesByItemId: tagNamesByItemId,
+    );
     final hasSignal = profile.lovedGenres.isNotEmpty ||
         profile.lovedTags.isNotEmpty ||
         profile.collectedSeriesIds.isNotEmpty;
@@ -50,7 +57,11 @@ class RecommendNextUseCase {
 
     final scored = <Recommendation>[];
     for (final item in candidates) {
-      final result = _scorer.score(item, profile);
+      final result = _scorer.score(
+        item,
+        profile,
+        tagNames: tagNamesByItemId[item.id] ?? const [],
+      );
       if (result.score <= 0) continue;
       scored.add(Recommendation(
         item: item,

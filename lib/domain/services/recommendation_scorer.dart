@@ -37,11 +37,13 @@ class RecommendationScorer {
   static const double _wRecency = 0.10;
   static const double _wRating = 0.05;
 
-  /// Score [item] against [profile]. Always returns a value in `[0, 1]`.
+  /// Score [item], tagged with [tagNames], against [profile]. Always
+  /// returns a value in `[0, 1]`.
   ({double score, List<RecommendationReason> reasons}) score(
     MediaItem item,
-    TasteProfile profile,
-  ) {
+    TasteProfile profile, {
+    List<String> tagNames = const [],
+  }) {
     final reasons = <RecommendationReason>[];
     var total = 0.0;
 
@@ -65,15 +67,10 @@ class RecommendationScorer {
     }
 
     // ── Tag overlap ──────────────────────────────────────────────────
-    // (Tags live in a separate table; pass them on the item if/when the
-    // scorer is fed enriched items. For now this branch is a no-op when
-    // extraMetadata['tags'] is absent.)
-    final tags = (item.extraMetadata['tags'] is List)
-        ? List<String>.from(item.extraMetadata['tags'] as List)
-        : const <String>[];
     final tagHits = <String>[];
     var tagScore = 0.0;
-    for (final t in tags) {
+    // A set, as two tags can have the same name.
+    for (final t in tagNames.toSet()) {
       final w = profile.lovedTags[t];
       if (w != null) {
         tagScore += w;
