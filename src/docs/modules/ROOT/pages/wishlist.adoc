@@ -40,6 +40,7 @@ On mobile, reach it from the *Suggestions for wishlist* link on the dashboard's 
 
 Each suggestion shows a poster, title, year, and a short set of reason chips explaining why it was picked — for example, that it matches a genre you rate highly.
 Tap the wishlist button on any card to add that title straight to your wishlist.
+Titles already on your wishlist are not suggested, so a title leaves the list once you add it.
 
 IMPORTANT: Wishlist suggestions are pulled from TMDB, so they require a TMDB API key.
 See xref:api-keys.adoc[API Keys] to set one up.

@@ -246,7 +246,7 @@ void main() {
       // series is a different title.
       stubLookup([otherFilm, film.copyWith(mediaType: MediaType.tv)]);
 
-      expect(await useCase.execute(item), item);
+      expect(await useCase.execute(item), same(item));
       verifyNever(() => mockMediaItemRepo.update(any()));
     });
 
@@ -254,7 +254,7 @@ void main() {
       stubLookup([otherFilm, film]);
       final unidentified = item.copyWith(extraMetadata: const {});
 
-      expect(await useCase.execute(unidentified), unidentified);
+      expect(await useCase.execute(unidentified), same(unidentified));
       verifyNever(() => mockMediaItemRepo.update(any()));
     });
 
@@ -262,7 +262,7 @@ void main() {
       stubLookup([otherFilm, film]);
       stubDetail(679);
 
-      expect(await useCase.execute(item), item);
+      expect(await useCase.execute(item), same(item));
       verifyNever(() => mockMediaItemRepo.update(any()));
     });
   });

@@ -5,7 +5,7 @@ include::_attributes.adoc[]
 :description: Manage a wishlist of items you want to own and browse trending suggestions ranked by your personal taste profile.
 
 The wishlist lets you track media you intend to buy.
-The suggestions surface takes that a step further by surfacing trending titles you have not yet seen, ranked by the same scorer that powers the recommendations engine.
+The suggestions surface takes that a step further by surfacing trending titles you neither own nor have on your wishlist, ranked by the same scorer that powers the recommendations engine.
 
 image::screenshots/10-wishlist.png[Wishlist screen with tracked items, role=screenshot, width=720]
 
@@ -24,42 +24,36 @@ Every `media_items` row carries an `ownership_status` column backed by the `Owne
 | You want to own this item but do not yet possess it.
 |===
 
-Wishlist items appear throughout the app with a distinct visual indicator (an unfilled bookmark icon overlaid on the cover) so they are easily distinguished from owned items.
-
 == Wishlist Screen
 
-The wishlist is accessible at the `/wishlist` route, which appears in the desktop sidebar and as a tab in the collection screen on mobile.
+The wishlist is accessible at the `/wishlist` route, which appears in the desktop sidebar and is reached on mobile from a button in the Library app bar.
 
-The wishlist screen shows all non-deleted items with `ownership_status = wishlist`, grouped by media type.
-Each item displays its cover, title, year, and a *Mark as Owned* action.
+The wishlist screen shows all non-deleted items with `ownership_status = wishlist` in a flat list.
+Each row shows the item's cover, title, subtitle, year, and a *Mark owned* icon button.
 
 === Adding Items to the Wishlist
 
-There are three entry points for adding an item to the wishlist:
+There are two entry points for adding an item to the wishlist:
 
 Scan screen::
-On the metadata confirmation screen, tap *Add to Wishlist* instead of *Save to Collection*.
+The scan screen has a *Collection* / *Wishlist* toggle that sets where items are saved.
+When it is set to *Wishlist*, the save button on the metadata confirmation screen reads *Save to Wishlist*.
 `SaveMediaItemUseCase` is called with `ownershipStatus = OwnershipStatus.wishlist`.
 
-Series detail screen::
-Instalments you do not own are shown as placeholders with an *Add to Wishlist* button.
-Tapping it calls `SaveMediaItemUseCase` with `ownershipStatus = OwnershipStatus.wishlist` and the series metadata pre-filled.
-
-Recommendations tile::
-The *Add to Wishlist* shortcut on a recommendation card (visible when a series-gap item is surfaced).
-
 Wishlist suggestions::
-The *Add to Wishlist* button on any suggestion card (see below).
+The *Wishlist* button on any suggestion card (see below).
 
 === Marking an Item as Owned
 
-. Open the wishlist screen or the item detail screen for the wishlist item.
-. Tap *Mark as Owned*.
-. `ownership_status` is updated to `owned` and `date_scanned` is set to the current time if it was previously `NULL`.
+. Open the wishlist screen.
+. Tap the *Mark owned* button on the item's row.
+. `ConvertWishlistToOwnedUsecase` sets `ownership_status` to `owned` and stamps `acquired_at` and `updated_at`; `date_scanned` is not changed.
 
 == Wishlist Suggestions
 
-The wishlist suggestions surface is accessible at `/wishlist-suggestions` (linked from the wishlist screen toolbar).
+The wishlist suggestions surface is accessible at `/wishlist-suggestions`.
+On desktop it has its own sidebar entry.
+The dashboard's *Recommended next* card, shown when there are recommendations, also links to it through *Suggestions for wishlist*.
 
 `WishlistSuggestionsUseCase` fetches trending titles from TMDB and ranks them using the same scorer as the recommendations engine, so the results feel consistent with your *Recommended next* tile.
 
@@ -71,11 +65,12 @@ The wishlist suggestions surface is accessible at `/wishlist-suggestions` (linke
 * `/trending/tv/week` — top 20 trending TV series for the current week.
 
 The two result lists are combined.
-Only owned items are filtered out, by matching `tmdb_id` against the IDs stored on them; wishlist items are not filtered.
+Both owned and wishlist items are filtered out, by matching media type and `tmdb_id` together, because TMDB numbers films and TV separately.
+Items without a stored `tmdb_id`, such as suggestions added by earlier versions, are matched by their `tmdb:<id>` barcode instead.
 Genre names come from a fixed table of TMDB genre IDs in `tmdb_genres.dart`, which splits combined TV genres such as "Sci-Fi & Fantasy" into separate names.
 
 IMPORTANT: Wishlist suggestions require a TMDB API key to be configured in *Settings > API Keys*.
-When no key is present, the screen shows a prompt to configure one.
+When no key is present, the screen shows its general empty-state message, which mentions adding a key in Settings.
 See xref:api-configuration.adoc[API Configuration] for details.
 
 === Ranking
@@ -85,18 +80,18 @@ This is the same scorer used by xref:recommendations.adoc[`RecommendNextUseCase`
 Suggestions are ranked by genre only: trending titles from TMDB have no tags, series or rating, and `dateAdded` is set to `0` so recency adds nothing.
 Titles scoring `0` are left out, the rest are sorted by score descending, and the top ten are returned by default.
 
-Because trending data changes weekly and your taste profile is recalculated on each invocation, the ranked suggestions list is not cached.
-Pull down to refresh at any time.
+The ranked list is loaded when the screen is first opened and is reloaded after a title is added to the wishlist.
 
 === Suggestion Cards
 
 Each card on the suggestions screen shows:
 
 * TMDB poster thumbnail.
-* Title, year, and media type.
+* Title and year.
 * Score chips showing which taste signals matched (e.g. "Matches genres you like: Thriller").
-* *Add to Wishlist* button.
-* *Dismiss* button — hides the suggestion from the list for 30 days without adding it to the collection.
+* *Wishlist* button.
+
+Adding a suggestion saves it with its media type (film or TV) and TMDB ID, and the title then leaves the list.
 
 == Sync Behaviour
 
@@ -109,4 +104,4 @@ If you mark an item as owned on one device while another device still shows it a
 
 * xref:recommendations.adoc[Recommendations Engine] — scoring weights, `TasteProfileBuilder`, and `RecommendationReasons`
 * xref:api-configuration.adoc[API Configuration] — how to configure your TMDB key
-* xref:series.adoc[Series and Franchise Grouping] — how series gaps are surfaced in wishlist prompts
+* xref:series.adoc[Series and Franchise Grouping] — how items are grouped into series and how completeness is tracked

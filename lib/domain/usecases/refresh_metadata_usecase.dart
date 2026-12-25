@@ -25,8 +25,8 @@ class RefreshMetadataUseCase {
 
   /// Re-fetches metadata for [item] from the API and merges the result,
   /// preserving user data (rating, review, tags, dateAdded).
-  /// Returns the updated item, or the original item unchanged if no single
-  /// match was found.
+  /// Returns the updated item, or [item] itself if no single match was
+  /// found, so callers can tell the two apart with [identical].
   Future<MediaItem> execute(MediaItem item) async {
     final scanResult = await _metadataRepo.lookupBarcode(
       item.barcode,

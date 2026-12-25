@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
+import 'package:mymediascanner/domain/entities/media_type.dart';
 
 part 'recommendation.freezed.dart';
 
@@ -33,11 +34,13 @@ sealed class Recommendation with _$Recommendation {
 sealed class WishlistSuggestion with _$WishlistSuggestion {
   const factory WishlistSuggestion({
     required String externalId,
+    required MediaType mediaType,
     required String title,
     String? subtitle,
     String? coverUrl,
     int? year,
     @Default([]) List<String> genres,
+    @Default({}) Map<String, dynamic> extraMetadata,
     required String source,
     required double score,
     required List<RecommendationReason> reasons,

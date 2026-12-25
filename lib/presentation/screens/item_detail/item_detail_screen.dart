@@ -335,7 +335,7 @@ class ItemDetailScreen extends ConsumerWidget {
       context,
     ).showSnackBar(const SnackBar(content: Text('Refreshing metadata\u2026')));
     try {
-      await RefreshMetadataUseCase(
+      final refreshed = await RefreshMetadataUseCase(
         metadataRepository: ref.read(metadataRepositoryProvider),
         mediaItemRepository: ref.read(mediaItemRepositoryProvider),
       ).execute(item);
@@ -343,7 +343,15 @@ class ItemDetailScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('Metadata refreshed')));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                identical(refreshed, item)
+                    ? 'No matching metadata found'
+                    : 'Metadata refreshed',
+              ),
+            ),
+          );
       }
     } catch (e) {
       if (context.mounted) {

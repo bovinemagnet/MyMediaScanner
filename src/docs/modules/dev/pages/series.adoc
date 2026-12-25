@@ -137,8 +137,8 @@ Each series card displays:
   When `total_items` is `NULL` the bar is replaced by an owned-count chip.
 * Cover thumbnails for up to four owned items.
 
-Tapping a series card navigates to `/series/:id`, the series detail screen, which shows the full ordered list of instalments.
-Items you own are highlighted; items you do not own are shown as placeholders with an *Add to Wishlist* action.
+Tapping a series card navigates to `/series/:id`, the series detail screen, which lists the items in your catalogue that are linked to the series, ordered by series position.
+Instalments that are not in your catalogue have no placeholders, and the screen has no *Add to Wishlist* action.
 
 NOTE: The series screen is desktop-only.
 On mobile there is no way to see series membership at all: the item detail screen has no series section, and there is no dedicated series browser.
