@@ -3,14 +3,18 @@ import 'package:mymediascanner/domain/entities/taste_profile.dart';
 
 /// Builds a [TasteProfile] from the user's owned items. Pure function —
 /// no I/O. Caller is responsible for filtering to the right slice (e.g.
-/// `ownership_status='owned'` and `deleted=0`).
+/// `ownership_status='owned'` and `deleted=0`), and passes the items'
+/// tag names separately, as [MediaItem] doesn't carry them.
 class TasteProfileBuilder {
   const TasteProfileBuilder({double lovedRatingThreshold = 4.0})
       : _lovedThreshold = lovedRatingThreshold;
 
   final double _lovedThreshold;
 
-  TasteProfile build(List<MediaItem> items) {
+  TasteProfile build(
+    List<MediaItem> items, {
+    Map<String, List<String>> tagNamesByItemId = const {},
+  }) {
     if (items.isEmpty) return TasteProfile.empty;
 
     final genreCounts = <String, int>{};
@@ -30,13 +34,9 @@ class TasteProfileBuilder {
           for (final g in item.genres) {
             genreCounts.update(g, (v) => v + 1, ifAbsent: () => 1);
           }
-          final tags = item.extraMetadata['tags'];
-          if (tags is List) {
-            for (final t in tags) {
-              if (t is String) {
-                tagCounts.update(t, (v) => v + 1, ifAbsent: () => 1);
-              }
-            }
+          // A set, as two tags can have the same name.
+          for (final t in {...?tagNamesByItemId[item.id]}) {
+            tagCounts.update(t, (v) => v + 1, ifAbsent: () => 1);
           }
         }
       }

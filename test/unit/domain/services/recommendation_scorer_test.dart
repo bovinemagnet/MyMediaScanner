@@ -10,7 +10,6 @@ MediaItem _item({
   String? seriesId,
   double? rating,
   int dateAdded = 0,
-  Map<String, dynamic> extra = const {},
 }) =>
     MediaItem(
       id: id,
@@ -21,7 +20,6 @@ MediaItem _item({
       genres: genres,
       seriesId: seriesId,
       userRating: rating,
-      extraMetadata: extra,
       dateAdded: dateAdded,
       dateScanned: dateAdded,
       updatedAt: dateAdded,
@@ -111,12 +109,28 @@ void main() {
       seriesId: 's',
       rating: 5.0,
       dateAdded: fixedNow.millisecondsSinceEpoch,
-      extra: const {
-        'tags': ['t']
-      },
     );
-    final result = scorer.score(item, profile);
+    final result = scorer.score(item, profile, tagNames: ['t']);
     expect(result.score, lessThanOrEqualTo(1.0));
     expect(result.reasons.length, greaterThanOrEqualTo(4));
+  });
+
+  test('tag overlap counts each loved name once', () {
+    const profile = TasteProfile(
+      lovedGenres: {},
+      lovedTags: {'noir': 0.5},
+      collectedSeriesIds: {},
+      averageRating: null,
+      totalRatedItems: 0,
+    );
+
+    final result = scorer.score(
+      _item(id: '1'),
+      profile,
+      tagNames: ['noir', 'romcom', 'noir'],
+    );
+
+    expect(result.score, closeTo(0.10, 0.001));
+    expect(result.reasons.single.label, 'Tagged noir');
   });
 }

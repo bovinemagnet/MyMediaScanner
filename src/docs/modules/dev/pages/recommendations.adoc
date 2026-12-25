@@ -31,7 +31,7 @@ image::screenshots/13-suggestions.png[Suggestions screen with ranked recommendat
 
 | Tag overlap
 | 0.20
-| Fraction of the candidate's tags that appear in `TasteProfile.lovedTags`.
+| Sum of the `TasteProfile.lovedTags` weights of the candidate's tags, capped at `1.0`.
 
 | Series collecting
 | 0.20
@@ -58,7 +58,9 @@ The set of all genre strings that appear on items with `user_rating >= 4.0`.
 Each genre is weighted by how many highly-rated items carry it, but only the top 20 genres are retained.
 
 `lovedTags`::
-The set of all tag names attached to items with `user_rating >= 4.0`.
+The names of the tags you have assigned to items with `user_rating >= 4.0`, each weighted by the share of those items carrying it.
+Tag names are read from the tag tables and passed in alongside the items, because `MediaItem` does not carry them.
+Same-named tags on one item count once.
 
 `collectedSeriesIds`::
 The set of `series_id` values for series where `SeriesDao.watchSeriesWithCounts()` reports `owned_count >= 2`.
@@ -102,6 +104,7 @@ Each card displays:
 * An *Add to Wishlist* shortcut if the item is somehow not yet in the collection (can occur when browsing series gaps; see xref:wishlist.adoc[]).
 
 Tapping a card navigates to the item detail screen.
+The list updates when an owned item or its tags change.
 
 == Full Recommendations Screen
 
