@@ -111,4 +111,14 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('sync_pull_cursor_txid'), 700);
   });
+
+  test('a reset fetches everything again', () async {
+    SharedPreferences.setMockInitialValues({'sync_pull_cursor_txid': 700});
+    when(() => client.fetchPullHorizon()).thenAnswer((_) async => 900);
+
+    await repo.resetLocalDatabase();
+
+    verify(() => client.pullRecords('media_items', sinceTxid: null))
+        .called(1);
+  });
 }

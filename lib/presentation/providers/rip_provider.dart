@@ -112,7 +112,19 @@ class RipLibraryPathNotifier extends AsyncNotifier<String?> {
         path = legacy;
       }
     }
+    if (path != null) unawaited(_deleteLegacyPath());
     return path;
+  }
+
+  /// Deletes the secure-storage copy of the path, which earlier versions
+  /// left behind when they migrated it. Not worth reporting if it fails,
+  /// as it is tried again on the next launch.
+  Future<void> _deleteLegacyPath() async {
+    try {
+      await ref.read(secureStorageProvider).delete(key: _ripLibraryPathKey);
+    } on Exception catch (e) {
+      debugPrint('Could not delete the old rip library path: $e');
+    }
   }
 
   /// Stores a manually typed path. A typed path carries no sandbox

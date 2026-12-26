@@ -4,6 +4,7 @@ import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/data/remote/sync/postgres_sync_client.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
+import 'package:mymediascanner/presentation/providers/sync_provider.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 
 class PostgresConfigForm extends ConsumerStatefulWidget {
@@ -85,6 +86,64 @@ class _PostgresConfigFormState extends ConsumerState<PostgresConfigForm> {
     });
   }
 
+  Future<void> _remove() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove sync configuration?'),
+        content: const Text(
+          'The server details and password will be deleted from this device, '
+          'and it will stop syncing. Your collection here and the data on '
+          'the server are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(postgresConfigProvider.notifier).clear();
+    } on Exception catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text("Couldn't remove the configuration: $e")),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Configuration removed')),
+    );
+    if (!mounted) return;
+    // Save would store whatever is left in the form again.
+    setState(() {
+      for (final controller in [
+        _hostController,
+        _portController,
+        _dbController,
+        _userController,
+        _passController,
+      ]) {
+        controller.clear();
+      }
+      _requireTls = true;
+      _verifyCertificate = true;
+      _testResult = null;
+    });
+  }
+
   @override
   void dispose() {
     _hostController.dispose();
@@ -98,6 +157,7 @@ class _PostgresConfigFormState extends ConsumerState<PostgresConfigForm> {
   @override
   Widget build(BuildContext context) {
     final configAsync = ref.watch(postgresConfigProvider);
+    final syncing = ref.watch(syncStatusProvider).value?.isSyncing ?? false;
 
     if (!_seeded) {
       configAsync.whenData(_seedFrom);
@@ -196,6 +256,16 @@ class _PostgresConfigFormState extends ConsumerState<PostgresConfigForm> {
                       ? Colors.green
                       : Theme.of(context).colorScheme.error,
                 ),
+              ),
+            ],
+            if (configAsync.value != null) ...[
+              const SizedBox(height: 24),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: _testing || syncing ? null : _remove,
+                child: const Text('Remove configuration'),
               ),
             ],
           ],

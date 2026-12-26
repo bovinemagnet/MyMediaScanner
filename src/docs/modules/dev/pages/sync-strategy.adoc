@@ -165,7 +165,8 @@ Deletions must always go through the application's soft-delete path.
 | TLS required by default; connection is rejected if the server certificate cannot be verified unless the user has explicitly opted out
 
 | Credential storage
-| Host, port, database, username, and password are stored in `flutter_secure_storage` using the platform keychain (Keychain on iOS/macOS, Keystore on Android, libsecret on Linux, Credential Manager on Windows)
+| Host, port, database, username, and password are stored in `flutter_secure_storage` using the platform keychain (Keychain on iOS/macOS, Keystore on Android, libsecret on Linux, Credential Manager on Windows).
+`PostgresConfigNotifier.clear` deletes them all, password first and host last so that a partial failure stays visible and can be retried, and also clears the pull cursor
 
 | API keys
 | TMDB, Discogs, and UPCitemdb API keys are also stored in `flutter_secure_storage` and are never written to SQLite or transmitted to PostgreSQL

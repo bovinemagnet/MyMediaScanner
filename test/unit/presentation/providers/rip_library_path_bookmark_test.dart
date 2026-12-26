@@ -17,6 +17,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,8 @@ void main() {
     bookmarks = MockSecureBookmarkService();
     when(() => legacyStorage.read(key: any(named: 'key')))
         .thenAnswer((_) async => null);
+    when(() => legacyStorage.delete(key: any(named: 'key')))
+        .thenAnswer((_) async {});
     // Default: access can't be restored; tests that exercise it
     // override this stub with a specific answer.
     when(() => bookmarks.startAccess(any(),
@@ -181,6 +184,30 @@ void main() {
 
       expect(path, '/legacy/path');
       expect((await prefs()).getString(_pathKey), '/legacy/path');
+      await pumpEventQueue();
+      verify(() => legacyStorage.delete(key: _pathKey)).called(1);
+    });
+
+    test('deletes the secure-storage copy left by an earlier migration',
+        () async {
+      SharedPreferences.setMockInitialValues({_pathKey: '/vol/music'});
+      when(() => bookmarks.isAvailable).thenReturn(false);
+
+      expect(await readPath(makeContainer()), '/vol/music');
+
+      await pumpEventQueue();
+      verify(() => legacyStorage.delete(key: _pathKey)).called(1);
+    });
+
+    test('still gives the path when the secure-storage copy cannot be deleted',
+        () async {
+      SharedPreferences.setMockInitialValues({_pathKey: '/vol/music'});
+      when(() => bookmarks.isAvailable).thenReturn(false);
+      when(() => legacyStorage.delete(key: any(named: 'key')))
+          .thenAnswer((_) async => throw PlatformException(code: 'locked'));
+
+      expect(await readPath(makeContainer()), '/vol/music');
+      await pumpEventQueue();
     });
   });
 
