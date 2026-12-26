@@ -521,6 +521,36 @@ void main() {
     expect(find.textContaining('no key'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'TMDB Read Access Token (v4)'), findsOneWidget);
   });
+
+  testWidgets('ApiKeyForm shows and saves the PriceCharting token',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues(
+        {'api_key_pricecharting': 'token-1'});
+    const storage = FlutterSecureStorage();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [secureStorageProvider.overrideWithValue(storage)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ApiKeyForm()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final field = find.widgetWithText(TextField, 'PriceCharting Token');
+    expect(tester.widget<TextField>(field).controller?.text, 'token-1');
+
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'token-2');
+    await tester.tap(
+        find.descendant(of: field, matching: find.byTooltip('Save')));
+    await tester.pumpAndSettle();
+
+    expect(await storage.read(key: 'api_key_pricecharting'), 'token-2');
+  });
 }
 
 // ---------------------------------------------------------------------------

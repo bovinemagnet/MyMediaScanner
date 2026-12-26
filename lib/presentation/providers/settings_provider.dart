@@ -179,6 +179,7 @@ class ApiKeysNotifier extends AsyncNotifier<Map<String, String?>> {
   static const _fanartKey = 'api_key_fanart';
   static const _twitchClientIdKey = 'api_key_twitch_client_id';
   static const _twitchClientSecretKey = 'api_key_twitch_client_secret';
+  static const _priceChartingKey = 'api_key_pricecharting';
 
   @override
   Future<Map<String, String?>> build() async {
@@ -192,6 +193,7 @@ class ApiKeysNotifier extends AsyncNotifier<Map<String, String?>> {
       'fanart': await storage.read(key: _fanartKey),
       'twitch_client_id': await storage.read(key: _twitchClientIdKey),
       'twitch_client_secret': await storage.read(key: _twitchClientSecretKey),
+      'pricecharting': await storage.read(key: _priceChartingKey),
     };
   }
 
@@ -241,6 +243,9 @@ class ApiKeysNotifier extends AsyncNotifier<Map<String, String?>> {
 
   Future<void> setTwitchClientSecret(String key) =>
       _writeOrDelete(_twitchClientSecretKey, key);
+
+  Future<void> setPriceChartingToken(String token) =>
+      _writeOrDelete(_priceChartingKey, token);
 }
 
 final postgresConfigProvider =

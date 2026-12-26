@@ -11,6 +11,7 @@ part 'pricecharting_product_dto.g.dart';
 @JsonSerializable()
 class PriceChartingProductDto {
   const PriceChartingProductDto({
+    this.status,
     this.id,
     this.productName,
     this.consoleName,
@@ -22,6 +23,11 @@ class PriceChartingProductDto {
   factory PriceChartingProductDto.fromJson(Map<String, dynamic> json) =>
       _$PriceChartingProductDtoFromJson(json);
 
+  /// `success`, or `error` for a refused request, which may still arrive
+  /// as HTTP 200.
+  final String? status;
+
+  @JsonKey(fromJson: _idFromJson)
   final String? id;
 
   @JsonKey(name: 'product-name')
@@ -38,6 +44,8 @@ class PriceChartingProductDto {
 
   @JsonKey(name: 'new-price')
   final int? newPrice;
+
+  static String? _idFromJson(Object? id) => id?.toString();
 
   Map<String, dynamic> toJson() => _$PriceChartingProductDtoToJson(this);
 }

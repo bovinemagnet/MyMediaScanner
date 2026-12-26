@@ -19,6 +19,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
   final _fanartController = TextEditingController();
   final _twitchClientIdController = TextEditingController();
   final _twitchClientSecretController = TextEditingController();
+  final _priceChartingController = TextEditingController();
 
   /// True once the async secure-storage read has resolved and we have
   /// populated the controllers. Used to gate saves so that hitting the
@@ -35,6 +36,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
     _fanartController.text = keys['fanart'] ?? '';
     _twitchClientIdController.text = keys['twitch_client_id'] ?? '';
     _twitchClientSecretController.text = keys['twitch_client_secret'] ?? '';
+    _priceChartingController.text = keys['pricecharting'] ?? '';
     _seeded = true;
   }
 
@@ -48,6 +50,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
     _fanartController.dispose();
     _twitchClientIdController.dispose();
     _twitchClientSecretController.dispose();
+    _priceChartingController.dispose();
     super.dispose();
   }
 
@@ -136,6 +139,25 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
         _keyField('Twitch Client Secret', _twitchClientSecretController,
             (key) {
           ref.read(apiKeysProvider.notifier).setTwitchClientSecret(key);
+        }),
+
+        const SizedBox(height: 24),
+
+        // PriceCharting (game prices)
+        Text('Game Prices (optional)',
+            style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        Text(
+          'PriceCharting looks up what your games are worth now. The token '
+          'needs a paid subscription. Find it on pricecharting.com → '
+          'Subscription → API/Download.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 8),
+        _keyField('PriceCharting Token', _priceChartingController, (token) {
+          ref.read(apiKeysProvider.notifier).setPriceChartingToken(token);
         }),
 
         const SizedBox(height: 24),

@@ -9,7 +9,8 @@ part of 'pricecharting_product_dto.dart';
 PriceChartingProductDto _$PriceChartingProductDtoFromJson(
   Map<String, dynamic> json,
 ) => PriceChartingProductDto(
-  id: json['id'] as String?,
+  status: json['status'] as String?,
+  id: PriceChartingProductDto._idFromJson(json['id']),
   productName: json['product-name'] as String?,
   consoleName: json['console-name'] as String?,
   loosePrice: (json['loose-price'] as num?)?.toInt(),
@@ -20,6 +21,7 @@ PriceChartingProductDto _$PriceChartingProductDtoFromJson(
 Map<String, dynamic> _$PriceChartingProductDtoToJson(
   PriceChartingProductDto instance,
 ) => <String, dynamic>{
+  'status': instance.status,
   'id': instance.id,
   'product-name': instance.productName,
   'console-name': instance.consoleName,

@@ -56,6 +56,10 @@ class MarketplaceCurrentValueSource implements ICurrentValueSource {
     final dto = productId != null && productId.isNotEmpty
         ? await api.lookupById(token, productId)
         : await api.lookupByUpc(token, barcode);
+    // Not the same as having no price, which clears the stored value.
+    if (dto.status == 'error') {
+      throw Exception('PriceCharting refused the lookup');
+    }
     return PriceChartingMapper.fromDto(dto, fetchedAt: fetchedAt);
   }
 }

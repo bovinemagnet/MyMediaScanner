@@ -5,6 +5,7 @@ include::_attributes.adoc[]
 MyMediaScanner looks up metadata from several external services when you scan or add an item.
 Some of these services are free and open, and need nothing from you.
 Others require a personal key or token that you request yourself, free of charge, from the service's own website.
+The exception is PriceCharting, whose token needs a paid subscription.
 
 You never share a key with the app's author, and the app has no account of its own.
 Each key you enter is written straight to your device's secure storage — the Keychain on iOS and macOS, the Keystore on Android, and the platform equivalent on Windows and Linux — and is used only to talk to that one service.
@@ -43,6 +44,10 @@ image::screenshots/ios/settings.png[Settings screen with the API keys section, r
 | IGDB / Games (via Twitch, optional)
 | Optional
 | Free Twitch developer application at dev.twitch.tv/console, giving a Client ID and Client Secret
+
+| PriceCharting (game prices, optional)
+| Optional
+| Paid PriceCharting subscription; the token is on the PriceCharting website under *Subscription*, then *API/Download*
 
 | MusicBrainz (music)
 | No
@@ -88,6 +93,10 @@ This adds extra artwork on top of what TMDB, TVDB, and MusicBrainz already suppl
 IGDB / Games:: Video game lookups use IGDB, which authenticates through Twitch rather than issuing you a single key.
 Log in at dev.twitch.tv/console, register an application (category *Website Integration*, redirect URL `http://localhost`), then copy the *Client ID* and generate a *Client Secret*.
 Twitch shows the secret only once, so copy it before navigating away.
+
+PriceCharting:: With a paid PriceCharting subscription, open *Subscription*, then *API/Download* on the PriceCharting website and copy the 40-character token.
+Prices are in US dollars.
+PriceCharting's API terms ask that prices obtained through it are deleted when the subscription ends.
 
 == Entering keys in the app
 
