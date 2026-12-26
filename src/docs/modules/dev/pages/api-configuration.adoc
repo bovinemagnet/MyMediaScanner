@@ -55,6 +55,11 @@ image::screenshots/08-settings.png[Settings screen showing the API keys section,
 | Video game metadata lookup and enrichment
 | Yes (free developer account)
 | Yes (for game lookup)
+
+| https://www.pricecharting.com/api-documentation[PriceCharting]
+| Current value of games
+| No (paid subscription)
+| No (optional)
 |===
 
 MusicBrainz and Cover Art Archive are queried without authentication and require no registration.
@@ -83,6 +88,10 @@ Copy the *Client ID* shown on the application page, then click *New Secret* to g
 Paste both values into the *IGDB / Games* group in *Settings → API Keys*.
 The app exchanges these credentials for a Twitch OAuth bearer token on-device; no browser redirect or OAuth callback is needed.
 The token has an approximately 60-day lifetime and is refreshed automatically when it expires.
+
+PriceCharting:: The token needs a paid PriceCharting subscription.
+On the PriceCharting website, open *Subscription*, then *API/Download*, and copy the 40-character token.
+Paste it into the *PriceCharting Token* field in the *Game Prices (optional)* group under *Settings → API Integrations*.
 
 === Entering Keys in the App
 

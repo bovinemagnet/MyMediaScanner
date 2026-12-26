@@ -1,7 +1,7 @@
 = MyMediaScanner Privacy Policy
 :description: How MyMediaScanner handles your data on-device, and which third-party services receive lookup requests.
 
-_Last updated: 6 August 2026_
+_Last updated: 27 December 2026_
 
 MyMediaScanner is an app for cataloguing a personal collection of physical media — CDs, DVDs, Blu-rays, books, and video games.
 This policy explains what the app does with your information.
@@ -74,6 +74,10 @@ Which providers are used depends on the media type and on which API keys you hav
 | UPCitemdb
 | Barcode fallback
 | https://www.upcitemdb.com/wp/docs/privacy-policy/[upcitemdb.com privacy policy]
+
+| PriceCharting
+| Game prices, only when you look one up and have entered a token
+| https://www.pricecharting.com/[pricecharting.com]
 
 | AccurateRip
 | Audio rip verification (desktop only)

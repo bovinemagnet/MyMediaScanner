@@ -583,6 +583,50 @@ The app does not apply additional throttling for IGDB.
 
 ---
 
+=== PriceCharting
+
+PriceCharting is the source of game prices for the _Current value_ section.
+
+==== Role in the app
+
+*Optional current value of games.*
+The *Current value* section on a game's item page looks up a price when you tap *Look up*; PriceCharting is not contacted at any other time.
+Without a token, everything else works; only game price lookup is unavailable.
+
+==== Authentication model
+
+The token is a 40-character string, sent as the `t` query parameter and stored in platform-native secure storage.
+
+==== Setup
+
+The token needs a paid PriceCharting subscription.
+On the PriceCharting website, open *Subscription*, then *API/Download*, and copy the token.
+Paste it into the *PriceCharting Token* field in the *Game Prices (optional)* group under *Settings → API Integrations*.
+
+==== Endpoint and query shape
+
+The app calls `GET /product` with the token in `t` and the game's barcode in `upc`.
+When the item has a `pricecharting_id`, it is sent as `id` instead of the barcode.
+A response with `"status": "error"` counts as a failed lookup, and the stored value is kept.
+
+==== Field mapping into MarketplacePrice
+
+Prices arrive in US cents and are converted to US dollars.
+The value is taken from `cib-price` (complete in box), or from `loose-price` if there is no complete-in-box price.
+
+==== Rate limits / usage policy
+
+The app makes one request per tap of *Look up*.
+No published rate limit has been verified.
+PriceCharting's API terms ask that prices obtained through it are deleted when the subscription ends.
+
+==== Troubleshooting
+
+* *"No price found on PriceCharting"* — this is shown both for a wrong token and for an unknown game.
+  If it happens with every game, check the token in Settings.
+
+---
+
 == How the App Decides Which Providers to Call
 
 The provider selection logic is covered in full detail in xref:metadata-lookup.adoc[Metadata Lookup].

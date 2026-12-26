@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,6 +86,22 @@ void main() {
       verify(() => storage.write(key: 'api_key_tmdb', value: 'abc123token'))
           .called(1);
     });
+  });
+
+  test('a PriceCharting token reaches the game price lookup', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final container = _makeContainer(const FlutterSecureStorage());
+    container.listen(apiKeysProvider, (_, _) {});
+    await container.read(apiKeysProvider.future);
+    expect(container.read(priceChartingApiProvider), isNull);
+
+    await container
+        .read(apiKeysProvider.notifier)
+        .setPriceChartingToken(' token-1 ');
+    await container.read(apiKeysProvider.future);
+
+    expect(container.read(priceChartingApiProvider), isNotNull);
+    expect(container.read(priceChartingTokenProvider), 'token-1');
   });
 
   group('PostgresConfigNotifier.clear', () {

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/usecases/value_delta.dart';
+import 'package:mymediascanner/presentation/providers/metadata_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 
 /// Section that fetches a marketplace price for [item] on demand.
@@ -160,18 +161,30 @@ class _CurrentValueSectionState extends ConsumerState<CurrentValueSection> {
   }
 
   Future<void> _runLookup() async {
+    final item = widget.item;
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() {
       _busy = true;
       _statusMessage = null;
     });
     try {
       final useCase = ref.read(lookupCurrentValueUseCaseProvider);
-      final price = await useCase.execute(widget.item);
+      final price = await useCase.execute(item);
+      // Also when the user has left the page, which would otherwise show
+      // the old value on their return.
+      container.invalidate(mediaItemProvider(item.id));
       if (!mounted) return;
       setState(() {
-        _statusMessage = price == null
-            ? 'No marketplace listings available.'
-            : '${price.numForSale} listing(s) on Discogs.';
+        if (item.mediaType == MediaType.game) {
+          _statusMessage = price == null
+              ? 'No price found on PriceCharting. If this happens with '
+                  'every game, check your token in Settings.'
+              : 'Price from PriceCharting, in US dollars.';
+        } else {
+          _statusMessage = price == null
+              ? 'No marketplace listings available.'
+              : '${price.numForSale} listing(s) on Discogs.';
+        }
       });
     } finally {
       if (mounted) {
