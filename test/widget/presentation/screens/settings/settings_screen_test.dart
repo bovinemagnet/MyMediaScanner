@@ -26,6 +26,8 @@ import 'package:mymediascanner/presentation/screens/settings/widgets/api_key_for
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audio_defect_detector/audio_defect_detector.dart';
 
+import '../../../../_fakes/fake_file_picker.dart';
+
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
@@ -63,6 +65,34 @@ class _FakeRipLibraryPathNotifier extends RipLibraryPathNotifier {
   Future<String?> build() async => null;
 }
 
+class _LostRipLibraryPathNotifier extends RipLibraryPathNotifier {
+  String path = '/Volumes/Music/FLAC';
+
+  @override
+  Future<String?> build() async => path;
+
+  @override
+  Future<void> setPath(String path) => setPickedPath(path);
+
+  @override
+  Future<void> setPickedPath(String path) async {
+    this.path = path;
+    ref.invalidateSelf();
+  }
+}
+
+class _LostRipLibraryAccessNotifier extends RipLibraryAccessNotifier {
+  @override
+  Future<RipLibraryAccess> build() async => RipLibraryAccess.missing;
+}
+
+class _FakeRipScanNotifier extends RipScanNotifier {
+  final scanned = <String>[];
+
+  @override
+  Future<void> startScan(String rootPath) async => scanned.add(rootPath);
+}
+
 class _FakeFlacBinaryPathNotifier extends FlacBinaryPathNotifier {
   @override
   Future<String?> build() async => null;
@@ -97,6 +127,7 @@ Widget _buildSettings({
   MockFlutterSecureStorage? storage,
   ThemeChoiceNotifier Function()? themeNotifierFactory,
   double textScale = 1.0,
+  RipScanNotifier? lostLibraryScan,
 }) {
   final mockStorage = storage ?? MockFlutterSecureStorage();
   when(() => mockStorage.read(key: any(named: 'key')))
@@ -111,8 +142,15 @@ Widget _buildSettings({
       ),
       postgresConfigProvider.overrideWith(_FakePostgresConfigNotifier.new),
       syncRepositoryProvider.overrideWithValue(null),
-      ripLibraryPathProvider.overrideWith(_FakeRipLibraryPathNotifier.new),
-      ripScanNotifierProvider.overrideWith(() => RipScanNotifier()),
+      if (lostLibraryScan == null)
+        ripLibraryPathProvider.overrideWith(_FakeRipLibraryPathNotifier.new)
+      else ...[
+        ripLibraryPathProvider.overrideWith(_LostRipLibraryPathNotifier.new),
+        ripLibraryAccessProvider
+            .overrideWith(_LostRipLibraryAccessNotifier.new),
+      ],
+      ripScanNotifierProvider
+          .overrideWith(() => lostLibraryScan ?? RipScanNotifier()),
       flacBinaryPathOverrideProvider.overrideWith(
           _FakeFlacBinaryPathNotifier.new),
       clickDetectionSensitivityProvider.overrideWith(
@@ -367,6 +405,73 @@ void main() {
       reason: 'label squeezed to ${width}px — it will wrap mid-word',
     );
   });
+
+  testWidgets('a rip library folder out of reach can be chosen again (#170)',
+      (tester) async {
+    installFakeFilePicker(tester).directoryPath = '/Volumes/Other/FLAC';
+    await tester.pumpWidget(
+        _buildSettings(lostLibraryScan: _FakeRipScanNotifier()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Choose folder…'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Choose folder…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose folder…'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, '/Volumes/Other/FLAC'),
+        findsOneWidget);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('the path field follows a folder chosen on another screen',
+      (tester) async {
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await tester.pumpWidget(ValueListenableBuilder(
+      valueListenable: visible,
+      builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+      child: _buildSettings(lostLibraryScan: _FakeRipScanNotifier()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Scan Now'), 200,
+        scrollable: find.byType(Scrollable).first);
+    final field = find.widgetWithText(TextField, '/Volumes/Music/FLAC');
+    expect(field, findsOneWidget);
+
+    // Another screen is showing, as the shell keeps this one alive.
+    visible.value = false;
+    await tester.pump();
+    await ProviderScope.containerOf(tester.element(field))
+        .read(ripLibraryPathProvider.notifier)
+        .setPickedPath('/Volumes/Other/FLAC');
+    await tester.pump();
+    visible.value = true;
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, '/Volumes/Other/FLAC'),
+        findsOneWidget);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('Scan Now leaves a folder that is out of reach alone (#170)',
+      (tester) async {
+    final scan = _FakeRipScanNotifier();
+    await tester.pumpWidget(_buildSettings(lostLibraryScan: scan));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Scan Now'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Scan Now'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan Now'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+        find.widgetWithText(SnackBar, 'Still can’t open the rip library folder'),
+        findsOneWidget);
+    expect(scan.scanned, isEmpty);
+  }, variant: TargetPlatformVariant.desktop());
 
   // -------------------------------------------------------------------------
   // Test 4 — sync section shows not-configured state when no postgres config

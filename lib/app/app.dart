@@ -8,6 +8,7 @@ import 'package:mymediascanner/app/theme/app_theme.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/core/utils/text_scale.dart';
 import 'package:mymediascanner/domain/entities/tmdb_deep_link_event.dart';
+import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
 import 'package:mymediascanner/presentation/providers/tmdb_account_sync_provider.dart';
@@ -28,13 +29,14 @@ class _AppState extends ConsumerState<App> {
   @override
   void initState() {
     super.initState();
-    // Eagerly initialise the rip library path provider: its build()
+    // Eagerly initialise the rip library access provider: its build()
     // re-arms the sandboxed-macOS security-scoped folder grant from the
     // stored bookmark. Analysis and playback read rip file paths
-    // directly without touching this provider, so without the eager
-    // read a fresh session would hit "Operation not permitted" until
-    // something happened to read the path.
-    ref.read(ripLibraryPathProvider);
+    // directly without touching this provider, so without this a fresh
+    // session would hit "Operation not permitted" until something
+    // happened to check access. Listened to, not just read, so that it
+    // also re-arms the grant when a drive is connected later.
+    ref.listenManual(ripLibraryAccessProvider, (_, _) {});
 
     // Eagerly construct the handler so the URI listener is alive
     // before any approval URL is launched. Provider's `onDispose`
@@ -94,6 +96,17 @@ class _AppState extends ConsumerState<App> {
         });
       },
     );
+
+    ref.listen(missingTrackProvider, (_, missing) {
+      if (missing == null) return;
+      final track = missing.track;
+      rootScaffoldMessengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('Can’t open the file for '
+              '“${track.title ?? 'track ${track.trackNumber}'}”'),
+        ));
+    });
 
     final textScale = ref.watch(textScaleProvider).value ?? 1.0;
 

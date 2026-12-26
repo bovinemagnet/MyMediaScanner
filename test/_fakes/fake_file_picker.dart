@@ -47,16 +47,30 @@ class FilePickerCall {
 /// cancelled the dialog") and stores the most recent call's arguments on
 /// [lastCall] so tests can assert what the screen requested.
 ///
+/// [getDirectoryPath] returns [directoryPath] in the same way.
+///
 /// All other [FilePicker] methods inherit the package default that throws
 /// [UnimplementedError] — fail-fast is intentional, so a screen reaching
-/// for a method other than [pickFiles] surfaces immediately rather than
-/// silently no-oping.
+/// for any other method surfaces immediately rather than silently
+/// no-oping.
 class FakeFilePicker extends FilePicker {
   FakeFilePicker({this.result});
 
   /// The canned result returned from [pickFiles]. `null` simulates the
   /// user cancelling the dialog.
   FilePickerResult? result;
+
+  /// The canned path returned from [getDirectoryPath]. `null` simulates
+  /// the user cancelling the dialog.
+  String? directoryPath;
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    bool lockParentWindow = false,
+    String? initialDirectory,
+  }) async =>
+      directoryPath;
 
   /// The most recent arguments passed to [pickFiles], or `null` if it has
   /// not been called yet.

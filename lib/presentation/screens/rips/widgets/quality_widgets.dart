@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 
 // ---------------------------------------------------------------------------
 // QualityIcon
@@ -146,9 +147,12 @@ class QualityAnalysisSection extends ConsumerWidget {
         FilledButton.tonal(
           onPressed: analysisState.status == QualityAnalysisStatus.analysing
               ? null
-              : () => ref
-                  .read(qualityAnalysisNotifierProvider.notifier)
-                  .analyse(albumId),
+              : () async {
+                  if (!await retryRipLibraryAccess(context, ref)) return;
+                  await ref
+                      .read(qualityAnalysisNotifierProvider.notifier)
+                      .analyse(albumId);
+                },
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

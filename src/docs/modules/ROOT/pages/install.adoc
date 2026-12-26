@@ -72,7 +72,7 @@ Open the app once from Finder using *Control-click > Open*, or approve it in *Sy
 === First launch
 
 The first time you scan a barcode, macOS will ask for permission to use the camera.
-MyMediaScanner runs inside the macOS App Sandbox, which matters if you plan to use the rip library feature: the FLAC/MP3 folder must be chosen with the *Browse…* button so the app is granted access to it — typing a path will not work.
+MyMediaScanner runs inside the macOS App Sandbox, which matters if you plan to use the rip library feature: the FLAC/MP3 folder must be chosen with the *Choose folder…* button so the app is granted access to it — typing a path will not work.
 See xref:rip-library.adoc[Rip Library] for the full setup.
 
 == Windows

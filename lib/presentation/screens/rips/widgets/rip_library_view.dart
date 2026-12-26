@@ -26,6 +26,7 @@ import 'package:mymediascanner/presentation/screens/rips/widgets/rip_album_detai
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_cover_thumb.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_health_filter_chips.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_health_widgets.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_quality_report.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_table_view.dart';
 import 'package:mymediascanner/presentation/widgets/empty_state.dart';
@@ -193,11 +194,13 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
                   .read(albumSelectionProvider.notifier)
                   .selectAll(albums.map((a) => a.id).toList());
             },
-            onAnalyseQuality: () {
+            onAnalyseQuality: () async {
+              if (!await retryRipLibraryAccess(context, ref)) return;
               ref
                   .read(batchAnalysisProvider.notifier)
                   .queueAlbums(selectedIds.toList());
-              ref.read(batchAnalysisProvider.notifier).startAnalysis();
+              unawaited(
+                  ref.read(batchAnalysisProvider.notifier).startAnalysis());
               ref.read(albumSelectionProvider.notifier).clear();
             },
             onEditTags: () {
@@ -327,6 +330,8 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
       );
       return;
     }
+    // An unreadable folder scans as an empty one, so check first.
+    if (!await retryRipLibraryAccess(context, ref)) return;
     unawaited(ref.read(ripScanNotifierProvider.notifier).startScan(path));
   }
 }
@@ -344,6 +349,7 @@ class _AnalyseAllButton extends ConsumerWidget {
   }
 
   Future<void> _analyseAll(BuildContext context, WidgetRef ref) async {
+    if (!await retryRipLibraryAccess(context, ref)) return;
     final dao = ref.read(ripLibraryDaoProvider);
     final ids = await dao.getUnanalysedAlbumIds();
 

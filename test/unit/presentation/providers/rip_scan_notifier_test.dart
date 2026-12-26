@@ -229,7 +229,7 @@ void main() {
 
       test(
           'maps permission-denied scan failures to a message that points '
-          'at Browse…', () async {
+          'at Choose folder…', () async {
         // Arrange — a directory the test user cannot list. On sandboxed
         // macOS the same failure surfaces as EPERM instead of EACCES;
         // both must map to the guidance message.
@@ -255,7 +255,7 @@ void main() {
         // to re-grant folder access via the picker.
         final state = container.read(ripScanNotifierProvider);
         expect(state.status, RipScanStatus.complete);
-        expect(state.error, contains('Browse'));
+        expect(state.error, contains('Choose folder…'));
         expect(state.error, contains(tempDir.path));
       });
     });

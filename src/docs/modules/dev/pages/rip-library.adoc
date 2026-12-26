@@ -18,7 +18,14 @@ The feature answers two key questions:
 == Configuring the FLAC Library Path
 
 Before scanning, set the path to your FLAC library root in *Settings > Rip Library*.
-The path is stored in `flutter_secure_storage` alongside your other credentials.
+The path is not a secret, so it is stored in `SharedPreferences` (a path saved by an earlier version in `flutter_secure_storage` is migrated on first read).
+
+On sandboxed macOS, choosing the folder with *Choose folder…* also stores a security-scoped bookmark, which `ripLibraryPathProvider` saves but does not restore.
+Restoring access is the job of `ripLibraryAccessProvider` (in `rip_provider.dart`).
+It probes the folder by listing it and, if that fails, re-arms the grant from the bookmark and probes again, reporting `available`, `missing`, or `denied`.
+It checks again when a volume is mounted or unmounted, without mounting anything itself, although an explicit retry may mount the volume.
+A bookmark that fails is never deleted by the restore, because it works again once an unplugged drive is back.
+Typing a different path does drop the bookmark, as it belongs to the previous folder.
 
 The scanner expects a standard directory layout:
 

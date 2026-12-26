@@ -64,9 +64,25 @@ class MainFlutterWindow: NSWindow {
           result(FlutterError(code: "INVALID_ARGS", message: "bookmark required", details: nil))
           return
         }
-        result(SecureBookmarkHelper.startAccess(bookmarkBase64: bookmark))
+        let allowMounting = args["allowMounting"] as? Bool ?? true
+        // Off the main thread: resolving can wait on a network share.
+        DispatchQueue.global(qos: .userInitiated).async {
+          let current = SecureBookmarkHelper.startAccess(
+            bookmarkBase64: bookmark, allowMounting: allowMounting)
+          DispatchQueue.main.async { result(current) }
+        }
       default:
         result(FlutterMethodNotImplemented)
+      }
+    }
+
+    // Tell the app when a drive comes or goes, so it can check whether
+    // the library folder is still within reach.
+    for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+      NSWorkspace.shared.notificationCenter.addObserver(
+        forName: name, object: nil, queue: .main
+      ) { _ in
+        bookmarksChannel.invokeMethod("volumesChanged", arguments: nil)
       }
     }
 
@@ -80,6 +96,7 @@ class SecureBookmarkHelper {
   /// URLs currently under security-scoped access, retained so the scope
   /// stays live for the app's lifetime (released implicitly at exit).
   private static var activeUrls: [String: URL] = [:]
+  private static let activeUrlsLock = NSLock()
 
   /// Creates a security-scoped bookmark for [path]. Only succeeds while
   /// the app still holds live access to it (i.e. straight after the
@@ -97,18 +114,26 @@ class SecureBookmarkHelper {
   /// Resolves the bookmark and starts security-scoped access. Returns
   /// the bookmark to store going forward — a renewed blob when macOS
   /// flagged the stored one as stale — or nil when access could not be
-  /// restored (the user needs to re-pick the folder).
-  static func startAccess(bookmarkBase64: String) -> String? {
+  /// restored (its drive is not connected, or the user needs to re-pick
+  /// the folder). Without [allowMounting], a volume that is not mounted
+  /// stays that way and macOS asks for no password.
+  static func startAccess(bookmarkBase64: String, allowMounting: Bool) -> String? {
     guard let data = Data(base64Encoded: bookmarkBase64) else { return nil }
     var isStale = false
     guard let url = try? URL(
       resolvingBookmarkData: data,
-      options: .withSecurityScope,
+      options: allowMounting
+        ? .withSecurityScope
+        : [.withSecurityScope, .withoutMounting, .withoutUI],
       relativeTo: nil,
       bookmarkDataIsStale: &isStale
     ) else { return nil }
     guard url.startAccessingSecurityScopedResource() else { return nil }
-    activeUrls[url.path] = url
+    // Access is counted, so drop the one this replaces.
+    activeUrlsLock.lock()
+    let previous = activeUrls.updateValue(url, forKey: url.path)
+    activeUrlsLock.unlock()
+    previous?.stopAccessingSecurityScopedResource()
     if isStale, let renewed = try? url.bookmarkData(
       options: .withSecurityScope,
       includingResourceValuesForKeys: nil,

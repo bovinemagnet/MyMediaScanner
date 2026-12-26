@@ -13,16 +13,45 @@ image::screenshots/desktop/rips.png[Rip library showing scanned albums with cove
 . Set the *Library root path* to the folder that contains your ripped albums.
 . Tap *Scan Now*.
 
-CAUTION: On macOS, you *must* set the folder using the *Browse…* button next to the path field — do not type or paste the path directly.
+CAUTION: On macOS, you *must* set the folder using the *Choose folder…* button (the folder icon next to the path field) — do not type or paste the path directly.
 macOS runs the app in a security sandbox, and only a folder chosen through the system's own picker grants the app permission to read it.
 A typed path that looks correct will still fail, because the app was never granted access to it.
 This is the single most common source of confusion on macOS — if scanning reports no albums found, or an access error, this is the first thing to check.
 
-Once granted via Browse…, the folder stays accessible across restarts, so you only need to do this once.
+Once granted via *Choose folder…*, the folder stays accessible across restarts, so you only need to do this once.
 On Windows and Linux, typing or pasting a path works normally.
 
 The scanner reads the tags embedded in each FLAC or MP3 file rather than relying purely on folder names, and it understands accompanying CUE sheets for albums ripped as a single disc image.
 A first scan of a large library can take a few minutes; later scans only revisit files that have changed.
+
+=== If the folder can't be opened
+
+If the app can't read your library folder, a notice appears on the Rips screen (on every tab) and in *Settings → FLAC Library*.
+It tells you which of two things has happened:
+
+[cols="1,2", options="header"]
+|===
+| Notice | What it means and what to do
+
+| *Can't find the rip library folder*
+| The drive is unplugged, or the folder has been moved, renamed, or deleted.
+Connect the drive, or choose the folder again.
+
+| *No permission to open the rip library folder*
+| The folder is there, but the app isn't allowed to read it, for example because the path was typed on macOS.
+Choose the folder again to give the app access.
+|===
+
+The notice has two buttons: *Try again* checks the folder once more, and *Choose folder…* lets you pick it again.
+If you have moved or renamed the folder, choose it again from its new location.
+
+You can still browse your albums in the meantime.
+Playing, analysing, and scanning check the folder again first, and show a short message if it still can't be opened.
+Nothing you have already analysed is overwritten, and tracks that couldn't be read stay "not analysed" rather than being marked as checked.
+
+On macOS, the notice goes away by itself when you connect the drive again.
+The app remembers its permission while the drive is away, so you don't need to choose the folder again.
+On Windows and Linux, press *Try again* after reconnecting the drive (or simply play, scan, or analyse).
 
 == Cover artwork
 
