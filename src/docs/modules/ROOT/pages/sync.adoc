@@ -178,6 +178,23 @@ TIP: If you edit the same item on two devices while one of them is offline, expe
 Removing an item never deletes it outright while sync is enabled — it goes to Trash and is marked as deleted, and that deletion is itself synced to your other devices like any other change.
 This means a deletion made on one device is reflected on your other devices the next time they sync, and you can still recover the item from Trash if you change your mind.
 
+== Removing the connection
+
+If you no longer want a device to sync, you can remove its server configuration.
+This deletes the server details and password from that device's secure storage, and the device stops syncing.
+Your collection on the device and the data on the server are both kept, and your other devices carry on syncing.
+Changes that have not been uploaded yet stay queued, and are uploaded if you set sync up again.
+The first sync after setting up again downloads everything from the server once.
+
+. Open *Settings* and go to the *Sync* section.
+. Tap *PostgreSQL Configuration*.
+. Tap *Remove configuration*, which appears only when a configuration is stored.
+The button is unavailable while a sync or a connection test is running.
+. Tap *Remove* to confirm.
+
+NOTE: The app only uploads changes that are still waiting to be uploaded, so items already sent to your old server are not sent to a different one unless you edit them again.
+To move to a new server, copy the old server's database across first, then connect the app to the new one.
+
 == If something goes badly wrong
 
 If your local data and the server ever fall out of step in a way you cannot resolve by hand, *Settings → Danger Zone → Reset & Re-sync* discards local changes and replaces them with a full copy from the server.

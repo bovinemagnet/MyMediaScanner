@@ -42,6 +42,15 @@ class SyncRepositoryImpl implements ISyncRepository {
   /// next pull fetches rows with `change_txid >= cursor` (#131).
   static const _pullCursorKey = 'sync_pull_cursor_txid';
 
+  /// Forgets how far the server has been downloaded, so that the next pull
+  /// fetches everything. The cursor means nothing on another server, where
+  /// it would skip rows.
+  static Future<void> clearPullProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastSyncedAtKey);
+    await prefs.remove(_pullCursorKey);
+  }
+
   /// 30 days in milliseconds for automatic purge.
   static const _purgeThresholdMs = 30 * 24 * 60 * 60 * 1000;
 
@@ -655,9 +664,7 @@ class SyncRepositoryImpl implements ISyncRepository {
       // repopulate them with.
       await _mediaItemsDao.attachedDatabase.wipeSyncedUserData();
       await _conflictsDao.deleteAllConflicts();
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_lastSyncedAtKey);
-      await prefs.remove(_pullCursorKey);
+      await clearPullProgress();
 
       await pullChanges();
       await _emitStatus(isSyncing: false);

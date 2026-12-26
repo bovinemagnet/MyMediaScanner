@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mymediascanner/data/remote/sync/postgres_sync_client.dart';
+import 'package:mymediascanner/data/repositories/sync_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/tmdb_conflict_policy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -286,6 +287,30 @@ class PostgresConfigNotifier extends AsyncNotifier<PostgresConfig?> {
       value: config.verifyCertificate.toString(),
     );
     ref.invalidateSelf();
+  }
+
+  /// Deletes the stored configuration. The collection, the changes waiting
+  /// to be uploaded and the data on the server are left alone.
+  Future<void> clear() async {
+    final storage = ref.read(secureStorageProvider);
+    await SyncRepositoryImpl.clearPullProgress();
+    try {
+      // The password goes first and the host last: build() needs the host,
+      // so a removal that fails halfway can still be seen and tried again.
+      for (final key in const [
+        _passKey,
+        _userKey,
+        _dbKey,
+        _portKey,
+        _tlsKey,
+        _tlsVerifyKey,
+        _hostKey,
+      ]) {
+        await storage.delete(key: key);
+      }
+    } finally {
+      ref.invalidateSelf();
+    }
   }
 }
 
