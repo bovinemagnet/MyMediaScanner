@@ -11,6 +11,7 @@ import 'package:mymediascanner/presentation/providers/repository_providers.dart'
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/providers/replay_gain_provider.dart';
 import 'package:mymediascanner/presentation/providers/text_scale_provider.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 import 'package:mymediascanner/presentation/screens/settings/widgets/api_key_form.dart';
 import 'package:mymediascanner/presentation/screens/settings/widgets/gnudb_settings_section.dart';
 import 'package:mymediascanner/presentation/screens/settings/widgets/tmdb_account_sync_section.dart';
@@ -828,6 +829,14 @@ class _FlacLibrarySectionState extends ConsumerState<_FlacLibrarySection> {
       }
     });
 
+    // The folder can also be chosen on the Rips screen, while this one is
+    // kept alive behind it. A stale field would undo that choice on the
+    // next Scan Now.
+    ref.listen(ripLibraryPathProvider, (previous, next) {
+      final path = next.value;
+      if (path != null && path != previous?.value) _pathController.text = path;
+    });
+
     flacBinaryAsync.whenData((path) {
       if (!_flacBinarySeeded && path != null) {
         _flacBinaryController.text = path;
@@ -858,22 +867,17 @@ class _FlacLibrarySectionState extends ConsumerState<_FlacLibrarySection> {
             const SizedBox(width: 8),
             IconButton(
               icon: const Icon(Icons.folder_open),
-              tooltip: 'Browse\u2026',
+              tooltip: 'Choose folder\u2026',
               onPressed: () async {
-                final path =
-                    await FilePicker.platform.getDirectoryPath();
-                if (path != null) {
-                  _pathController.text = path;
-                  // setPickedPath also captures a security-scoped
-                  // bookmark while the picker's sandbox grant is live,
-                  // so the folder stays readable after a restart.
-                  await ref
-                      .read(ripLibraryPathProvider.notifier)
-                      .setPickedPath(path);
-                }
+                final path = await pickRipLibraryFolder(ref);
+                if (path != null) _pathController.text = path;
               },
             ),
           ],
+        ),
+        const RipLibraryAccessNotice(
+          margin: EdgeInsets.only(top: 12),
+          showPath: false,
         ),
         const SizedBox(height: 12),
         Row(
@@ -881,16 +885,17 @@ class _FlacLibrarySectionState extends ConsumerState<_FlacLibrarySection> {
             FilledButton.tonal(
               onPressed: scanState.status == RipScanStatus.scanning
                   ? null
-                  : () {
+                  : () async {
                       final path = _pathController.text.trim();
-                      if (path.isNotEmpty) {
-                        ref
-                            .read(ripLibraryPathProvider.notifier)
-                            .setPath(path);
-                        ref
-                            .read(ripScanNotifierProvider.notifier)
-                            .startScan(path);
-                      }
+                      if (path.isEmpty) return;
+                      await ref
+                          .read(ripLibraryPathProvider.notifier)
+                          .setPath(path);
+                      if (!context.mounted) return;
+                      if (!await retryRipLibraryAccess(context, ref)) return;
+                      await ref
+                          .read(ripScanNotifierProvider.notifier)
+                          .startScan(path);
                     },
               child: const Text('Scan Now'),
             ),
@@ -916,11 +921,13 @@ class _FlacLibrarySectionState extends ConsumerState<_FlacLibrarySection> {
               ),
             if (scanState.status == RipScanStatus.complete &&
                 scanState.error != null)
-              Text(
-                'Error: ${scanState.error}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+              Expanded(
+                child: Text(
+                  'Error: ${scanState.error}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                ),
               ),
           ],
         ),

@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mymediascanner/core/services/audio/audio_player_service.dart';
 import 'package:mymediascanner/core/services/audio/replay_gain_service.dart';
+import 'package:mymediascanner/core/utils/file_access.dart';
 import 'package:mymediascanner/domain/entities/queue_item.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
@@ -37,6 +38,30 @@ final audioPlayerServiceProvider = Provider<AudioPlayerService>((ref) {
   ref.onDispose(() => service.dispose());
   return service;
 });
+
+/// Whether an audio file can be read, so a test can say so.
+final canReadAudioFileProvider =
+    Provider<Future<bool> Function(String path)>((ref) => canReadFile);
+
+/// A track that was asked for but whose file could not be read.
+class MissingTrack {
+  const MissingTrack(this.track);
+
+  final RipTrack track;
+}
+
+/// The last request to play a file that could not be read. The app shows
+/// a message for each, so it is a new object every time.
+final missingTrackProvider =
+    NotifierProvider<MissingTrackNotifier, MissingTrack?>(
+        MissingTrackNotifier.new);
+
+class MissingTrackNotifier extends Notifier<MissingTrack?> {
+  @override
+  MissingTrack? build() => null;
+
+  void report(RipTrack track) => state = MissingTrack(track);
+}
 
 // ------------------------------------------------------------------
 // Now-playing state
@@ -166,7 +191,31 @@ class PlaybackActionNotifier extends Notifier<void> {
   @override
   void build() {}
 
+  int _playRequest = 0;
+
   AudioPlayerService get _service => ref.read(audioPlayerServiceProvider);
+
+  /// Whether [track]'s file can be read, reconnecting the rip library
+  /// first if that is what it takes. Reports the track when it can't.
+  ///
+  /// Also false once something else has been asked for meanwhile.
+  Future<bool> _canPlay(RipTrack track) async {
+    final request = ++_playRequest;
+    final canRead = ref.read(canReadAudioFileProvider);
+    var readable = await canRead(track.filePath);
+    if (!readable) {
+      await ref.read(ripLibraryAccessProvider.notifier).retry();
+      readable = await canRead(track.filePath);
+    } else if (ref.read(ripLibraryAccessProvider).value case final access?
+        when access != RipLibraryAccess.available) {
+      // The drive is back, which only macOS tells us.
+      ref.invalidate(ripLibraryAccessProvider);
+    }
+    if (request != _playRequest) return false;
+    if (readable) return true;
+    ref.read(missingTrackProvider.notifier).report(track);
+    return false;
+  }
 
   /// Loads and plays an album, updating the now-playing state and queue first.
   Future<void> playAlbum({
@@ -174,6 +223,7 @@ class PlaybackActionNotifier extends Notifier<void> {
     required List<RipTrack> tracks,
     int startIndex = 0,
   }) async {
+    if (tracks.isNotEmpty && !await _canPlay(tracks[startIndex])) return;
     ref.read(nowPlayingProvider.notifier).set(album: album, tracks: tracks);
     ref.read(queueProvider.notifier).replaceQueue(album, tracks, startIndex: startIndex);
     await _service.playAlbum(
@@ -215,6 +265,7 @@ class PlaybackActionNotifier extends Notifier<void> {
     if (items.isEmpty) return;
 
     final firstItem = items.first;
+    if (!await _canPlay(firstItem.track)) return;
     final allTracks = items.map((i) => i.track).toList();
     final queueNotifier = ref.read(queueProvider.notifier);
 

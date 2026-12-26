@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/core/services/secure_bookmark_service.dart';
+import 'package:mymediascanner/core/utils/file_access.dart';
 import 'package:mymediascanner/core/utils/flac_decoder.dart';
 import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:mymediascanner/core/utils/metaflac_writer.dart';
@@ -89,14 +90,6 @@ final ripLibraryPathProvider =
 );
 
 class RipLibraryPathNotifier extends AsyncNotifier<String?> {
-  /// Guards against re-running the (idempotent but not free) access
-  /// restore every time the provider rebuilds within one app session.
-  static bool _accessRestored = false;
-
-  /// Test hook: reset the once-per-session access restore guard.
-  @visibleForTesting
-  static void resetAccessRestoredForTesting() => _accessRestored = false;
-
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> get _instance async =>
@@ -119,25 +112,7 @@ class RipLibraryPathNotifier extends AsyncNotifier<String?> {
         path = legacy;
       }
     }
-    await _restoreAccess(prefs);
     return path;
-  }
-
-  /// On sandboxed macOS, re-arms the security-scoped grant captured
-  /// when the user last picked the folder, so scanning/analysis keep
-  /// working after an app restart. Runs once per session.
-  Future<void> _restoreAccess(SharedPreferences prefs) async {
-    if (_accessRestored) return;
-    final service = ref.read(secureBookmarkServiceProvider);
-    if (!service.isAvailable) return;
-    final bookmark = prefs.getString(_ripLibraryBookmarkKey);
-    if (bookmark == null) return;
-    _accessRestored = true;
-    final current = await service.startAccess(bookmark);
-    if (current != null && current != bookmark) {
-      // macOS flagged the blob as stale and issued a fresh one.
-      await prefs.setString(_ripLibraryBookmarkKey, current);
-    }
   }
 
   /// Stores a manually typed path. A typed path carries no sandbox
@@ -168,6 +143,109 @@ class RipLibraryPathNotifier extends AsyncNotifier<String?> {
     }
     await prefs.setString(_ripLibraryPathKey, path);
     ref.invalidateSelf();
+  }
+}
+
+/// Whether the app can read the rip library folder.
+enum RipLibraryAccess {
+  available,
+
+  /// Not there: its drive is unplugged, or it was moved or deleted.
+  missing,
+
+  /// There, but the app may not read it. On macOS the grant that came with
+  /// choosing the folder is gone, or the path was typed.
+  denied,
+}
+
+/// Whether the rip library folder can be read right now. Available when no
+/// folder has been chosen, as there is nothing to report.
+final ripLibraryAccessProvider =
+    AsyncNotifierProvider<RipLibraryAccessNotifier, RipLibraryAccess>(
+  RipLibraryAccessNotifier.new,
+);
+
+class RipLibraryAccessNotifier extends AsyncNotifier<RipLibraryAccess> {
+  bool _allowMounting = true;
+
+  @override
+  Future<RipLibraryAccess> build() async {
+    final allowMounting = _allowMounting;
+    _allowMounting = true;
+
+    final service = ref.watch(secureBookmarkServiceProvider);
+    // Notice a drive being connected or ejected, but don't mount one the
+    // user has just ejected. A check that may mount and is still running
+    // starts over as it was: the event may be about another drive.
+    var checking = true;
+    final volumes = service.volumesChanged.listen((_) {
+      _allowMounting = checking && allowMounting;
+      ref.invalidateSelf();
+    });
+    ref.onDispose(volumes.cancel);
+
+    try {
+      final path = await ref.watch(ripLibraryPathProvider.future);
+      if (path == null || path.isEmpty) return RipLibraryAccess.available;
+      final access = await _probe(path);
+      if (access == RipLibraryAccess.available || !service.isAvailable) {
+        return access;
+      }
+      await _restore(service, allowMounting: allowMounting);
+      // Checked rather than taken from the bookmark, which follows a folder
+      // that was renamed or moved while the stored path does not.
+      return await _probe(path);
+    } finally {
+      checking = false;
+    }
+  }
+
+  /// Checks again, mounting the folder's volume if macOS can.
+  /// Returns whether the folder can now be read.
+  Future<bool> retry() async {
+    ref.invalidateSelf();
+    return await future == RipLibraryAccess.available;
+  }
+
+  /// On sandboxed macOS, re-arms the security-scoped grant captured when
+  /// the user last picked the folder, which ends with the process. A
+  /// bookmark that fails is kept, as it works again once an unplugged
+  /// drive is back.
+  Future<void> _restore(
+    SecureBookmarkService service, {
+    required bool allowMounting,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final bookmark = prefs.getString(_ripLibraryBookmarkKey);
+    if (bookmark == null) return;
+    final String? current;
+    try {
+      current = await service
+          .startAccess(bookmark, allowMounting: allowMounting)
+          .timeout(fileAccessTimeout);
+    } on TimeoutException {
+      return;
+    }
+    if (current != null &&
+        current != bookmark &&
+        // Not if the user has chosen another folder meanwhile.
+        prefs.getString(_ripLibraryBookmarkKey) == bookmark) {
+      // macOS flagged the blob as stale and issued a fresh one.
+      await prefs.setString(_ripLibraryBookmarkKey, current);
+    }
+  }
+
+  Future<RipLibraryAccess> _probe(String path) async {
+    try {
+      await Directory(path).list().isEmpty.timeout(fileAccessTimeout);
+      return RipLibraryAccess.available;
+    } on PathAccessException {
+      return RipLibraryAccess.denied;
+    } on FileSystemException {
+      return RipLibraryAccess.missing;
+    } on TimeoutException {
+      return RipLibraryAccess.missing;
+    }
   }
 }
 
@@ -271,9 +349,9 @@ class RipScanNotifier extends Notifier<RipScanState> {
       state = state.copyWith(
         status: RipScanStatus.complete,
         error: denied
-            ? 'Permission to read "$rootPath" was denied. Use Browse… next '
-                'to the library path in Settings to select the folder — '
-                'picking it there grants the app access to it.'
+            ? 'Permission to read "$rootPath" was denied. Use '
+                'Choose folder… next to the library path in Settings — '
+                'choosing it there gives the app access to it.'
             : e.toString(),
       );
     } catch (e) {

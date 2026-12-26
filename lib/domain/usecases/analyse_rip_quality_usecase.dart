@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:dart_accuraterip/dart_accuraterip.dart' as ar;
 import 'package:audio_defect_detector/audio_defect_detector.dart' as add;
 import 'package:dart_rip_log/dart_rip_log.dart' as rl;
+import 'package:mymediascanner/core/utils/file_access.dart' as file_access;
 import 'package:mymediascanner/core/utils/flac_decoder.dart';
 import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
@@ -86,10 +87,12 @@ class AnalyseRipQualityUseCase {
     IsolateRunner? isolateRunner,
     FlacMetadataReader? flacMetadataReader,
     DefectDetector? defectDetector,
+    Future<bool> Function(String path)? canReadFile,
   })  : _arClient = accurateRipClient,
         _isolateRunner = isolateRunner ?? _defaultIsolateRunner,
         _metadataReader = flacMetadataReader ?? FlacReader.readMetadata,
-        _defectDetector = defectDetector ?? _defaultDefectDetector;
+        _defectDetector = defectDetector ?? _defaultDefectDetector,
+        _canReadFile = canReadFile ?? file_access.canReadFile;
 
   static Future<R> _defaultIsolateRunner<R>(
           FutureOr<R> Function() computation) =>
@@ -109,6 +112,7 @@ class AnalyseRipQualityUseCase {
   final IsolateRunner _isolateRunner;
   final FlacMetadataReader _metadataReader;
   final DefectDetector _defectDetector;
+  final Future<bool> Function(String path) _canReadFile;
 
   /// Execute the analysis pipeline for the given album.
   ///
@@ -288,6 +292,9 @@ class AnalyseRipQualityUseCase {
         // and count the failure so it reaches the UI via the final
         // progress event rather than vanishing silently.
         failedTracks++;
+        // A file out of reach (its drive unplugged, say) tells us nothing about
+        // the rip, so leave the track as it was, still to be analysed.
+        if (!await _canReadFile(track.filePath)) continue;
         pending.add(_QualityWrite(
           track.id,
           arStatus: 'not_checked',

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/playlist_view.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_coverage_view.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_health_widgets.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_view.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
 
@@ -70,6 +71,9 @@ class _RipsScreenState extends ConsumerState<RipsScreen> {
                 });
               },
             ),
+          ),
+          const RipLibraryAccessNotice(
+            margin: EdgeInsets.fromLTRB(16, 12, 16, 4),
           ),
           const SizedBox(height: 8),
           Expanded(

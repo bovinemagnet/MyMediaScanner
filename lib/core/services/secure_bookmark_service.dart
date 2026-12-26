@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -30,15 +32,35 @@ abstract class SecureBookmarkService {
   /// Returns the bookmark that should be stored going forward — the
   /// same blob normally, or a renewed one when macOS flagged the
   /// stored blob as stale. Returns null when access could not be
-  /// restored (the caller should ask the user to re-pick the folder).
-  Future<String?> startAccess(String bookmark);
+  /// restored. That may be temporary, e.g. while the folder's drive is
+  /// unplugged, so the bookmark is worth keeping for another try.
+  ///
+  /// macOS mounts the folder's volume if it can, and may ask for a
+  /// network password. Pass false for [allowMounting] unless the user
+  /// is waiting for the folder: it would undo an eject.
+  Future<String?> startAccess(String bookmark, {bool allowMounting = true});
+
+  /// Fires when a drive or network share is mounted or unmounted.
+  Stream<void> get volumesChanged;
 }
 
 /// macOS implementation backed by the
 /// `com.mymediascanner/secure_bookmarks` method channel registered in
 /// `MainFlutterWindow.swift`.
 class MacosSecureBookmarkService implements SecureBookmarkService {
+  MacosSecureBookmarkService() {
+    if (!isAvailable) return;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'volumesChanged') _volumesChanged.add(null);
+    });
+  }
+
   static const _channel = MethodChannel('com.mymediascanner/secure_bookmarks');
+
+  final _volumesChanged = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get volumesChanged => _volumesChanged.stream;
 
   @override
   bool get isAvailable => defaultTargetPlatform == TargetPlatform.macOS;
@@ -56,11 +78,16 @@ class MacosSecureBookmarkService implements SecureBookmarkService {
   }
 
   @override
-  Future<String?> startAccess(String bookmark) async {
+  Future<String?> startAccess(
+    String bookmark, {
+    bool allowMounting = true,
+  }) async {
     if (!isAvailable) return null;
     try {
-      return await _channel
-          .invokeMethod<String>('startAccess', {'bookmark': bookmark});
+      return await _channel.invokeMethod<String>('startAccess', {
+        'bookmark': bookmark,
+        'allowMounting': allowMounting,
+      });
     } on PlatformException catch (e) {
       debugLog('SecureBookmarkService: startAccess failed: ${e.message}');
       return null;

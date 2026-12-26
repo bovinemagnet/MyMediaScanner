@@ -132,7 +132,7 @@ the first launch needs to reach Apple. Check `xcrun stapler validate`.
 
 **The App Sandbox** — the app runs sandboxed, and the rip library folder is
 only readable through the security-scoped bookmark captured when the user picks
-it with Browse…. Signing does not change that, but note that Keychain items do
+it with Choose folder…. Signing does not change that, but note that Keychain items do
 not survive relaunches of ad-hoc-signed builds, so some storage oddities seen
 in local debug builds should disappear once the app is properly signed.
 
