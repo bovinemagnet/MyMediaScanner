@@ -18,14 +18,17 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mymediascanner/core/utils/flac_decoder.dart';
 import 'package:mymediascanner/domain/entities/borrower.dart';
 import 'package:mymediascanner/domain/entities/loan.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
+import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/repositories/i_borrower_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
@@ -35,6 +38,7 @@ import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart
 import 'package:mymediascanner/domain/repositories/i_tag_repository.dart';
 import 'package:mymediascanner/presentation/providers/metadata_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/item_detail_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -52,6 +56,22 @@ class MockRipLibraryRepository extends Mock implements IRipLibraryRepository {}
 class MockTagRepository extends Mock implements ITagRepository {}
 
 class MockMetadataRepository extends Mock implements IMetadataRepository {}
+
+class _LostAccess extends RipLibraryAccessNotifier {
+  @override
+  Future<RipLibraryAccess> build() async => RipLibraryAccess.missing;
+}
+
+class _FakeAnalysis extends QualityAnalysisNotifier {
+  final analysed = <String>[];
+
+  @override
+  Future<void> analyse(
+    String ripAlbumId, {
+    FlacDecoder? decoderOverride,
+  }) async =>
+      analysed.add(ripAlbumId);
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -104,6 +124,7 @@ Widget _wrap({
   required IRipLibraryRepository ripRepo,
   required ITagRepository tagRepo,
   IMetadataRepository? metadataRepo,
+  List<Override> overrides = const [],
 }) {
   return ProviderScope(
     overrides: [
@@ -117,6 +138,7 @@ Widget _wrap({
       // Seed the item directly so tests do not depend on repository.getById
       // being called at build time.
       mediaItemProvider(item.id).overrideWith((_) async => item),
+      ...overrides,
     ],
     child: MaterialApp.router(routerConfig: _router(item.id)),
   );
@@ -208,6 +230,49 @@ void main() {
         // Cover area — no URL supplied so the placeholder icon renders.
         expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
       },
+    );
+
+    testWidgets(
+      'Check Quality leaves an album that is out of reach alone (#170)',
+      (tester) async {
+        _stubLendingProviders(loanRepo, borrowerRepo);
+        when(() => ripRepo.watchByMediaItemId(any()))
+            .thenAnswer((_) => Stream.value(const RipAlbum(
+                  id: 'rip-1',
+                  libraryPath: 'Artist/Album',
+                  trackCount: 1,
+                  totalSizeBytes: 1,
+                  lastScannedAt: 1,
+                  updatedAt: 1,
+                )));
+        final analysis = _FakeAnalysis();
+
+        await tester.pumpWidget(
+          _wrap(
+            item: _baseItem.copyWith(mediaType: MediaType.music),
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+            tagRepo: tagRepo,
+            overrides: [
+              ripLibraryAccessProvider.overrideWith(_LostAccess.new),
+              qualityAnalysisNotifierProvider.overrideWith(() => analysis),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Check Quality'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Check Quality'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Still can’t open the rip library folder'),
+            findsOneWidget);
+        expect(analysis.analysed, isEmpty);
+      },
+      variant: TargetPlatformVariant.desktop(),
     );
 
     // -----------------------------------------------------------------------

@@ -43,10 +43,18 @@ This is a platform limitation, not a bug; there is no setting to turn it on.
 == The rip library scan finds nothing, or reports an access error
 
 *macOS is the platform this catches out most often.*
-macOS runs the app in a security sandbox, so the FLAC/MP3 library folder must be chosen using the *Browse…* button next to the path field in *Settings → FLAC Library* — typing or pasting the path, even if it is completely correct, will not grant access, and the scan will find nothing or report an error.
-Use Browse… once; the app remembers the grant across restarts.
+macOS runs the app in a security sandbox, so the FLAC/MP3 library folder must be chosen using the *Choose folder…* button (the folder icon next to the path field) in *Settings → FLAC Library* — typing or pasting the path, even if it is completely correct, will not grant access, and the scan will find nothing or report an error.
+Use *Choose folder…* once; the app remembers the grant across restarts.
 
 *Windows and Linux* don't have this restriction — typing a path works normally there.
+
+If the app can't read the folder, you'll also see one of these notices on the Rips screen and in *Settings → FLAC Library*:
+
+* *Can't find the rip library folder* — if it's on an external drive, connect it (on Windows and Linux, then press *Try again*).
+If you have moved or renamed the folder, use *Choose folder…* to pick it again.
+* *No permission to open the rip library folder* — use *Choose folder…* to pick the folder again, which gives the app access.
+
+See xref:rip-library.adoc#if-the-folder-cant-be-opened[If the folder can't be opened] for more detail.
 
 Beyond that:
 

@@ -12,6 +12,7 @@ import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_album_detail_dialog.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_cover_thumb.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_health_widgets.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 
 /// Redesigned album card: cover, artist eyebrow, title, health pill,
 /// meta row, AccurateRip progress and detail chips.
@@ -192,9 +193,14 @@ class RipAlbumCard extends ConsumerWidget {
                           label: 'Analyse',
                           icon: Icons.analytics,
                           colour: colors.primary,
-                          onTap: () => ref
-                              .read(qualityAnalysisNotifierProvider.notifier)
-                              .analyse(album.id),
+                          onTap: () async {
+                            if (!await retryRipLibraryAccess(context, ref)) {
+                              return;
+                            }
+                            await ref
+                                .read(qualityAnalysisNotifierProvider.notifier)
+                                .analyse(album.id);
+                          },
                         )
                       else
                         _MiniChip(

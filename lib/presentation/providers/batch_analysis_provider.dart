@@ -41,6 +41,7 @@ class BatchAnalysisNotifier extends Notifier<BatchAnalysisState> {
   BatchAnalysisState build() => const BatchAnalysisState();
 
   void queueAlbums(List<String> albumIds) {
+    if (state.status == BatchStatus.running) return;
     final statuses = {
       for (final id in albumIds) id: AlbumAnalysisStatus.queued,
     };
@@ -55,16 +56,15 @@ class BatchAnalysisNotifier extends Notifier<BatchAnalysisState> {
 
     _cancelled = false;
     final albumIds = state.albumStatuses.keys.toList();
+    // Before the first wait, so a second tap can't start another run.
+    state = state.copyWith(status: BatchStatus.running);
 
     // Probe for the native decoder once at the start of the batch so the
     // per-album loop pays no per-iteration cost. Falls back transparently
     // when not on desktop or when the binary isn't on PATH.
     final bulkDecoder = await ref.read(bulkFlacDecoderProvider.future);
 
-    state = state.copyWith(
-      status: BatchStatus.running,
-      usingNativeDecoder: bulkDecoder != null,
-    );
+    state = state.copyWith(usingNativeDecoder: bulkDecoder != null);
 
     for (final albumId in albumIds) {
       if (_cancelled) break;
@@ -87,7 +87,10 @@ class BatchAnalysisNotifier extends Notifier<BatchAnalysisState> {
           state = state.copyWith(
             albumStatuses: {
               ...state.albumStatuses,
-              albumId: AlbumAnalysisStatus.done,
+              // analyse() reports a failure in its state, not by throwing.
+              albumId: ref.read(qualityAnalysisNotifierProvider).error == null
+                  ? AlbumAnalysisStatus.done
+                  : AlbumAnalysisStatus.error,
             },
           );
         }

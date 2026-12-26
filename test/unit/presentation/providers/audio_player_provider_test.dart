@@ -12,13 +12,27 @@ import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/core/services/audio/audio_player_service.dart';
 import 'package:mymediascanner/core/services/audio/replay_gain_service.dart';
+import 'package:mymediascanner/domain/entities/queue_item.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
+import 'package:mymediascanner/presentation/providers/queue_provider.dart';
 import 'package:mymediascanner/presentation/providers/replay_gain_provider.dart';
+import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockAudioPlayerService extends Mock implements AudioPlayerService {}
+
+class _FakeAccess extends RipLibraryAccessNotifier {
+  bool retried = false;
+  RipLibraryAccess current = RipLibraryAccess.available;
+
+  @override
+  Future<RipLibraryAccess> build() async => current;
+
+  @override
+  Future<bool> retry() async => retried = true;
+}
 
 void main() {
   setUpAll(() {
@@ -74,9 +88,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  ProviderContainer makeContainer() {
+  ProviderContainer makeContainer({
+    Future<bool> Function(String path)? canReadFile,
+    RipLibraryAccessNotifier Function()? access,
+  }) {
     final container = ProviderContainer(
       overrides: [
+        canReadAudioFileProvider
+            .overrideWithValue(canReadFile ?? (_) async => true),
+        ripLibraryAccessProvider.overrideWith(access ?? _FakeAccess.new),
         audioPlayerServiceProvider.overrideWithValue(mockService),
         // Override ReplayGain providers with deterministic defaults so that
         // setVolume() tests are not affected by async SharedPreferences loads.
@@ -171,6 +191,120 @@ void main() {
             tracks: testTracks,
             startIndex: 0,
           )).called(1);
+    });
+
+    group('when the file to play is missing (#170)', () {
+      setUp(() {
+        when(() => mockService.playAlbum(
+              album: any(named: 'album'),
+              tracks: any(named: 'tracks'),
+              startIndex: any(named: 'startIndex'),
+            )).thenAnswer((_) async {});
+        when(() => mockService.playTracks(
+              album: any(named: 'album'),
+              tracks: any(named: 'tracks'),
+            )).thenAnswer((_) async {});
+      });
+
+      test('playAlbum reports it and leaves the player alone', () async {
+        final container = makeContainer(canReadFile: (_) async => false);
+
+        await container.read(playbackActionProvider.notifier).playAlbum(
+            album: testAlbum, tracks: testTracks, startIndex: 1);
+
+        expect(container.read(missingTrackProvider)?.track, testTracks[1]);
+        expect(container.read(nowPlayingProvider).album, isNull);
+        expect(container.read(queueProvider).items, isEmpty);
+        verifyNever(() => mockService.playAlbum(
+              album: any(named: 'album'),
+              tracks: any(named: 'tracks'),
+              startIndex: any(named: 'startIndex'),
+            ));
+      });
+
+      test('playPlaylist reports it and leaves the player alone', () async {
+        final container = makeContainer(canReadFile: (_) async => false);
+
+        await container.read(playbackActionProvider.notifier).playPlaylist([
+          QueueItem(track: testTracks[0], album: testAlbum),
+        ]);
+
+        expect(container.read(missingTrackProvider)?.track, testTracks[0]);
+        expect(container.read(queueProvider).items, isEmpty);
+        verifyNever(() => mockService.playTracks(
+              album: any(named: 'album'),
+              tracks: any(named: 'tracks'),
+            ));
+      });
+
+      test('plays once reconnecting the library brings it back', () async {
+        final access = _FakeAccess();
+        final container = makeContainer(
+          canReadFile: (_) async => access.retried,
+          access: () => access,
+        );
+
+        await container
+            .read(playbackActionProvider.notifier)
+            .playAlbum(album: testAlbum, tracks: testTracks);
+
+        expect(container.read(missingTrackProvider), isNull);
+        expect(container.read(nowPlayingProvider).album, testAlbum);
+      });
+
+      test('playing a file that is back clears the notice', () async {
+        // Windows and Linux don't say when a drive is connected.
+        final access = _FakeAccess()..current = RipLibraryAccess.missing;
+        final container = makeContainer(access: () => access);
+        container.listen(ripLibraryAccessProvider, (_, _) {});
+        await container.read(ripLibraryAccessProvider.future);
+
+        access.current = RipLibraryAccess.available;
+        await container
+            .read(playbackActionProvider.notifier)
+            .playAlbum(album: testAlbum, tracks: testTracks);
+
+        expect(await container.read(ripLibraryAccessProvider.future),
+            RipLibraryAccess.available);
+      });
+
+      test('the album asked for last wins, however slow the first', () async {
+        final slow = Completer<bool>();
+        final container = makeContainer(
+          canReadFile: (path) =>
+              path == testTracks[0].filePath ? slow.future : Future.value(true),
+        );
+        final actions = container.read(playbackActionProvider.notifier);
+        const other = RipAlbum(
+          id: 'album-2',
+          libraryPath: '/music/album2',
+          trackCount: 1,
+          totalSizeBytes: 1,
+          lastScannedAt: 1,
+          updatedAt: 1,
+        );
+
+        final first = actions.playAlbum(album: testAlbum, tracks: testTracks);
+        await actions.playAlbum(album: other, tracks: [testTracks[1]]);
+        slow.complete(true);
+        await first;
+
+        expect(container.read(nowPlayingProvider).album, other);
+      });
+
+      test('a second failure is reported again', () async {
+        final container = makeContainer(canReadFile: (_) async => false);
+        var reports = 0;
+        container.listen(missingTrackProvider, (_, _) => reports++);
+        final actions = container.read(playbackActionProvider.notifier);
+
+        await actions.playAlbum(album: testAlbum, tracks: testTracks);
+        await container.pump();
+        await actions.playAlbum(album: testAlbum, tracks: testTracks);
+        await container.pump();
+
+        expect(reports, 2);
+      });
     });
 
     test('pause_delegatesToService', () async {

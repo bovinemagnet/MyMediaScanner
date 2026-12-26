@@ -37,6 +37,7 @@ import 'package:mymediascanner/presentation/widgets/delete_item_confirmation.dar
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/tmdb_account_controls_section.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
 import 'package:mymediascanner/presentation/widgets/tmdb_bridge_badge.dart';
 
 class ItemDetailScreen extends ConsumerWidget {
@@ -718,8 +719,11 @@ class _RipStatusSection extends ConsumerWidget {
                           )
                         else
                           FilledButton.tonal(
-                            onPressed: () {
-                              ref
+                            onPressed: () async {
+                              if (!await retryRipLibraryAccess(context, ref)) {
+                                return;
+                              }
+                              await ref
                                   .read(
                                     qualityAnalysisNotifierProvider.notifier,
                                   )

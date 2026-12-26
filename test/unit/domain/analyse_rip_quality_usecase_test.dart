@@ -91,6 +91,7 @@ void main() {
       flacDecoder: mockFlacDecoder,
       accurateRipClient: mockArClient,
       isolateRunner: _syncIsolateRunner,
+      canReadFile: (_) async => true,
     );
   });
 
@@ -938,6 +939,7 @@ FILE "Album.flac" WAVE
           flacMetadataReader: (path) async => FlacMetadata(
               totalSamples: (samples ?? (_) => imageSamples)(path)),
           defectDetector: detector,
+          canReadFile: (_) async => true,
         ).execute('album-1').toList();
       }
 
@@ -1280,6 +1282,7 @@ FILE "2.flac" WAVE
           isolateRunner: _syncIsolateRunner,
           flacMetadataReader: (path) async => FlacMetadata(
               totalSamples: sectors[File(path).uri.pathSegments.last]! * 588),
+          canReadFile: (_) async => true,
         ).execute('album-1').drain<void>();
         return written;
       }
@@ -1412,6 +1415,36 @@ FILE "2.flac" WAVE
               arStatus: 'not_checked',
               qualityCheckedAt: any(named: 'qualityCheckedAt'),
             )).called(1);
+      });
+
+      test('leaves tracks alone when their files are missing (#170)', () async {
+        // An unplugged drive says nothing about the rip. Stamping the
+        // tracks as checked would keep "Analyse All" from ever going back
+        // to them, and lose an earlier result.
+        when(() => mockRepo.getTracksForAlbum('album-1')).thenAnswer(
+            (_) async => [
+                  _track(id: 'track-1', trackNumber: 1),
+                  _track(id: 'track-2', trackNumber: 2),
+                ]);
+        when(() => mockFlacDecoder.isAvailable())
+            .thenAnswer((_) async => true);
+        when(() => mockFlacDecoder.decode(any()))
+            .thenThrow(const FlacDecodeException('no such file'));
+
+        final events = await AnalyseRipQualityUseCase(
+          repository: mockRepo,
+          flacDecoder: mockFlacDecoder,
+          accurateRipClient: mockArClient,
+          isolateRunner: _syncIsolateRunner,
+          canReadFile: (_) async => false,
+        ).execute('album-1').toList();
+
+        expect(events.last.failedTracks, 2);
+        verifyNever(() => mockRepo.updateTrackQuality(
+              any(),
+              arStatus: any(named: 'arStatus'),
+              qualityCheckedAt: any(named: 'qualityCheckedAt'),
+            ));
       });
 
       test('execute_withHealthyPipeline_reportsZeroFailedTracks', () async {
