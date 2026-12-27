@@ -307,3 +307,6 @@ Run `flutter analyze` in addition to `flutter test` to catch static analysis war
 ----
 flutter analyze && flutter test
 ----
+
+The "Integration tests (Linux)" job in `.github/workflows/ci.yml` runs `flutter test integration_test -d linux` under `xvfb-run`, which provides a virtual display.
+It runs on every pull request to `main` and on every push to `main`.
