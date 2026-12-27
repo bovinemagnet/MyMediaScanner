@@ -214,6 +214,7 @@ void main() {
 
       expect(find.text('3 of 5 owned'), findsOneWidget);
       expect(find.text('60% complete'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
     });
 
     testWidgets(
@@ -228,12 +229,16 @@ void main() {
           .thenAnswer((_) => Stream.value(<String>[]));
 
       await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
-      // Use pump(Duration) rather than pumpAndSettle because a null-value
-      // LinearProgressIndicator is indeterminate and animates forever.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
 
       expect(find.text('4 owned (total unknown)'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      // The panel still spans the page (800 wide, 16 padding each side).
+      final panel = find.ancestor(
+        of: find.text('4 owned (total unknown)'),
+        matching: find.byType(Container),
+      );
+      expect(tester.getSize(panel.first).width, 768);
     });
 
     testWidgets(

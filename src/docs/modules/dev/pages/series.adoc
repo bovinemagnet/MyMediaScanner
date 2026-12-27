@@ -134,8 +134,7 @@ Each series card displays:
 * Series name.
 * Source and media type.
 * Owned count, shown as "N owned", or "N of M owned" when a total is known.
-* A completeness progress bar.
-  While the total is unknown, the bar has no value and so animates as an indeterminate indicator.
+* A completeness progress bar, which is left out while the total is unknown.
 
 Tapping a series card navigates to `/series/:id`, the series detail screen.
 It shows the same count, marked "(total unknown)" when there is no total, and lists the owned items in the series under *Owned entries*.

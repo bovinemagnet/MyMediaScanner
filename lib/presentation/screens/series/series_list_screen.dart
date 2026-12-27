@@ -1,5 +1,5 @@
-// Series list — grid of every detected franchise/collection with a
-// completeness bar.
+// Series list — grid of every detected series, with a completeness bar
+// when its total is known.
 //
 // Author: Paul Snow
 // Since: 0.0.0
@@ -34,8 +34,8 @@ class SeriesListScreen extends ConsumerWidget {
               const ScreenHeader(
                 title: 'Series',
                 subtitle:
-                    'Franchises and collections detected from your media '
-                    'metadata, with completeness percentages.',
+                    'Related releases grouped from your media metadata, '
+                    'and how many you own in each.',
               ),
             Expanded(
               child: asyncSeries.when(
@@ -49,9 +49,9 @@ class SeriesListScreen extends ConsumerWidget {
                     return const EmptyState(
                       icon: Icons.collections_bookmark_outlined,
                       message:
-                          'No series yet\nSeries populate automatically as '
-                          'items with collection or release-group metadata '
-                          'are saved.',
+                          'No series yet\nSeries populate automatically '
+                          'when you scan and save a music release that is '
+                          'found on MusicBrainz.',
                     );
                   }
                   return _SeriesGrid(series: series);
@@ -131,14 +131,17 @@ class _SeriesCard extends StatelessWidget {
                   : '${entry.ownedCount} owned',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: completeness,
-                minHeight: 6,
+            // Without a value the indicator would animate as if loading.
+            if (completeness != null) ...[
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: completeness,
+                  minHeight: 6,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
