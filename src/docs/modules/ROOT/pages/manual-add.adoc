@@ -105,6 +105,7 @@ Whatever comes out of the cover photo is only a starting point for the same *Sea
 == Saving
 
 Tap *Save to Collection* when you're happy with the form.
+If you want the item but don't own it yet, tap *Save to Wishlist* below it instead, which adds it to your xref:wishlist.adoc[wishlist] and opens that screen.
 Items added this way get an internal placeholder identifier in place of a real barcode, so features that depend on having a barcode — duplicate checking, sync, and so on — keep working normally even though the item was never scanned.
 
 == Related pages

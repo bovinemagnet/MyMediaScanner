@@ -17,7 +17,8 @@ If you have not added anything yet, the screen shows a short prompt to scan or a
 There are two ways to add something to the wishlist:
 
 Scan or manual add::
-When you scan a barcode or add an item by hand, the confirmation screen lets you choose whether to save it to your collection or straight to your wishlist, instead of always saving it as owned.
+When you scan, the *Collection* / *Wishlist* toggle on the scan screen sets where the item is saved, and the save button on the confirmation screen is labelled to match.
+When you add an item by hand, use the *Save to Wishlist* button below *Save to Collection* on the form.
 See xref:scanning.adoc[Scanning] and xref:manual-add.adoc[Manual Add].
 
 Wishlist suggestions::

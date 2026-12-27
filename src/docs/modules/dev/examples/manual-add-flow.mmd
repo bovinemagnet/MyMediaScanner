@@ -9,7 +9,8 @@ flowchart TD
     %% ── API key guards ────────────────────────────────────────────
     NeedsTmdb{"TMDB API key\nconfigured?"}
     SnackbarTmdb(["Snackbar: 'TMDB API key\nrequired in Settings'"])
-    SnackbarGame(["Snackbar: 'Online lookup for\ngames is not yet supported'\n(issue #57)"])
+    NeedsTwitch{"Twitch Client ID and\nSecret configured?"}
+    SnackbarGame(["Snackbar: 'Twitch Client ID and Secret\nrequired in Settings to search\nfor games (IGDB).'"])
 
     %% ── Query construction ────────────────────────────────────────
     BuildQuery["Trim title + subtitle\n(skip blanks)\nspace-join → query string"]
@@ -34,7 +35,7 @@ flowchart TD
     SnackbarNotFound(["Snackbar: 'No matches found online'"])
 
     %% ── End state ─────────────────────────────────────────────────
-    FormReady(["Form populated\nUser reviews and taps\n'Save to Collection'\n→ SaveMediaItemUseCase"])
+    FormReady(["Form populated\nUser reviews and taps\n'Save to Collection' or 'Save to Wishlist'\n→ SaveMediaItemUseCase\n(SaveTmdbOnlyUseCase if 'TMDB only')"])
 
     %% ── Wiring ────────────────────────────────────────────────────
     Start --> CheckType
@@ -43,7 +44,9 @@ flowchart TD
     NeedsTmdb -- "no key" --> SnackbarTmdb
     NeedsTmdb -- "key present" --> BuildQuery
 
-    CheckType -- "Game" --> SnackbarGame
+    CheckType -- "Game" --> NeedsTwitch
+    NeedsTwitch -- "no keys" --> SnackbarGame
+    NeedsTwitch -- "keys present" --> BuildQuery
 
     CheckType -- "Music" --> BuildQuery
     CheckType -- "Book" --> BuildQuery
@@ -76,3 +79,4 @@ flowchart TD
     style ApplyMetaMulti fill:#1a4a3a,color:#aaffcc,stroke:#44aa88
     style BottomSheet fill:#4a4a1a,color:#ffeeaa,stroke:#888822
     style NeedsTmdb fill:#4a4a1a,color:#ffeeaa,stroke:#888822
+    style NeedsTwitch fill:#4a4a1a,color:#ffeeaa,stroke:#888822

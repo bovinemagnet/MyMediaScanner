@@ -33,12 +33,16 @@ Each row shows the item's cover, title, subtitle, year, and a *Mark owned* icon 
 
 === Adding Items to the Wishlist
 
-There are two entry points for adding an item to the wishlist:
+There are three entry points for adding an item to the wishlist:
 
 Scan screen::
 The scan screen has a *Collection* / *Wishlist* toggle that sets where items are saved.
 When it is set to *Wishlist*, the save button on the metadata confirmation screen reads *Save to Wishlist*.
 `SaveMediaItemUseCase` is called with `ownershipStatus = OwnershipStatus.wishlist`.
+
+Manual add::
+The xref:manual-add.adoc[Manual Add] form has a *Save to Wishlist* button below *Save to Collection*.
+It calls `SaveMediaItemUseCase` with `ownershipStatus = OwnershipStatus.wishlist`, confirms with "<title> added to wishlist", and opens `/wishlist`.
 
 Wishlist suggestions::
 The *Wishlist* button on any suggestion card (see below).
@@ -104,4 +108,4 @@ If you mark an item as owned on one device while another device still shows it a
 
 * xref:recommendations.adoc[Recommendations Engine] — scoring weights, `TasteProfileBuilder`, and `RecommendationReasons`
 * xref:api-configuration.adoc[API Configuration] — how to configure your TMDB key
-* xref:series.adoc[Series and Franchise Grouping] — how items are grouped into series and how completeness is tracked
+* xref:series.adoc[Series and Franchise Grouping] — how items are grouped into series
