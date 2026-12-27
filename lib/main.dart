@@ -9,6 +9,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:mymediascanner/app/app.dart';
 import 'package:mymediascanner/core/utils/window_manager_helper.dart';
 import 'package:marionette_flutter/marionette_flutter.dart';
+import 'package:marionette_material/marionette_material.dart';
 
 // FFI binding for setlocale — required by MPV on Linux.
 typedef _SetLocaleC =
@@ -31,7 +32,9 @@ void _fixLocaleForMpv() {
 
 void main() async {
   if (kDebugMode) {
-    MarionetteBinding.ensureInitialized();
+    MarionetteBinding.ensureInitialized(
+      const MarionetteConfiguration().withMaterialUi(),
+    );
   } else {
     WidgetsFlutterBinding.ensureInitialized();
   }
