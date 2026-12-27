@@ -58,6 +58,64 @@ jobs:
       - name: Run tests
         run: flutter test
 
+  # Drives the whole app on a virtual display. Nothing else runs these tests,
+  # and they once stayed broken for months unnoticed (#147).
+  integration-tests:
+    name: Integration tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The build packages are those of release-linux.yml, which says what
+      # needs them. xvfb is the display.
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            ninja-build \
+            libgtk-3-dev \
+            libblkid-dev \
+            liblzma-dev \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            libsecret-1-dev \
+            xvfb
+
+      - name: Read pinned Flutter version
+        shell: bash
+        run: echo "FLUTTER_VERSION=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_ENV"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run code generation
+        timeout-minutes: 10
+        run: dart run build_runner build
+
+      - name: Run integration tests
+        timeout-minutes: 30
+        run: >-
+          xvfb-run --auto-servernum
+          --server-args="-screen 0 1920x1080x24"
+          flutter test integration_test -d linux
+
   # analyse-and-test never compiles native code, so a Flutter or plugin
   # release that raises the Android toolchain floor (#144) would otherwise
   # only surface when a release build fails.

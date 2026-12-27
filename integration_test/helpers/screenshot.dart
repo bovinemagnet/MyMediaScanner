@@ -80,7 +80,12 @@ Future<ScreenshotResources> pumpScreenshotApp(WidgetTester tester) async {
     ),
   );
 
-  addTearDown(() => db.close());
+  // As in pumpTestApp: after a failure, closing the database under the
+  // mounted app hangs the run.
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await db.close();
+  });
   return (db: db, storage: storage);
 }
 

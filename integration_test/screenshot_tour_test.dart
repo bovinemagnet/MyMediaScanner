@@ -139,15 +139,18 @@ void main() {
         title: 'The Dark Forest',
         mediaType: 'book',
         barcode: '9780765377081',
+        ownershipStatus: 'wishlist',
       );
       await seedSingleItem(
         res.db,
         title: 'Death\u2019s End',
         mediaType: 'book',
         barcode: '9780765377104',
+        ownershipStatus: 'wishlist',
       );
       await tester.pumpAndSettle(const Duration(seconds: 1));
       if (await _tapSidebar(tester, 'Wishlist')) {
+        expect(find.text('The Dark Forest'), findsOneWidget);
         await takeScreenshot(tester, '10-wishlist');
       }
     });

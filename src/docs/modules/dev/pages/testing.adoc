@@ -2,7 +2,7 @@
 include::_attributes.adoc[]
 :description: Run, structure, and extend the MyMediaScanner test suite.
 
-MyMediaScanner maintains approximately 729 tests (683 unit/widget and 46 integration tests) covering domain logic, the data layer, presentation providers, and widgets.
+MyMediaScanner maintains unit and widget tests covering domain logic, the data layer, presentation providers, and widgets, together with integration tests covering user flows.
 The project follows a test-driven development approach, particularly for changes to existing functionality.
 
 == Running Tests
@@ -204,6 +204,7 @@ integration_test/
     test_app.dart          <1>
     seed_data.dart         <2>
     mock_secure_storage.dart <3>
+    screenshot.dart        <4>
   app_launch_test.dart
   batch_editor_test.dart
   collection_delete_test.dart
@@ -214,21 +215,26 @@ integration_test/
   lending_test.dart
   master_detail_test.dart
   navigation_test.dart
+  playlist_test.dart
+  rips_enhancements_test.dart
   rips_screen_test.dart
+  screenshot_tour_test.dart
   settings_test.dart
   shelf_crud_test.dart
   tags_test.dart
+  tmdb_account_sync_test.dart
 ----
 <1> Bootstrap helper that constructs a `ProviderScope` with an in-memory database and mocked secure storage.
 <2> Utility to seed the in-memory database with fixture data before a test scenario.
 <3> Replaces `flutter_secure_storage` with an in-memory map to avoid platform channel calls during testing.
+<4> Pumps the app at a fixed desktop size and writes screen captures to `build/screenshots/`.
 
 === Coverage
 
 The integration suite covers:
 
 * App launch and initial state
-* Sidebar and bottom-nav navigation between all branches
+* Sidebar navigation to every destination
 * Collection flow: display, search, media type filter, and reactive updates
 * Collection delete: item deletion via detail panel with confirmation
 * Dashboard interactions: stats cards, recent additions, View All navigation, reactivity
@@ -241,10 +247,26 @@ The integration suite covers:
 * Lending: borrower CRUD, search, active loan badge, and deletion
 * Master-detail layout: split view rendering, item selection, close, and panel switching
 * Tags: tag creation via dialog, pre-existing tag display, and toggle assignment
+* Playlists: the Playlists segment on the Rips screen, and seeded albums in the library view
+* Rips enhancements: multi-select mode, ReplayGain settings, and the collection rip filter chip
+* Screenshot tour: captures the main screens for use in the documentation
+* TMDB account sync: connect, import, rating push, and TMDB-only saves at repository level, with a mocked API
 
 === Running Integration Tests
 
-Integration tests must be run individually per file against a target device or platform:
+Run every integration test file with one command:
+
+[source,bash]
+----
+flutter test integration_test -d macos
+----
+
+Use `linux` or `windows` in place of `macos` on those platforms.
+The app is rebuilt for each file, so a full run takes about 10 minutes on an Apple Silicon Mac.
+The app windows open and close during the run.
+The tests use an in-memory database and mocked secure storage and preferences, so your own collection is untouched.
+
+To run a single file:
 
 [source,bash]
 ----
@@ -253,7 +275,8 @@ flutter test integration_test/collection_flow_test.dart -d linux
 
 Replace `linux` with the target platform identifier (`macos`, `windows`, `android`, `ios`).
 
-NOTE: Unlike unit and widget tests, integration tests cannot be run with a bare `flutter test` command because they require a running device or platform environment.
+NOTE: A bare `flutter test` command runs only the tests under `test/`.
+Integration tests must be named explicitly and need a target device or platform.
 
 == Benchmarks
 
@@ -284,3 +307,6 @@ Run `flutter analyze` in addition to `flutter test` to catch static analysis war
 ----
 flutter analyze && flutter test
 ----
+
+The "Integration tests (Linux)" job in `.github/workflows/ci.yml` runs `flutter test integration_test -d linux` under `xvfb-run`, which provides a virtual display.
+It runs on every pull request to `main` and on every push to `main`.

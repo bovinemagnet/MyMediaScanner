@@ -49,6 +49,7 @@ Future<String> seedSingleItem(
   String mediaType = 'film',
   String barcode = '9780141036144',
   String barcodeType = 'ean13',
+  String ownershipStatus = 'owned',
   int? year,
 }) async {
   final itemId = id ?? _uuid.v4();
@@ -60,6 +61,7 @@ Future<String> seedSingleItem(
       barcodeType: Value(barcodeType),
       mediaType: Value(mediaType),
       title: Value(title),
+      ownershipStatus: Value(ownershipStatus),
       dateAdded: Value(now),
       dateScanned: Value(now),
       updatedAt: Value(now),
