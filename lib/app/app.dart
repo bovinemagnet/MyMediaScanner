@@ -118,12 +118,7 @@ class _AppState extends ConsumerState<App> {
       routerConfig: router,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
-      // Not AppLocalizations.localizationsDelegates: gen-l10n still emits the
-      // flutter_localizations delegates, which material_ui does not read.
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
