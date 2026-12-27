@@ -9,6 +9,8 @@
 // Since: 0.0.0
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +84,7 @@ MediaItem _item({
 /// Builds the widget tree.
 ///
 /// [seriesEntries]  – what [allSeriesProvider] emits.
-/// [itemIds]        – what [seriesRepositoryProvider.getMediaItemIds] returns.
+/// [itemIds]        – what [seriesRepositoryProvider.watchOwnedItemIds] returns.
 /// [items]          – [MediaItem] objects fetched by id (via [mediaItemRepositoryProvider]).
 Widget _wrap(
   MockSeriesRepository seriesRepo,
@@ -139,8 +141,8 @@ void main() {
       final item1 = _item(id: 'i1', title: 'Iron Man', position: 1);
       final item2 = _item(id: 'i2', title: 'The Incredible Hulk', position: 2);
 
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => ['i1', 'i2']);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(['i1', 'i2']));
       when(() => mockMediaRepo.getById('i1')).thenAnswer((_) async => item1);
       when(() => mockMediaRepo.getById('i2')).thenAnswer((_) async => item2);
 
@@ -159,6 +161,26 @@ void main() {
       expect(find.text('#2'), findsOneWidget);
     });
 
+    testWidgets('lists an item as soon as it becomes owned', (tester) async {
+      final ids = StreamController<List<String>>();
+      addTearDown(ids.close);
+      when(() => mockSeriesRepo.watchAllWithCounts())
+          .thenAnswer((_) => Stream.value([_withCounts()]));
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => ids.stream);
+      when(() => mockMediaRepo.getById('i1'))
+          .thenAnswer((_) async => _item(id: 'i1', title: 'Iron Man'));
+
+      await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
+      ids.add([]);
+      await tester.pumpAndSettle();
+      expect(find.text('No owned entries yet.'), findsOneWidget);
+
+      ids.add(['i1']);
+      await tester.pumpAndSettle();
+      expect(find.text('Iron Man'), findsOneWidget);
+    });
+
     testWidgets(
         'shows "No owned entries yet" when the items list is empty',
         (tester) async {
@@ -166,8 +188,8 @@ void main() {
 
       when(() => mockSeriesRepo.watchAllWithCounts())
           .thenAnswer((_) => Stream.value([entry]));
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => <String>[]);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(<String>[]));
 
       await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
       await tester.pumpAndSettle();
@@ -184,8 +206,8 @@ void main() {
 
       when(() => mockSeriesRepo.watchAllWithCounts())
           .thenAnswer((_) => Stream.value([entry]));
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => <String>[]);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(<String>[]));
 
       await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
       await tester.pumpAndSettle();
@@ -202,8 +224,8 @@ void main() {
 
       when(() => mockSeriesRepo.watchAllWithCounts())
           .thenAnswer((_) => Stream.value([entry]));
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => <String>[]);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(<String>[]));
 
       await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
       // Use pump(Duration) rather than pumpAndSettle because a null-value
@@ -223,8 +245,8 @@ void main() {
       when(() => mockSeriesRepo.watchAllWithCounts())
           .thenAnswer((_) => Stream.value([other]));
       // seriesItemsProvider will still be called but can return empty.
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => <String>[]);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(<String>[]));
 
       await tester.pumpWidget(_wrap(mockSeriesRepo, mockMediaRepo));
       await tester.pumpAndSettle();
@@ -239,8 +261,8 @@ void main() {
 
       when(() => mockSeriesRepo.watchAllWithCounts())
           .thenAnswer((_) => Stream.value([entry]));
-      when(() => mockSeriesRepo.getMediaItemIds(_kSeriesId))
-          .thenAnswer((_) async => ['tap1']);
+      when(() => mockSeriesRepo.watchOwnedItemIds(_kSeriesId))
+          .thenAnswer((_) => Stream.value(['tap1']));
       when(() => mockMediaRepo.getById('tap1')).thenAnswer(
           (_) async => _item(id: 'tap1', title: 'Tappable Film', position: 1));
 

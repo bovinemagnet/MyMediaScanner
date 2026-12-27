@@ -2,16 +2,18 @@
 Paul Snow
 0.0.0
 include::_attributes.adoc[]
-:description: Group media items into series and franchises, track collection completeness, and surface gaps in your collection.
+:description: Group media items into series and count how many items you own in each.
 
-Series grouping lets you link individual media items to a named series or franchise — for example a film collection, a music release group, or a television run — and visualise how complete your ownership of that series is.
+Series grouping links individual media items to a named series and shows how many of them you own.
+At present the only series the app records are music release groups from MusicBrainz, for example the different editions of one album.
 
-image::screenshots/11-series.png[Series screen listing grouped releases with completion counts, role=screenshot, width=720]
+image::screenshots/11-series.png[Series screen on desktop before any series has been recorded, role=screenshot, width=720]
 
 == Overview
 
 A *series* is a named grouping of related releases identified by a qualified external ID.
-Each item in the catalogue may belong to at most one series and carries an optional `series_position` to define its order within that series.
+Each item in the catalogue may belong to at most one series.
+It also has a `series_position` column, reserved for its order within that series, which no metadata lookup fills in yet.
 
 Series data is introduced in schema version 14 via two additions: a new `series` table and two new columns on `media_items`.
 
@@ -25,31 +27,31 @@ Series data is introduced in schema version 14 via two additions: a new `series`
 
 | `id`
 | TEXT PK
-| UUID v4, generated on creation.
+| UUID v7, generated on creation.
 
 | `external_id`
 | TEXT UNIQUE
-| Qualified external identifier, e.g. `tmdb:131635` (TMDB collection ID) or `mb:rg-42` (MusicBrainz release-group MBID). Used as the dedup key when upserting from metadata.
+| Qualified external identifier, e.g. `mb:<release-group MBID>`. Used as the dedup key when upserting from metadata.
 
 | `name`
 | TEXT
-| Display name of the series or franchise.
-
-| `description`
-| TEXT
-| Optional synopsis or description sourced from the upstream API.
+| Display name of the series.
 
 | `media_type`
 | TEXT
-| Media type the series belongs to: `film`, `tv`, `music`, etc.
+| Media type of the item whose save created or last updated the series, e.g. `music`.
 
-| `total_items`
+| `source`
+| TEXT
+| Provider, taken from the prefix of `external_id`, e.g. `mb`.
+
+| `total_count`
 | INTEGER
-| Total number of official releases in the series as reported by the upstream source. `NULL` if unknown.
+| Number of entries in the series. Reserved: nothing fills it in yet, so it is `NULL` and the total is shown as unknown.
 
 | `updated_at`
 | INTEGER
-| Unix epoch (ms) of the last local modification.
+| Unix epoch (ms) of the last modification.
 
 | `deleted`
 | INTEGER
@@ -65,80 +67,80 @@ Two nullable columns are added to `media_items`:
 | Column | Type | Description
 
 | `series_id`
-| TEXT FK
-| References `series.id`. `NULL` when the item has no known series affiliation.
+| TEXT
+| Holds a `series.id`, without a database-level foreign key. `NULL` when the item has no known series affiliation.
 
 | `series_position`
-| REAL
-| Numeric position within the series (e.g. `1.0`, `2.0`, `2.5` for an interquel). `NULL` if the position is unknown.
+| INTEGER
+| Position within the series. Reserved: no metadata lookup fills it in yet, so it is `NULL`.
 |===
-
-The `series_position` column is `REAL` rather than `INTEGER` to accommodate supplementary entries (novelisations, special editions, side-stories) that sit between canonical instalments.
 
 == Metadata Sources
 
-Series links are resolved at save time by `ResolveSeriesUseCase`, which is invoked automatically by `saveMediaItemUseCaseProvider` after a successful metadata lookup.
-
-=== TMDB belongs_to_collection
-
-When TMDB returns a `belongs_to_collection` object on a `/movie/:id` response, `ResolveSeriesUseCase` upserts a `series` row keyed on `tmdb:<collection_id>` and sets the item's `series_id`.
-
-The `series_position` for film collections is derived from the release date ordering of the full collection, obtained via the TMDB `/collection/:id` endpoint.
-This endpoint is called once per unique collection and its result is cached for 30 days.
+`ResolveSeriesUseCase` links an item to a series when its `MetadataResult` carries both `seriesExternalId` and `seriesName`.
 
 === MusicBrainz Release Groups
 
-MusicBrainz release group membership is promoted from `extra_metadata` for music items that were resolved via the MusicBrainz API.
-The release-group MBID is used to construct the qualified external ID `mb:<release-group-mbid>`.
-`series_position` for release groups reflects the release date ordering of the group's official releases.
-
-NOTE: Release group data is fetched from the MusicBrainz `/release-group/:mbid` endpoint.
+`MusicBrainzMapper.fromRelease` sets `seriesExternalId` to `mb:<release-group MBID>` and `seriesName` to the release group title.
+The release group is part of the MusicBrainz release response (the release lookup requests `inc=release-groups`), so no separate release-group request is made for series data.
 No MusicBrainz API key is required.
+
+=== TMDB Collections
+
+`TmdbMapper.enrichWithMovieDetail` can set the series fields from a movie's `belongs_to_collection`, but nothing in the app calls it yet.
+Film collections are therefore not recorded as series.
 
 == ResolveSeriesUseCase
 
+`saveMediaItemUseCaseProvider` passes `ResolveSeriesUseCase` to `SaveMediaItemUseCase`, so it runs as part of a save.
+In practice, a series is recorded when a MusicBrainz result is saved from the metadata confirmation screen.
+The following paths do not record one:
+
+* Manual Add, because the form does not copy the series fields from an online search.
+* Batch saving and import, which construct `SaveMediaItemUseCase` without the resolver.
+* Refreshing an item's metadata, which constructs `RefreshMetadataUseCase` without the resolver.
+
 `ResolveSeriesUseCase` follows this sequence:
 
-. Extract the series hint from the resolved `MetadataResult` (TMDB collection or MusicBrainz release group).
-. If no hint is present, return without modifying the item.
-. Compute the qualified `external_id`.
-. Call `SeriesDao.upsertByExternalId` — if a matching row already exists it is updated; otherwise a new row is inserted.
-. Set `media_items.series_id` and `media_items.series_position` on the saved item.
+. Read `seriesExternalId` and `seriesName` from the `MetadataResult`.
+. If either is missing, return the item unchanged.
+. Take the `source` from the prefix of the external ID.
+. Call `ISeriesRepository.upsert`.
++
+`SeriesRepositoryImpl.upsert` looks up the external ID, updates the matching row or inserts a new one, and writes a sync log entry.
+. Set `series_id` and `series_position` on the saved item.
 
-`ResolveSeriesUseCase` is idempotent: running it again on an already-linked item updates the series metadata but does not create duplicate rows.
+Running it again for the same external ID updates the series row and does not create a duplicate.
 
 == SeriesDao
 
-`SeriesDao` exposes the following queries:
+`SeriesDao` exposes `watchAll`, `getById`, `updatedAtByIds`, `findByExternalId`, `upsert`, `softDelete` and the two streams below.
 
 `watchSeriesWithCounts()`::
-Streams a list of all non-deleted series rows, each annotated with:
-+
-* `owned_count` — number of non-deleted, non-wishlist items linked to this series.
-* `wishlist_count` — number of wishlist items.
-* `completeness` — `owned_count / total_items` as a fraction from `0.0` to `1.0`, or `NULL` if `total_items` is unknown.
-+
-Wishlist items are excluded from `owned_count` so that completeness reflects only items you physically own.
+Streams all non-deleted series, ordered by name, each with the number of non-deleted items linked to it whose `ownership_status` is `owned`.
+Wishlist items are not counted.
+`SeriesWithCounts.completeness` divides that count by `total_count`, capped at `1.0`, and is `null` when the total is unknown or zero.
 
-`watchSeriesDetail(String seriesId)`::
-Streams the series row together with all linked `media_items` rows, ordered by `series_position` ascending (nulls last).
-
-`upsertByExternalId(Series series)`::
-Inserts a new row or updates an existing one, keyed on `external_id`.
+`watchOwnedItemIds(String seriesId)`::
+Streams the IDs of the non-deleted, owned items in the series, ordered by `series_position` and then title, and emits again on any item change.
+While positions are not populated, this means items are sorted by title.
 
 == Series Screen
 
-The `/series` route (desktop sidebar branch 10) shows a paginated list of all series in the collection.
+The `/series` route (desktop sidebar branch 10) shows a grid of all series in the collection.
 
 Each series card displays:
 
-* Series name and media type icon.
-* Completeness bar: `owned_count / total_items` as a filled progress indicator.
-  When `total_items` is `NULL` the bar is replaced by an owned-count chip.
-* Cover thumbnails for up to four owned items.
+* Series name.
+* Source and media type.
+* Owned count, shown as "N owned", or "N of M owned" when a total is known.
+* A completeness progress bar.
+  While the total is unknown, the bar has no value and so animates as an indeterminate indicator.
 
-Tapping a series card navigates to `/series/:id`, the series detail screen, which lists the items in your catalogue that are linked to the series, ordered by series position.
-Instalments that are not in your catalogue have no placeholders, and the screen has no *Add to Wishlist* action.
+Tapping a series card navigates to `/series/:id`, the series detail screen.
+It shows the same count, marked "(total unknown)" when there is no total, and lists the owned items in the series under *Owned entries*.
+Wishlist items are not listed.
+Instalments that you do not own have no placeholders, and the screen has no *Add to Wishlist* action.
 
 NOTE: The series screen is desktop-only.
 On mobile there is no way to see series membership at all: the item detail screen has no series section, and there is no dedicated series browser.

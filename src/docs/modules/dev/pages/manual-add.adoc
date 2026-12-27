@@ -24,6 +24,15 @@ The Manual Add screen hosts an `EditableMetadataForm` (from `lib/presentation/sc
 
 The form's base fields are: Title, Subtitle, Year, Format, Publisher, Description, and Media Type.
 
+=== Save Buttons
+
+The screen passes `primarySaveLabel: 'Save to Collection'` and an `onSaveToWishlist` callback to the form.
+When `onSaveToWishlist` is non-null, the form renders a *Save to Wishlist* button below the primary one.
+The callback calls `SaveMediaItemUseCase` with `OwnershipStatus.wishlist`, shows "<title> added to wishlist", and opens `/wishlist`.
+
+The screen passes `null`, which hides the button, while the TMDB save-mode selector is shown and set to *TMDB only*, because the wishlist is stored locally.
+The selector is shown only when TMDB account sync and remote-first save are both enabled and the looked-up metadata has a TMDB ID for a film or TV title.
+
 === Subtitle Field Relabelling
 
 The label shown on the Subtitle field changes dynamically based on the selected Media Type.

@@ -24,6 +24,15 @@ class _EmptyApiKeysNotifier extends ApiKeysNotifier {
   Future<Map<String, String?>> build() async => const <String, String?>{};
 }
 
+class _FixedSyncSettings extends TmdbAccountSyncSettingsNotifier {
+  _FixedSyncSettings(this._settings);
+
+  final TmdbAccountSyncSettings _settings;
+
+  @override
+  TmdbAccountSyncSettings build() => _settings;
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(
@@ -135,6 +144,113 @@ void main() {
           any(),
           ownershipStatus: OwnershipStatus.owned,
         )).called(1);
+  });
+
+  group('Save to Wishlist', () {
+    late _MockSaveUseCase save;
+
+    setUp(() {
+      save = _MockSaveUseCase();
+      when(() => save.execute(any(),
+              ownershipStatus: any(named: 'ownershipStatus')))
+          .thenAnswer(
+        (_) async => const MediaItem(
+          id: 'x',
+          barcode: 'b',
+          barcodeType: 'MANUAL',
+          mediaType: MediaType.film,
+          title: 'Dune',
+          dateAdded: 0,
+          dateScanned: 0,
+          updatedAt: 0,
+        ),
+      );
+    });
+
+    Future<void> pumpScreen(
+      WidgetTester tester, {
+      TmdbAccountSyncSettings syncSettings = const TmdbAccountSyncSettings(),
+      IMetadataRepository? metadataRepository,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const ManualAddScreen()),
+          GoRoute(
+            path: '/wishlist',
+            builder: (_, _) => const Scaffold(body: Text('wishlist page')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            saveMediaItemUseCaseProvider.overrideWithValue(save),
+            tmdbAccountSyncSettingsProvider
+                .overrideWith(() => _FixedSyncSettings(syncSettings)),
+            apiKeysProvider.overrideWith(() => _EmptyApiKeysNotifier()),
+            if (metadataRepository != null)
+              metadataRepositoryProvider.overrideWithValue(metadataRepository),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dune');
+    }
+
+    testWidgets('saves as a wishlist item and opens the wishlist',
+        (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('Save to Wishlist'));
+      await tester.pumpAndSettle();
+
+      final saved = verify(() => save.execute(
+            captureAny(),
+            ownershipStatus: OwnershipStatus.wishlist,
+          )).captured.single as MetadataResult;
+      expect(saved.title, 'Dune');
+      expect(find.text('Dune added to wishlist'), findsOneWidget);
+      expect(find.text('wishlist page'), findsOneWidget);
+    });
+
+    testWidgets('is not offered when saving to TMDB only', (tester) async {
+      final repo = _MockMetadataRepository();
+      when(() => repo.searchByTitle(any(), any(), any(),
+          typeHint: any(named: 'typeHint'))).thenAnswer(
+        (_) async => const ScanResult.single(
+          metadata: MetadataResult(
+            barcode: 'MANUAL-x',
+            barcodeType: 'MANUAL',
+            mediaType: MediaType.film,
+            title: 'Dune',
+            extraMetadata: {'tmdb_id': 438631, 'media_type': 'movie'},
+          ),
+          isDuplicate: false,
+        ),
+      );
+      await pumpScreen(
+        tester,
+        syncSettings: const TmdbAccountSyncSettings(
+          enabled: true,
+          remoteFirstSaveEnabled: true,
+        ),
+        metadataRepository: repo,
+      );
+      await tester.tap(find.text('Search online'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save to Wishlist'), findsOneWidget);
+
+      await tester.tap(find.text('TMDB only'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save to Wishlist'), findsNothing);
+    });
   });
 
   testWidgets(

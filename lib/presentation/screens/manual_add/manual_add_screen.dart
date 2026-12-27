@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/tmdb_media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
+import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
@@ -114,6 +115,20 @@ class _ManualAddScreenState extends ConsumerState<ManualAddScreen> {
     }
   }
 
+  Future<void> _handleSaveToWishlist(MetadataResult edited) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+
+    await ref
+        .read(saveMediaItemUseCaseProvider)
+        .execute(edited, ownershipStatus: OwnershipStatus.wishlist);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text('${edited.title ?? "Item"} added to wishlist')),
+    );
+    router.go('/wishlist');
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(tmdbAccountSyncSettingsProvider);
@@ -143,6 +158,11 @@ class _ManualAddScreenState extends ConsumerState<ManualAddScreen> {
               EditableMetadataForm(
                 initial: _initial,
                 onSave: _handleSave,
+                // The wishlist is stored locally, which "TMDB only" rules out.
+                onSaveToWishlist:
+                    showSelector && _saveMode == SaveMode.tmdbOnly
+                        ? null
+                        : _handleSaveToWishlist,
                 onMetadataChanged: (m) => setState(() => _latestEdited = m),
                 primarySaveLabel: 'Save to Collection',
                 primarySaveIcon: Icons.save,
