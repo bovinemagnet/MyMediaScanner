@@ -21,7 +21,7 @@ abstract interface class ISeriesRepository {
 
   Future<void> softDelete(String id);
 
-  /// IDs of media items currently assigned to [seriesId], sorted by
-  /// series_position then title.
-  Future<List<String>> getMediaItemIds(String seriesId);
+  /// IDs of the owned media items in [seriesId], sorted by series_position
+  /// then title. Emits again on every item change.
+  Stream<List<String>> watchOwnedItemIds(String seriesId);
 }

@@ -122,8 +122,8 @@ class SeriesRepositoryImpl implements ISeriesRepository {
   }
 
   @override
-  Future<List<String>> getMediaItemIds(String seriesId) {
-    return _dao.getMediaItemIdsForSeries(seriesId);
+  Stream<List<String>> watchOwnedItemIds(String seriesId) {
+    return _dao.watchOwnedItemIds(seriesId);
   }
 
   Series _fromRow(SeriesTableData row) => Series(

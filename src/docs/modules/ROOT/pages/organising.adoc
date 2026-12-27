@@ -1,11 +1,11 @@
 = Organising Your Collection
 include::_attributes.adoc[]
-:description: How shelves, physical locations, and series help you group, locate, and track the completeness of items in your collection.
+:description: How shelves, physical locations, and series help you group and locate items in your collection.
 
 MyMediaScanner gives you three distinct ways to organise your collection, and it is worth knowing what each one is actually for before you reach for it.
 *Shelves* are virtual, freeform lists you create for any purpose you like.
 *Locations* record where an item physically sits in your home.
-*Series* track how complete a franchise or release group is, compared with what is actually available.
+*Series* group releases that belong together, such as editions of the same album, and show how many you own.
 They are independent of each other — an item can sit on a shelf, have a physical location, and belong to a series, all at the same time.
 
 NOTE: Do not confuse shelves with the separate wishlist feature.
@@ -78,15 +78,17 @@ An item whose location was deleted shows a notice that its location no longer ex
 
 == Series
 
-A series links related items together — a run of films, a music release group, or similar — and shows how many of the official releases in that series you actually own.
-Each item belongs to at most one series, and has a position within it, so the series can be browsed in the correct order.
+A series groups items that belong to the same MusicBrainz release group, such as two editions of the same album, and shows how many of them you own.
+Each item belongs to at most one series.
+Film collections and TV series are not grouped at present, and the app does not know how many entries a series has in total, so it cannot tell you what is missing.
 
-Series information is resolved automatically from online metadata when an item is looked up.
-There is nothing to set up manually beyond scanning or adding items as you normally would.
+Series are recorded automatically when you scan a music release that is found on MusicBrainz and save it from the confirmation screen.
+There is nothing to set up by hand.
+Items added through manual add, batch scanning, or import are not placed in a series.
 
 IMPORTANT: Series is a desktop-only feature.
-The Series screen — a list of every series in your collection, each showing a completeness indicator and thumbnails of owned items, with a detail view per series showing the full ordered list of instalments, owned items highlighted, and missing ones offered as an "Add to Wishlist" action — is reached from the desktop sidebar.
-See xref:wishlist.adoc[Wishlist] for what happens once something is added from there.
+The Series screen is reached from the desktop sidebar, and lists each series with the number of items you own.
+Opening a series lists those items; items on your wishlist are not included.
 
 Series information is not shown anywhere on mobile: there is no series browser, and no series details appear on the mobile item detail screen.
 
@@ -105,7 +107,7 @@ Series information is not shown anywhere on mobile: there is no series browser, 
 | Assigning a location to an item works everywhere; building or managing the location tree is desktop-only
 
 | Series
-| Tracking how complete a franchise or collection is, and what is missing from it
+| Seeing which releases in the same music release group you own
 | Desktop-only; resolved automatically from metadata rather than set up by hand
 |===
 

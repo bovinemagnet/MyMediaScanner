@@ -102,16 +102,19 @@ class SeriesDao extends DatabaseAccessor<AppDatabase> with _$SeriesDaoMixin {
     });
   }
 
-  /// All media item ids assigned to [seriesId], sorted by series_position.
-  Future<List<String>> getMediaItemIdsForSeries(String seriesId) async {
-    final rows = await (select(mediaItemsTable)
+  /// Watch the ids of the owned items in [seriesId], sorted by
+  /// series_position then title. Counts the same items as the owned count
+  /// of [watchSeriesWithCounts], and emits again on every item change.
+  Stream<List<String>> watchOwnedItemIds(String seriesId) {
+    return (select(mediaItemsTable)
           ..where((t) => t.deleted.equals(0))
           ..where((t) => t.seriesId.equals(seriesId))
+          ..where((t) => t.ownershipStatus.equals('owned'))
           ..orderBy([
             (t) => OrderingTerm.asc(t.seriesPosition),
             (t) => OrderingTerm.asc(t.title),
           ]))
-        .get();
-    return rows.map((r) => r.id).toList();
+        .watch()
+        .map((rows) => rows.map((r) => r.id).toList());
   }
 }

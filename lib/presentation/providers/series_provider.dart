@@ -21,18 +21,21 @@ final allSeriesProvider = StreamProvider<List<SeriesWithCounts>>((ref) {
   return ref.watch(seriesRepositoryProvider).watchAllWithCounts();
 });
 
-/// Resolves the items currently assigned to [seriesId].
+/// The owned items in [seriesId], kept up to date as items change.
 final seriesItemsProvider =
-    FutureProvider.family<List<MediaItem>, String>((ref, seriesId) async {
-  final ids =
-      await ref.watch(seriesRepositoryProvider).getMediaItemIds(seriesId);
+    StreamProvider.family<List<MediaItem>, String>((ref, seriesId) {
   final mediaRepo = ref.watch(mediaItemRepositoryProvider);
-  final items = <MediaItem>[];
-  for (final id in ids) {
-    final item = await mediaRepo.getById(id);
-    if (item != null) items.add(item);
-  }
-  return items;
+  return ref
+      .watch(seriesRepositoryProvider)
+      .watchOwnedItemIds(seriesId)
+      .asyncMap((ids) async {
+    final items = <MediaItem>[];
+    for (final id in ids) {
+      final item = await mediaRepo.getById(id);
+      if (item != null) items.add(item);
+    }
+    return items;
+  });
 });
 
 final resolveSeriesUseCaseProvider = Provider<ResolveSeriesUseCase>((ref) {

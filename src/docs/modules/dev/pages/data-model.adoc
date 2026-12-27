@@ -70,7 +70,7 @@ Schema version {schema-version} defines 19 tables:
 | Hierarchical physical storage locations (e.g. shelf, room, box)
 
 | `series`
-| Named series groupings (e.g. a book series or film franchise)
+| Named series groupings (currently MusicBrainz release groups)
 
 | `tmdb_account_sync_items`
 | Bridge rows tracking each TMDB account item (watchlist, rating, favourite, lists) against the local catalogue
@@ -222,7 +222,7 @@ Every physical media item scanned into the catalogue has a row here.
 
 | `series_position`
 | INTEGER
-| Numeric position within the series, e.g. `3` for the third book (nullable)
+| Position within the series (nullable; reserved, not yet populated by any metadata lookup)
 
 | `progress_current`
 | INTEGER
@@ -834,7 +834,7 @@ A location may have a parent location, enabling structures such as Room → Book
 
 === series
 
-Named series groupings used to link related items — for example a multi-volume book series, a film franchise, or a game series.
+Named series groupings used to link related items — currently MusicBrainz release groups, such as the editions of one album.
 
 [cols="2,1,4", options="header"]
 |===
@@ -842,11 +842,11 @@ Named series groupings used to link related items — for example a multi-volume
 
 | `id`
 | TEXT PK
-| UUID v4
+| UUID v7
 
 | `external_id`
 | TEXT UNIQUE
-| Source-qualified identifier from the originating metadata API, e.g. `tmdb:131635`; must be unique
+| Source-qualified identifier from the originating metadata API, e.g. `mb:<release-group MBID>`; must be unique
 
 | `name`
 | TEXT
@@ -854,15 +854,15 @@ Named series groupings used to link related items — for example a multi-volume
 
 | `media_type`
 | TEXT
-| Media type of the series, e.g. `book`, `film`, `game`
+| Media type of the series, e.g. `music`
 
 | `source`
 | TEXT
-| API or source that provided the series record, e.g. `tmdb`, `openlibrary`
+| Source that provided the series record, taken from the `external_id` prefix, e.g. `mb`
 
 | `total_count`
 | INTEGER
-| Total number of entries in the series (nullable — unknown for ongoing series)
+| Total number of entries in the series (nullable; reserved, not yet populated by any metadata lookup)
 
 | `updated_at`
 | INTEGER
