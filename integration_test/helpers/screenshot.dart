@@ -18,6 +18,7 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/app/app.dart';
 import 'package:mymediascanner/app/router.dart';
@@ -51,7 +52,11 @@ typedef ScreenshotResources = ({
 /// Pumps the real [App] widget with the same provider overrides as the
 /// unit integration harness, but wraps the tree in a [RepaintBoundary]
 /// keyed to [_screenshotKey] so [takeScreenshot] can capture it.
-Future<ScreenshotResources> pumpScreenshotApp(WidgetTester tester) async {
+/// [overrides] supplies data that would otherwise come from the network.
+Future<ScreenshotResources> pumpScreenshotApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   tester.view.physicalSize = screenshotSurface * screenshotPixelRatio;
   tester.view.devicePixelRatio = screenshotPixelRatio;
   addTearDown(() {
@@ -72,6 +77,7 @@ Future<ScreenshotResources> pumpScreenshotApp(WidgetTester tester) async {
         secureStorageProvider.overrideWithValue(storage),
         apiKeysProvider.overrideWith(_ImmediateApiKeysNotifier.new),
         postgresConfigProvider.overrideWith(_NullPostgresConfigNotifier.new),
+        ...overrides,
       ],
       child: RepaintBoundary(
         key: _screenshotKey,

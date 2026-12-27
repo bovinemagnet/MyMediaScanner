@@ -14,6 +14,9 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:mymediascanner/domain/entities/media_type.dart';
+import 'package:mymediascanner/domain/entities/recommendation.dart';
+import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 
 import 'helpers/screenshot.dart';
 import 'helpers/seed_data.dart';
@@ -28,6 +31,30 @@ Future<bool> _tapSidebar(WidgetTester tester, String label) async {
   await tester.pumpAndSettle(const Duration(seconds: 1));
   return true;
 }
+
+/// Suggestions normally come from TMDB, which the tour cannot reach.
+WishlistSuggestion _suggestion(
+  String title, {
+  required int year,
+  required List<String> genres,
+  required double score,
+  MediaType mediaType = MediaType.film,
+}) =>
+    WishlistSuggestion(
+      externalId: 'tmdb:$title',
+      mediaType: mediaType,
+      title: title,
+      year: year,
+      genres: genres,
+      source: 'tmdb',
+      score: score,
+      reasons: [
+        RecommendationReason(
+          label: 'Matches genres you like: ${genres.join(', ')}',
+          weight: score,
+        ),
+      ],
+    );
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -174,10 +201,39 @@ void main() {
     });
 
     testWidgets('13-suggestions', (tester) async {
-      final res = await pumpScreenshotApp(tester);
+      final res = await pumpScreenshotApp(
+        tester,
+        overrides: [
+          wishlistSuggestionsProvider.overrideWith(
+            (ref) async => [
+              _suggestion('Dune: Part Two',
+                  year: 2024,
+                  genres: ['Science Fiction', 'Adventure'],
+                  score: 0.45),
+              _suggestion('Severance',
+                  year: 2022,
+                  genres: ['Drama', 'Mystery'],
+                  score: 0.36,
+                  mediaType: MediaType.tv),
+              _suggestion('Arrival',
+                  year: 2016,
+                  genres: ['Science Fiction', 'Drama'],
+                  score: 0.32),
+              _suggestion('Slow Horses',
+                  year: 2022,
+                  genres: ['Drama'],
+                  score: 0.21,
+                  mediaType: MediaType.tv),
+              _suggestion('Paddington 2',
+                  year: 2017, genres: ['Adventure'], score: 0.14),
+            ],
+          ),
+        ],
+      );
       await seedMediaItems(res.db, count: 10);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       if (await _tapSidebar(tester, 'Suggestions')) {
+        expect(find.text('Dune: Part Two'), findsOneWidget);
         await takeScreenshot(tester, '13-suggestions');
       }
     });
