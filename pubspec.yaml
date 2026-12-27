@@ -34,8 +34,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   # Material widgets moved out of the Flutter SDK in 3.50 (#140).
   material_ui: ^1.11.0
 
