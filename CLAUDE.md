@@ -74,7 +74,7 @@ flutter build macos --debug
 
 ## Testing
 
-The project has ~1,790 unit/widget tests covering domain logic, data layer, presentation providers, and widget tests, plus integration tests (18 files) covering full-app user flows. Run `flutter test` to execute the unit/widget suite. Integration tests run individually per file: `flutter test integration_test/<file>.dart -d linux`. Tests use `mocktail` for mocking and `ProviderContainer` with overrides for provider testing.
+The project has ~1,790 unit/widget tests covering domain logic, data layer, presentation providers, and widget tests, plus integration tests (18 files) covering full-app user flows. Run `flutter test` to execute the unit/widget suite. Run the integration tests with `flutter test integration_test -d macos` (or `linux`), or one file with `flutter test integration_test/<file>.dart -d macos`. Tests use `mocktail` for mocking and `ProviderContainer` with overrides for provider testing.
 
 Query timings on a synthetic large library (20,000 items, 2,000 rip albums) live in `benchmark/`, outside the default suite, together with the rip write paths (rescan, quality analysis) timed while the library-wide streams are listened to, the library-wide matching jobs (duplicate finder, rip matching), and the Insights load and saves made while it is open, each with the longest stall it causes on the calling isolate: run `flutter test benchmark/` before and after a change to the database, the collection/rips queries or the rip writes, on the same machine.
 

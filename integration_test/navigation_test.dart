@@ -5,7 +5,18 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mymediascanner/presentation/screens/batch/batch_placeholder_screen.dart';
+import 'package:mymediascanner/presentation/screens/collection/collection_screen.dart';
+import 'package:mymediascanner/presentation/screens/collection/statistics_screen.dart';
+import 'package:mymediascanner/presentation/screens/dashboard/dashboard_screen.dart';
+import 'package:mymediascanner/presentation/screens/locations/location_browser_screen.dart';
+import 'package:mymediascanner/presentation/screens/rips/rips_screen.dart';
 import 'package:mymediascanner/presentation/screens/scanner/scanner_screen.dart';
+import 'package:mymediascanner/presentation/screens/series/series_list_screen.dart';
+import 'package:mymediascanner/presentation/screens/settings/settings_screen.dart';
+import 'package:mymediascanner/presentation/screens/shelves/shelves_screen.dart';
+import 'package:mymediascanner/presentation/screens/wishlist/wishlist_screen.dart';
+import 'package:mymediascanner/presentation/screens/wishlist_suggestions/wishlist_suggestions_screen.dart';
 
 import 'helpers/test_app.dart';
 
@@ -24,49 +35,30 @@ void main() {
       await tester.pumpAndSettle();
 
       // Dashboard is the initial route
-      expect(find.text('Your Digital\nVault.'), findsOneWidget);
+      expect(find.byType(DashboardScreen), findsOneWidget);
 
-      // Navigate to Library (index 1)
-      await tester.tap(find.text('Library').first);
-      await tester.pumpAndSettle();
-      // Library screen has ScreenHeader with title 'Library'
-      // (sidebar also shows 'Library' — check for the ScreenHeader instance)
-      expect(find.text('Library'), findsWidgets);
-
-      // Navigate to Scanner (index 2)
-      await tester.tap(find.text('Scanner'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ScannerScreen), findsOneWidget);
-
-      // Navigate to Shelves (index 3)
-      await tester.tap(find.text('Shelves'));
-      await tester.pumpAndSettle();
-      expect(find.text('Shelves'), findsWidgets);
-
-      // Navigate to Batch Editor (index 4)
-      await tester.tap(find.text('Batch Editor'));
-      await tester.pumpAndSettle();
-      expect(find.text('Batch Editor'), findsWidgets);
-
-      // Navigate to Insights (index 5)
-      await tester.tap(find.text('Insights'));
-      await tester.pumpAndSettle();
-      expect(find.text('Insights & Analytics'), findsOneWidget);
-
-      // Navigate to Settings (index 6)
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      expect(find.text('Settings'), findsWidgets);
-
-      // Navigate to Rips (index 7)
-      await tester.tap(find.text('Rips'));
-      await tester.pumpAndSettle();
-      expect(find.text('Rip Library'), findsOneWidget);
-
-      // Navigate back to Dashboard
-      await tester.tap(find.text('Dashboard'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your Digital\nVault.'), findsOneWidget);
+      // The sidebar always shows every label, so look for the screen itself.
+      // Hidden branches stay mounted but offstage, where find skips them.
+      const destinations = <String, Type>{
+        'Library': CollectionScreen,
+        'Scanner': ScannerScreen,
+        'Shelves': ShelvesScreen,
+        'Batch Editor': BatchPlaceholderScreen,
+        'Insights': StatisticsScreen,
+        'Settings': SettingsScreen,
+        'Rips': RipsScreen,
+        'Wishlist': WishlistScreen,
+        'Locations': LocationBrowserScreen,
+        'Series': SeriesListScreen,
+        'Suggestions': WishlistSuggestionsScreen,
+        'Dashboard': DashboardScreen,
+      };
+      for (final MapEntry(key: label, value: screen)
+          in destinations.entries) {
+        await tester.tap(find.text(label).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(screen), findsOneWidget, reason: label);
+      }
     });
   });
 }
