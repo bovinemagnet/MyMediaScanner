@@ -19,7 +19,7 @@ There is no account to create and no sign-up step — you install the app and st
 
 | macOS
 | DMG attached to each release on https://github.com/bovinemagnet/MyMediaScanner/releases[GitHub Releases]
-| Runs in the macOS App Sandbox
+| Requires macOS 12 (Monterey) or later; runs in the macOS App Sandbox
 
 | Windows
 | MSIX package attached to each release on https://github.com/bovinemagnet/MyMediaScanner/releases[GitHub Releases]
@@ -65,6 +65,9 @@ Allow it to scan; if you decline, you can still add items by hand with xref:manu
 
 . Download the DMG from the project's https://github.com/bovinemagnet/MyMediaScanner/releases[GitHub Releases] page.
 . Open the DMG and drag MyMediaScanner into your Applications folder.
+
+NOTE: macOS 12 (Monterey) or later is required.
+The app will not open on earlier versions.
 
 WARNING: The build is not notarised or signed with an identified-developer certificate, so macOS will refuse to open it the first time with a warning that it is from an unidentified developer.
 Open the app once from Finder using *Control-click > Open*, or approve it in *System Settings > Privacy & Security*, then it will open normally from then on.

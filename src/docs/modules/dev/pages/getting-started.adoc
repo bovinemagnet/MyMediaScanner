@@ -126,6 +126,8 @@ Build a debug macOS application:
 flutter build macos --debug
 ----
 
+NOTE: The macOS deployment target is 12.0, required by Flutter 3.50.
+
 == API Keys Setup
 
 MyMediaScanner uses several external metadata APIs.
