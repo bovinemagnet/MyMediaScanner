@@ -107,6 +107,23 @@ When a pull brings a series whose `external_id` this device already has under an
 
 Without this, the pull would stop on the unique constraint every time, and the device could no longer sync.
 
+[#tag-id-clash]
+==== A tag with the same name on two devices
+
+Each device makes up its own `tags.id`, and a tag's `name` is unique in SQLite but not in PostgreSQL, so the server can hold two tags with the same name (exact match, capitals count).
+When a pull brings a tag whose name this device already uses under another id, only one is kept locally.
+Every device must choose the same one whatever order the rows arrive in, so the rule uses only the two rows: a live tag before a deleted one, then the lower id.
+
+* If both are live, assignments of the tag that is not kept move to the kept one.
+  If an item had both, the newer change wins, so moved assignments keep their original `updated_at`.
+  They are queued for upload under the kept tag, and any queued uploads of the replaced local tag and its old assignments are retired.
+* If one is deleted, its assignments are not moved, as that would bring a deleted tag back.
+* The row not kept is deleted outright from SQLite (or never stored), because a soft-deleted row would still hold the name.
+  It is left as it is on the server, and no server migration is needed.
+
+Because the server keeps both, assignments to the other id can arrive in any later pull.
+For an assignment whose tag this device does not hold, the pull asks the server for that tag by id and files the assignment under the live local tag with the same name.
+
 === Concurrent Edit Threshold
 
 When the `updated_at` difference between the local and remote version of a row falls within a configurable threshold (default: 60 seconds), the conflict is flagged for user review rather than resolved automatically.
@@ -165,7 +182,7 @@ Setting `deleted = 1` and updating `updated_at` ensures that:
 * Remote devices that pull after the deletion receive `deleted = 1` and suppress the record from their UI.
 * PostgreSQL retains the full history of the collection indefinitely.
 
-The one exception in sync is local: a <<series-id-clash,duplicate series row>> is removed from SQLite when the server's row replaces it.
+The only exceptions in sync are local: a <<series-id-clash,duplicate series row>> is removed from SQLite when the server's row replaces it, as are a <<tag-id-clash,duplicate tag row>> and its assignments when another tag of the same name is kept.
 
 IMPORTANT: Any direct `DELETE` statement against PostgreSQL will break sync consistency.
 Deletions must always go through the application's soft-delete path.

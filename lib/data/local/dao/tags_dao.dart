@@ -18,6 +18,12 @@ class TagsDao extends DatabaseAccessor<AppDatabase> with _$TagsDaoMixin {
         .getSingleOrNull();
   }
 
+  /// The tag called [name], soft-deleted or not. Names are unique.
+  Future<TagsTableData?> getByName(String name) {
+    return (select(tagsTable)..where((t) => t.name.equals(name)))
+        .getSingleOrNull();
+  }
+
   /// Bulk fetch of `updated_at` keyed by id — one query for a whole pull
   /// batch instead of one [getById] per remote row.
   Future<Map<String, int>> updatedAtByIds(List<String> ids) async {

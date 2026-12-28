@@ -484,6 +484,9 @@ class SyncRepositoryImpl implements ISyncRepository {
     final db = _mediaItemsDao.attachedDatabase;
     final entityType =
         tableName == 'media_item_tags' ? 'media_item_tag' : 'shelf_item';
+    final keptTagIds = tableName == 'media_item_tags'
+        ? await _keptTagIds(rows)
+        : const <String, String>{};
     final total = rows.length;
     for (var i = 0; i < rows.length; i++) {
       final remote = rows[i];
@@ -499,8 +502,9 @@ class SyncRepositoryImpl implements ISyncRepository {
       switch (tableName) {
         case 'media_item_tags':
           final mediaItemId = remote['media_item_id'];
-          final tagId = remote['tag_id'];
-          if (mediaItemId is! String || tagId is! String) continue;
+          final remoteTagId = remote['tag_id'];
+          if (mediaItemId is! String || remoteTagId is! String) continue;
+          final tagId = keptTagIds[remoteTagId] ?? remoteTagId;
           final localUpdatedAt =
               await db.tagsDao.assignmentUpdatedAt(mediaItemId, tagId);
           if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
@@ -570,6 +574,7 @@ class SyncRepositoryImpl implements ISyncRepository {
     final db = _mediaItemsDao.attachedDatabase;
     switch (entityType) {
       case 'tag':
+        if (!await _makeWayForTag(remote)) return;
         await db.into(db.tagsTable).insertOnConflictUpdate(
               TagsTableCompanion.insert(
                 id: remote['id'] as String,
@@ -687,6 +692,98 @@ class SyncRepositoryImpl implements ISyncRepository {
     await _syncLogDao.supersedePending('series', local.id);
     await (db.delete(db.seriesTable)..where((t) => t.id.equals(local.id)))
         .go();
+  }
+
+  /// Settles a clash between a pulled tag and a local one that has the same
+  /// name under another id, and returns whether to store the pulled tag.
+  ///
+  /// Each device makes up the id. A name is unique here but not on the
+  /// server, which can hold both rows, so every device must pick the same
+  /// one whatever order they arrive in: a live tag before a deleted one,
+  /// then the lower id. The other is really deleted here, as a soft-deleted
+  /// row would still hold the name, and is left alone on the server.
+  Future<bool> _makeWayForTag(Map<String, dynamic> remote) async {
+    final db = _mediaItemsDao.attachedDatabase;
+    final remoteId = remote['id'] as String;
+    final local = await db.tagsDao.getByName(remote['name'] as String? ?? '');
+    if (local == null || local.id == remoteId) return true;
+
+    final localLive = local.deleted == 0;
+    final remoteLive = ((remote['deleted'] as num?)?.toInt() ?? 0) == 0;
+    final keepRemote = localLive == remoteLive
+        ? remoteId.compareTo(local.id) < 0
+        : remoteLive;
+    // A deleted tag's assignments stay behind, or they would come back.
+    if (localLive && remoteLive) {
+      await _moveTagAssignments(
+        from: keepRemote ? local.id : remoteId,
+        to: keepRemote ? remoteId : local.id,
+      );
+      if (keepRemote) await _syncLogDao.supersedePending('tag', local.id);
+    }
+    if (keepRemote) {
+      await (db.delete(db.tagsTable)..where((t) => t.id.equals(local.id)))
+          .go();
+    }
+    return keepRemote;
+  }
+
+  /// Moves every assignment of one tag to another. Where an item has both,
+  /// the newer change wins, so the original `updated_at` is kept. Queued
+  /// uploads move too: the server refuses an assignment to a tag it has
+  /// never been sent.
+  Future<void> _moveTagAssignments({
+    required String from,
+    required String to,
+  }) async {
+    final db = _mediaItemsDao.attachedDatabase;
+    final assignments = await (db.select(db.mediaItemTagsTable)
+          ..where((t) => t.tagId.equals(from)))
+        .get();
+    for (final row in assignments) {
+      final itemId = row.mediaItemId;
+      await _syncLogDao.supersedePending('media_item_tag', '$itemId|$from');
+      final keptAt = await db.tagsDao.assignmentUpdatedAt(itemId, to);
+      if (keptAt != null && row.updatedAt <= keptAt) continue;
+      final moved = row.copyWith(tagId: to);
+      await db.tagsDao.upsertAssignmentRow(moved.toCompanion(false));
+      await _syncLogDao.insertLog(SyncLogTableCompanion.insert(
+        id: _uuid.v7(),
+        entityType: 'media_item_tag',
+        entityId: '$itemId|$to',
+        operation: row.deleted == 0 ? 'insert' : 'delete',
+        payloadJson: jsonEncode(JsonKeyCase.toSnakeCase(moved.toJson())),
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+      ));
+    }
+    await (db.delete(db.mediaItemTagsTable)
+          ..where((t) => t.tagId.equals(from)))
+        .go();
+  }
+
+  /// For pulled assignments whose tag [_makeWayForTag] did not keep, the id
+  /// of the local tag with the same name. The server is asked for the name,
+  /// as the tag itself may have been pulled long before the assignment.
+  Future<Map<String, String>> _keptTagIds(
+      List<Map<String, dynamic>> assignments) async {
+    final tagsDao = _mediaItemsDao.attachedDatabase.tagsDao;
+    final ids = {
+      for (final row in assignments)
+        if (row['tag_id'] case final String id) id,
+    };
+    final known = await tagsDao.updatedAtByIds(ids.toList());
+    final unknown = ids.where((id) => !known.containsKey(id)).toList();
+    if (unknown.isEmpty) return const {};
+
+    final kept = <String, String>{};
+    for (final tag in await _syncClient.pullRecordsByIds('tags', unknown)) {
+      if (tag['deleted'] != 0) continue;
+      final local = await tagsDao.getByName(tag['name'] as String);
+      if (local != null && local.deleted == 0) {
+        kept[tag['id'] as String] = local.id;
+      }
+    }
+    return kept;
   }
 
   @override
