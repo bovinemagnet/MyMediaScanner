@@ -70,7 +70,7 @@ Schema version {schema-version} defines 19 tables:
 | Hierarchical physical storage locations (e.g. shelf, room, box)
 
 | `series`
-| Named series groupings (currently MusicBrainz release groups)
+| Named series groupings (TMDB film collections and MusicBrainz release groups)
 
 | `tmdb_account_sync_items`
 | Bridge rows tracking each TMDB account item (watchlist, rating, favourite, lists) against the local catalogue
@@ -213,16 +213,16 @@ Every physical media item scanned into the catalogue has a row here.
 | Unix epoch (ms) when `current_value` was looked up (nullable)
 
 | `location_id`
-| TEXT FK
-| References `locations.id`; the physical storage location of the item (nullable)
+| TEXT
+| Holds a `locations.id`, without a database-level foreign key; the physical storage location of the item (nullable)
 
 | `series_id`
-| TEXT FK
-| References `series.id`; the series this item belongs to (nullable)
+| TEXT
+| Holds a `series.id`, without a database-level foreign key; the series this item belongs to (nullable)
 
 | `series_position`
 | INTEGER
-| Position within the series (nullable; reserved, not yet populated by any metadata lookup)
+| Position within the series; for a film, its place in the TMDB collection in release order (nullable)
 
 | `progress_current`
 | INTEGER
@@ -834,7 +834,7 @@ A location may have a parent location, enabling structures such as Room → Book
 
 === series
 
-Named series groupings used to link related items — currently MusicBrainz release groups, such as the editions of one album.
+Named series groupings used to link related items — TMDB film collections, and MusicBrainz release groups such as the editions of one album.
 
 [cols="2,1,4", options="header"]
 |===
@@ -846,7 +846,7 @@ Named series groupings used to link related items — currently MusicBrainz rele
 
 | `external_id`
 | TEXT UNIQUE
-| Source-qualified identifier from the originating metadata API, e.g. `mb:<release-group MBID>`; must be unique
+| Source-qualified identifier from the originating metadata API, e.g. `tmdb:<collection ID>` or `mb:<release-group MBID>`; must be unique
 
 | `name`
 | TEXT
@@ -854,15 +854,15 @@ Named series groupings used to link related items — currently MusicBrainz rele
 
 | `media_type`
 | TEXT
-| Media type of the series, e.g. `music`
+| Media type of the series, e.g. `film` or `music`
 
 | `source`
 | TEXT
-| Source that provided the series record, taken from the `external_id` prefix, e.g. `mb`
+| Source that provided the series record, taken from the `external_id` prefix: `tmdb` or `mb`
 
 | `total_count`
 | INTEGER
-| Total number of entries in the series (nullable; reserved, not yet populated by any metadata lookup)
+| Total number of entries in the series; for a TMDB collection, the number of released films (nullable; always null for MusicBrainz release groups)
 
 | `updated_at`
 | INTEGER

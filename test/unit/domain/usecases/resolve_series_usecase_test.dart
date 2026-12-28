@@ -124,4 +124,49 @@ void main() {
           source: 'mb',
         )).called(1);
   });
+
+  group('total and position', () {
+    const film = MetadataResult(
+      barcode: '123',
+      barcodeType: 'EAN13',
+      title: 'Iron Man',
+      seriesExternalId: 'tmdb:86311',
+      seriesName: 'The Avengers Collection',
+    );
+
+    setUp(() {
+      when(() => series.upsert(
+            externalId: any(named: 'externalId'),
+            name: any(named: 'name'),
+            mediaType: any(named: 'mediaType'),
+            source: any(named: 'source'),
+            totalCount: any(named: 'totalCount'),
+          )).thenAnswer((_) async => 'series-id-1');
+    });
+
+    test('records the total with the series', () async {
+      await usecase.execute(item, film.copyWith(seriesTotalCount: 4));
+
+      verify(() => series.upsert(
+            externalId: 'tmdb:86311',
+            name: 'The Avengers Collection',
+            mediaType: MediaType.film,
+            source: 'tmdb',
+            totalCount: 4,
+          )).called(1);
+    });
+
+    test('keeps a known position when a later lookup has none', () async {
+      final placed = item.copyWith(seriesId: 'series-id-1', seriesPosition: 2);
+
+      expect((await usecase.execute(placed, film)).seriesPosition, 2);
+    });
+
+    test('drops the old position when the item moves to another series',
+        () async {
+      final placed = item.copyWith(seriesId: 'other', seriesPosition: 2);
+
+      expect((await usecase.execute(placed, film)).seriesPosition, isNull);
+    });
+  });
 }

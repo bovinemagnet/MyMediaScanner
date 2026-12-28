@@ -208,10 +208,12 @@ class MetadataRepositoryImpl implements IMetadataRepository {
       if (results.length == 1) {
         await _cacheResponse(barcode, 'film', 'tmdb', results.first.toJson());
         return ScanResult.single(
-          metadata: TmdbMapper.fromSearchResult(
-            results.first,
-            barcode,
-            barcodeType,
+          metadata: await _enrichWithCollection(
+            TmdbMapper.fromSearchResult(
+              results.first,
+              barcode,
+              barcodeType,
+            ),
           ),
           isDuplicate: false,
         );
@@ -574,7 +576,9 @@ class MetadataRepositoryImpl implements IMetadataRepository {
         orElse: () => results.first,
       );
       await _cacheResponse(barcode, 'film', 'tmdb', match.toJson());
-      return TmdbMapper.fromSearchResult(match, barcode, barcodeType);
+      return await _enrichWithCollection(
+        TmdbMapper.fromSearchResult(match, barcode, barcodeType),
+      );
     } on Exception catch (e) {
       debugLog('TMDB detail fetch failed: $e');
     }
@@ -731,6 +735,36 @@ class MetadataRepositoryImpl implements IMetadataRepository {
     return result;
   }
 
+  /// Look up the TMDB collection a film belongs to, how many films it has
+  /// and where this one comes. Takes up to two requests per film.
+  /// Best-effort: keeps whatever was found before a failure.
+  Future<MetadataResult> _enrichWithCollection(MetadataResult result) async {
+    final api = tmdbApi;
+    final tmdbId = result.extraMetadata['tmdb_id'];
+    // TMDB numbers films and TV separately, so a TV ID must never be used
+    // here: it would find an unrelated film.
+    if (api == null ||
+        tmdbId is! int ||
+        result.extraMetadata['media_type'] != 'movie') {
+      return result;
+    }
+    var enriched = result;
+    try {
+      final detail = await api.getMovieDetail(tmdbId);
+      final collectionId = detail.belongsToCollection?.id;
+      if (collectionId == null) return result;
+      enriched = TmdbMapper.enrichWithMovieDetail(result, detail);
+      return TmdbMapper.enrichWithCollection(
+        enriched,
+        await api.getCollection(collectionId),
+        DateTime.now(),
+      );
+    } on Exception catch (e) {
+      debugLog('TMDB collection lookup failed: $e');
+    }
+    return enriched;
+  }
+
   /// Fetch the best fanart.tv poster/cover URL for [result].
   /// Best-effort: returns `null` on any failure.
   ///
@@ -753,20 +787,22 @@ class MetadataRepositoryImpl implements IMetadataRepository {
   static String? _asString(Object? value) =>
       value is String ? value : value?.toString();
 
-  /// Enrich a metadata result with TheAudioDB scores and fanart.tv artwork.
+  /// Enrich a metadata result with TheAudioDB scores (music), the TMDB
+  /// collection (films) and fanart.tv artwork.
   /// Failures are silently ignored — enrichment is best-effort.
   ///
-  /// Runs the two independent enrichments in parallel — they don't depend
+  /// Fetches the artwork in parallel with the others — they don't depend
   /// on each other, so serialising them just adds ~200-500 ms of tail
   /// latency to the user-visible scan flow.
   Future<MetadataResult> _enrichMetadata(MetadataResult result) async {
-    final audioDb = _enrichWithAudioDb(result);
+    // One is for music and the other for films, so at most one of these
+    // makes a request.
+    final details = _enrichWithAudioDb(result).then(_enrichWithCollection);
     final fanartUrl = _fetchFanartUrl(result);
-    final audioDbEnriched = await audioDb;
-    // Re-base fanart merge on the audioDb-enriched result so both updates
+    // Merge the fanart into the result of the others so all the updates
     // compose cleanly.
+    var enriched = await details;
     final url = await fanartUrl;
-    var enriched = audioDbEnriched;
     if (fanartApi != null) {
       enriched = EnrichmentMerger.mergeFanartCover(enriched, url);
     }

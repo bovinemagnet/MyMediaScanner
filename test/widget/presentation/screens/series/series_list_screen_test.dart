@@ -211,5 +211,21 @@ void main() {
 
       expect(find.textContaining('Error:'), findsOneWidget);
     });
+
+    for (final (source, label) in [
+      ('tmdb', 'TMDB'),
+      ('mb', 'MusicBrainz'),
+      ('other', 'other'),
+    ]) {
+      testWidgets('shows the source "$source" as $label', (tester) async {
+        when(() => mockRepo.watchAllWithCounts()).thenAnswer((_) =>
+            Stream.value([_seriesWithCounts(series: _series(source: source))]));
+
+        await tester.pumpWidget(_wrap(mockRepo));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('$label · '), findsOneWidget);
+      });
+    }
   });
 }

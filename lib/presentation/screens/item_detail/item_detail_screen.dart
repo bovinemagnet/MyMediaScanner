@@ -11,7 +11,6 @@ import 'package:mymediascanner/domain/entities/tmdb_media_type.dart';
 import 'package:mymediascanner/domain/usecases/delete_media_item_usecase.dart';
 import 'package:mymediascanner/domain/usecases/fetch_missing_cover_usecase.dart';
 import 'package:mymediascanner/domain/usecases/manage_rips_usecase.dart';
-import 'package:mymediascanner/domain/usecases/refresh_metadata_usecase.dart';
 import 'package:mymediascanner/domain/usecases/return_item_usecase.dart';
 import 'package:mymediascanner/presentation/providers/notification_provider.dart';
 import 'package:mymediascanner/presentation/widgets/overdue_badge.dart';
@@ -23,6 +22,7 @@ import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/providers/metadata_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/selected_rip_album_provider.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/shelf_picker_dialog.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/borrower_picker_dialog.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/cover_art_hero.dart';
@@ -336,10 +336,8 @@ class ItemDetailScreen extends ConsumerWidget {
       context,
     ).showSnackBar(const SnackBar(content: Text('Refreshing metadata\u2026')));
     try {
-      final refreshed = await RefreshMetadataUseCase(
-        metadataRepository: ref.read(metadataRepositoryProvider),
-        mediaItemRepository: ref.read(mediaItemRepositoryProvider),
-      ).execute(item);
+      final refreshed =
+          await ref.read(refreshMetadataUseCaseProvider).execute(item);
       ref.invalidate(mediaItemProvider(itemId));
       if (context.mounted) {
         ScaffoldMessenger.of(context)

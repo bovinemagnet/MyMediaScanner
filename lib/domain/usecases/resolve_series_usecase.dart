@@ -34,11 +34,15 @@ class ResolveSeriesUseCase {
       name: name,
       mediaType: item.mediaType,
       source: source,
+      totalCount: metadata.seriesTotalCount,
     );
 
     final updated = item.copyWith(
       seriesId: seriesId,
-      seriesPosition: metadata.seriesPosition,
+      // A lookup that found the series but not the position (e.g. one of
+      // its requests failed) must not wipe a position already known.
+      seriesPosition: metadata.seriesPosition ??
+          (item.seriesId == seriesId ? item.seriesPosition : null),
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
     await _items.update(updated);

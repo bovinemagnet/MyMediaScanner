@@ -225,6 +225,8 @@ The Movie Database (TMDB) is a community-built film and TV metadata database pro
 TMDB is called for all EAN-13 and UPC-A barcodes scanned with a film or TV type hint.
 It is also the service used internally when you enter or scan an IMDb ID — see <<imdb-id-scanning>> below.
 
+For a film, the app also calls `/movie/\{id}` and, if the film belongs to a collection, `/collection/\{id}`, to record it in a xref:series.adoc[series].
+
 ==== Setup
 
 . Register for a free account at `https://www.themoviedb.org/`.
@@ -241,6 +243,7 @@ If you receive a 401 response immediately after setup, wait a short while and tr
 
 TMDB's free tier is generous — approximately 50 requests per second.
 MyMediaScanner does not apply additional throttling for TMDB.
+Looking up a film takes up to two extra requests for its collection.
 Standard scanning use is well within limits.
 
 ==== Troubleshooting

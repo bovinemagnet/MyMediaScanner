@@ -32,6 +32,7 @@ The app does not store photographs of what you scan; it keeps only the decoded b
 == Information sent to third parties
 
 When you scan an item or search for one, the app sends the barcode, ISBN, IMDb ID, or search text to metadata providers in order to look up a title.
+For a film, it also sends TMDB that film's TMDB number and its collection's number, to find which collection it belongs to.
 It sends nothing else about you — no device identifier, no account, no location.
 Which providers are used depends on the media type and on which API keys you have supplied.
 

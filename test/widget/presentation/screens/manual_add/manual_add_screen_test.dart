@@ -14,6 +14,7 @@ import 'package:mymediascanner/presentation/providers/repository_providers.dart'
 import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
 import 'package:mymediascanner/presentation/screens/manual_add/manual_add_screen.dart';
+import 'package:mymediascanner/presentation/screens/metadata_confirm/widgets/editable_metadata_form.dart';
 
 class _MockSaveUseCase extends Mock implements SaveMediaItemUseCase {}
 
@@ -306,6 +307,77 @@ void main() {
     expect(find.widgetWithText(TextField, 'Radiohead'), findsOneWidget);
     expect(find.text('Source: MusicBrainz'), findsOneWidget);
   });
+
+  // Search online also replaces the series the item belongs to (#205)
+  for (final (name, collection, position, total) in [
+    ('a film in a collection', 'The Matrix Collection', 2, 4),
+    ('a film outside any collection', null, null, null),
+  ]) {
+    testWidgets('Search online for $name replaces the series fields',
+        (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = _MockMetadataRepository();
+      when(() => repo.searchByTitle(any(), any(), any(),
+          typeHint: any(named: 'typeHint'))).thenAnswer(
+        (_) async => ScanResult.single(
+          metadata: MetadataResult(
+            barcode: '123',
+            barcodeType: 'ean13',
+            title: 'Found',
+            seriesExternalId: collection == null ? null : 'tmdb:2344',
+            seriesName: collection,
+            seriesPosition: position,
+            seriesTotalCount: total,
+          ),
+          isDuplicate: false,
+        ),
+      );
+      MetadataResult? saved;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            metadataRepositoryProvider.overrideWithValue(repo),
+            apiKeysProvider.overrideWith(() => _EmptyApiKeysNotifier()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EditableMetadataForm(
+                  initial: const MetadataResult(
+                    barcode: '123',
+                    barcodeType: 'ean13',
+                    title: 'Wrong match',
+                    seriesExternalId: 'tmdb:1',
+                    seriesName: 'Wrong Collection',
+                    seriesPosition: 1,
+                    seriesTotalCount: 9,
+                  ),
+                  enableOnlineLookup: true,
+                  onSave: (metadata) async => saved = metadata,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search online'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to Collection'));
+      await tester.pumpAndSettle();
+
+      expect(saved!.title, 'Found');
+      expect(saved!.seriesExternalId, collection == null ? null : 'tmdb:2344');
+      expect(saved!.seriesName, collection);
+      expect(saved!.seriesPosition, position);
+      expect(saved!.seriesTotalCount, total);
+    });
+  }
 
   testWidgets('Search online snackbars when no match is found',
       (tester) async {

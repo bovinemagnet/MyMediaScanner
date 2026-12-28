@@ -24,6 +24,7 @@ import 'package:mymediascanner/data/remote/api/open_library/models/open_library_
 import 'package:mymediascanner/data/remote/api/open_library/models/open_library_work_dto.dart';
 import 'package:mymediascanner/data/remote/api/open_library/open_library_api.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_find_result_dto.dart';
+import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_movie_detail_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_search_result_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/tmdb_api.dart';
 import 'package:mymediascanner/data/remote/api/upc/models/upc_item_dto.dart';
@@ -37,7 +38,14 @@ class MockBarcodeCacheDao extends Mock implements BarcodeCacheDao {}
 
 class MockDiscogsApi extends Mock implements DiscogsApi {}
 
-class MockTmdbApi extends Mock implements TmdbApi {}
+class MockTmdbApi extends Mock implements TmdbApi {
+  /// Films belong to no collection; metadata_repository_collection_test.dart
+  /// covers those that do.
+  MockTmdbApi() {
+    when(() => getMovieDetail(any()))
+        .thenAnswer((_) async => const TmdbMovieDetailDto());
+  }
+}
 
 class MockGoogleBooksApi extends Mock implements GoogleBooksApi {}
 

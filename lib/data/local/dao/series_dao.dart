@@ -6,8 +6,8 @@ import 'package:mymediascanner/data/local/database/tables/media_items_table.dart
 part 'series_dao.g.dart';
 
 /// Aggregate row returned by [SeriesDao.watchSeriesWithCounts] — a series
-/// plus the count of owned (`ownership_status='owned'`, `deleted=0`)
-/// items currently assigned to it.
+/// plus the count of its entries with an owned
+/// (`ownership_status='owned'`, `deleted=0`) item.
 class SeriesWithOwnedCount {
   const SeriesWithOwnedCount({required this.series, required this.ownedCount});
   final SeriesTableData series;
@@ -65,12 +65,17 @@ class SeriesDao extends DatabaseAccessor<AppDatabase> with _$SeriesDaoMixin {
 
   /// Watch every series with an owned-count aggregate. Owned items are
   /// counted as `media_items.deleted=0 AND ownership_status='owned'` so
-  /// wishlist entries do not inflate the completeness number.
+  /// wishlist entries do not inflate the completeness number. Items with
+  /// the same TMDB ID are copies of one film (e.g. on DVD and Blu-ray) and
+  /// count once.
   Stream<List<SeriesWithOwnedCount>> watchSeriesWithCounts() {
     final query = customSelect(
       '''
       SELECT s.*, (
-        SELECT COUNT(*)
+        SELECT COUNT(DISTINCT COALESCE(
+          CASE WHEN json_valid(m.extra_metadata)
+            THEN json_extract(m.extra_metadata, '\$.tmdb_id') END,
+          m.id))
         FROM media_items m
         WHERE m.series_id = s.id
           AND m.deleted = 0
@@ -103,8 +108,9 @@ class SeriesDao extends DatabaseAccessor<AppDatabase> with _$SeriesDaoMixin {
   }
 
   /// Watch the ids of the owned items in [seriesId], sorted by
-  /// series_position then title. Counts the same items as the owned count
-  /// of [watchSeriesWithCounts], and emits again on every item change.
+  /// series_position then title. Lists every copy, including those the owned
+  /// count of [watchSeriesWithCounts] counts once, and emits again on every
+  /// item change.
   Stream<List<String>> watchOwnedItemIds(String seriesId) {
     return (select(mediaItemsTable)
           ..where((t) => t.deleted.equals(0))

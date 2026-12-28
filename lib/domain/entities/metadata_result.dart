@@ -28,5 +28,9 @@ sealed class MetadataResult with _$MetadataResult {
     String? seriesExternalId,
     String? seriesName,
     int? seriesPosition,
+
+    /// Number of entries in the series, or `null` when the provider gives
+    /// no total.
+    int? seriesTotalCount,
   }) = _MetadataResult;
 }
