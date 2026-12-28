@@ -6,6 +6,7 @@ import 'package:mymediascanner/domain/entities/import_source.dart';
 import 'package:mymediascanner/domain/usecases/import_collection_usecase.dart';
 import 'package:mymediascanner/domain/usecases/save_media_item_usecase.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 
 part 'import_provider.freezed.dart';
 
@@ -30,6 +31,7 @@ final importUseCaseProvider = Provider<ImportCollectionUseCase>((ref) {
     mediaItemRepository: ref.watch(mediaItemRepositoryProvider),
     saveMediaItem: SaveMediaItemUseCase(
       repository: ref.watch(mediaItemRepositoryProvider),
+      resolveSeries: ref.watch(resolveSeriesUseCaseProvider),
     ),
   );
 });

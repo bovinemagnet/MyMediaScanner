@@ -15,6 +15,7 @@ import 'package:mymediascanner/domain/entities/scan_result.dart';
 import 'package:mymediascanner/domain/usecases/save_media_item_usecase.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:uuid/uuid.dart';
 
 // ── Status enum ──────────────────────────────────────────────────────
@@ -432,6 +433,7 @@ class BatchEditorNotifier extends AsyncNotifier<BatchEditorState> {
 
     final useCase = SaveMediaItemUseCase(
       repository: ref.read(mediaItemRepositoryProvider),
+      resolveSeries: ref.read(resolveSeriesUseCaseProvider),
     );
 
     await useCase.execute(item.metadata!);
@@ -471,6 +473,7 @@ class BatchEditorNotifier extends AsyncNotifier<BatchEditorState> {
 
     final useCase = SaveMediaItemUseCase(
       repository: ref.read(mediaItemRepositoryProvider),
+      resolveSeries: ref.read(resolveSeriesUseCaseProvider),
     );
 
     // Update the live state by ID on each iteration. This preserves

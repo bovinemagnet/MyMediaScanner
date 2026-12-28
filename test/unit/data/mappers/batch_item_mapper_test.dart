@@ -1,4 +1,6 @@
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/data/mappers/batch_item_mapper.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
@@ -47,6 +49,37 @@ void main() {
       expect(companion.status.value, 'confirmed');
       expect(companion.metadataJson.value, isNotNull);
       expect(companion.scanResultJson.value, isNotNull);
+    });
+
+    test('a queued item keeps its series after a restart (#205)', () async {
+      const metadata = MetadataResult(
+        barcode: '123',
+        barcodeType: 'ean13',
+        title: 'The Matrix Reloaded',
+        seriesExternalId: 'tmdb:2344',
+        seriesName: 'The Matrix Collection',
+        seriesPosition: 2,
+        seriesTotalCount: 4,
+      );
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.batchSessionDao.createSession('session-1');
+      await db.batchSessionDao.upsertQueueItem(batchItemToCompanion(
+        BatchItem(
+          id: 'i1',
+          barcode: '123',
+          barcodeType: 'ean13',
+          scannedAt: DateTime(2026),
+          status: BatchItemStatus.confirmed,
+          metadata: metadata,
+        ),
+        'session-1',
+        0,
+      ));
+
+      final row = (await db.batchSessionDao.getQueueItems('session-1')).single;
+
+      expect(batchItemFromRow(row).metadata, metadata);
     });
 
     test('round-trips a conflict BatchItem with MultiMatchScanResult', () {
