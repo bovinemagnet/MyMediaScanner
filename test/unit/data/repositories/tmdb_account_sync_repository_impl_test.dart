@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -10,6 +12,7 @@ import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_account_list_pag
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_account_lists_page_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_list_create_response_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_status_response_dto.dart';
+import 'package:mymediascanner/data/remote/sync/json_key_case.dart';
 import 'package:mymediascanner/data/repositories/tmdb_account_sync_repository_impl.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_bucket.dart';
 import 'package:mymediascanner/domain/repositories/i_tmdb_account_sync_repository.dart';
@@ -123,6 +126,27 @@ void main() {
     expect(mediaItem!.title, 'Fight Club');
     expect(mediaItem.userRating, 4.0,
         reason: 'TMDB 8.0 → local 4.0 (halved)');
+  });
+
+  test('convertBridgeToLocalItem queues the whole item for sync', () async {
+    await db.tmdbAccountSyncDao.upsertByTmdbId(
+      const TmdbAccountSyncItemsTableCompanion(
+        id: Value('bridge-1'),
+        tmdbId: Value(1396),
+        tmdbMediaType: Value('tv'),
+        titleSnapshot: Value('Breaking Bad'),
+        createdAt: Value(1),
+        updatedAt: Value(1),
+      ),
+    );
+
+    final id = await repo.convertBridgeToLocalItem('bridge-1');
+
+    final log = (await db.syncLogDao.getPending()).single;
+    expect((log.entityType, log.entityId, log.operation),
+        ('media_item', id, 'insert'));
+    final row = (await db.mediaItemsDao.getById(id))!;
+    expect(jsonDecode(log.payloadJson), JsonKeyCase.toSnakeCase(row.toJson()));
   });
 
   test('pushOne with new rating posts to TMDB then clears dirty', () async {

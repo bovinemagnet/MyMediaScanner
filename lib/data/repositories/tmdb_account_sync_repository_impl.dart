@@ -9,12 +9,14 @@ import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/data/mappers/tmdb_account_mapper.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/tmdb_account_api.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_account_list_page_dto.dart';
+import 'package:mymediascanner/data/remote/sync/json_key_case.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_bucket.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_item.dart';
 import 'package:mymediascanner/domain/entities/tmdb_connection_state.dart';
 import 'package:mymediascanner/domain/entities/tmdb_push_action.dart';
 import 'package:mymediascanner/domain/repositories/i_tmdb_account_sync_repository.dart';
+import 'package:uuid/uuid.dart';
 
 class TmdbAccountSyncRepositoryImpl implements ITmdbAccountSyncRepository {
   TmdbAccountSyncRepositoryImpl({
@@ -28,6 +30,8 @@ class TmdbAccountSyncRepositoryImpl implements ITmdbAccountSyncRepository {
   final TmdbAccountSyncDao dao;
   final MediaItemsDao mediaItemsDao;
   final FlutterSecureStorage storage;
+
+  static const _uuid = Uuid();
 
   static const _kSession = 'tmdb.session_id';
   static const _kAccountId = 'tmdb.account_id';
@@ -277,26 +281,38 @@ class TmdbAccountSyncRepositoryImpl implements ITmdbAccountSyncRepository {
     final userRating =
         row.tmdbRating == null ? null : row.tmdbRating! / 2;
 
-    await mediaItemsDao.insertItem(MediaItemsTableCompanion(
-      id: Value(mediaItemId),
-      barcode: const Value(''),
-      barcodeType: const Value(''),
-      mediaType: Value(mediaType),
-      title: Value(row.titleSnapshot ?? 'Unknown'),
-      coverUrl: Value(coverUrl),
-      userRating: Value(userRating),
-      ownershipStatus: Value(OwnershipStatus.owned.dbValue),
-      extraMetadata: Value(jsonEncode({'tmdb_id': row.tmdbId})),
-      dateAdded: Value(now),
-      dateScanned: Value(now),
-      updatedAt: Value(now),
-    ));
-
-    await dao.linkToMediaItem(
-      tmdbId: row.tmdbId,
-      mediaType: row.tmdbMediaType,
-      mediaItemId: mediaItemId,
-    );
+    // Atomic write + sync_log: see MediaItemRepositoryImpl.save.
+    await mediaItemsDao.transaction(() async {
+      await mediaItemsDao.insertItem(MediaItemsTableCompanion(
+        id: Value(mediaItemId),
+        barcode: const Value(''),
+        barcodeType: const Value(''),
+        mediaType: Value(mediaType),
+        title: Value(row.titleSnapshot ?? 'Unknown'),
+        coverUrl: Value(coverUrl),
+        userRating: Value(userRating),
+        ownershipStatus: Value(OwnershipStatus.owned.dbValue),
+        extraMetadata: Value(jsonEncode({'tmdb_id': row.tmdbId})),
+        dateAdded: Value(now),
+        dateScanned: Value(now),
+        updatedAt: Value(now),
+      ));
+      final item = (await mediaItemsDao.getById(mediaItemId))!;
+      await mediaItemsDao.attachedDatabase.syncLogDao
+          .insertLog(SyncLogTableCompanion.insert(
+        id: _uuid.v7(),
+        entityType: 'media_item',
+        entityId: mediaItemId,
+        operation: 'insert',
+        payloadJson: jsonEncode(JsonKeyCase.toSnakeCase(item.toJson())),
+        createdAt: now,
+      ));
+      await dao.linkToMediaItem(
+        tmdbId: row.tmdbId,
+        mediaType: row.tmdbMediaType,
+        mediaItemId: mediaItemId,
+      );
+    });
 
     return mediaItemId;
   }
