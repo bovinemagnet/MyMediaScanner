@@ -88,6 +88,10 @@ Map<String, dynamic> _metadataResultToMap(MetadataResult m) {
     'sourceApis': m.sourceApis,
     'criticScore': m.criticScore,
     'criticSource': m.criticSource,
+    'seriesExternalId': m.seriesExternalId,
+    'seriesName': m.seriesName,
+    'seriesPosition': m.seriesPosition,
+    'seriesTotalCount': m.seriesTotalCount,
   };
 }
 
@@ -116,6 +120,10 @@ MetadataResult _metadataResultFromMap(Map<String, dynamic> map) {
         const [],
     criticScore: (map['criticScore'] as num?)?.toDouble(),
     criticSource: map['criticSource'] as String?,
+    seriesExternalId: map['seriesExternalId'] as String?,
+    seriesName: map['seriesName'] as String?,
+    seriesPosition: map['seriesPosition'] as int?,
+    seriesTotalCount: map['seriesTotalCount'] as int?,
   );
 }
 

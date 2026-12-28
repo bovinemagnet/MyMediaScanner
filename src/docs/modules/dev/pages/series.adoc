@@ -103,7 +103,8 @@ If only the second request fails, the result carries the collection without a to
 
 == ResolveSeriesUseCase
 
-`saveMediaItemUseCaseProvider` passes `ResolveSeriesUseCase` to `SaveMediaItemUseCase`, so it runs as part of a save from the metadata confirmation screen or Manual Add.
+`saveMediaItemUseCaseProvider`, `BatchEditorNotifier` and `importUseCaseProvider` pass `ResolveSeriesUseCase` to `SaveMediaItemUseCase`, so it runs as part of a save from the metadata confirmation screen, Manual Add, batch saving (a single item or the whole batch) or import.
+The saved batch queue stores the four series fields, so a queued item keeps its series across an app restart, but one queued by an earlier app version has none and is saved without a series.
 In Manual Add, a series is recorded when the item was found with *Search online*, because the form carries the series fields and each search replaces them.
 
 `refreshMetadataUseCaseProvider` passes the same resolver to `RefreshMetadataUseCase`, and all three *Refresh metadata* actions use it.
@@ -112,8 +113,6 @@ The refresh looks the item up by its barcode, so it does not help an item saved 
 
 The following paths do not record a series:
 
-* Batch saving and import, which construct `SaveMediaItemUseCase` without the resolver.
-The persisted batch queue does not store the series fields either.
 * Saving from wishlist suggestions, because the suggestion metadata carries no series fields.
 * *Convert to local item* and *Mark as owned* on the TMDB account lists, because `TmdbAccountSyncRepositoryImpl.convertBridgeToLocalItem` inserts the item directly, with an empty barcode and no series fields.
 
