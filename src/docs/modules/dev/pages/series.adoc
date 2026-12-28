@@ -87,8 +87,9 @@ No MusicBrainz API key is required.
 
 === TMDB Collections
 
-`MetadataRepositoryImpl._enrichWithCollection` adds the series fields to a film found on TMDB.
+`IMetadataRepository.addFilmCollection` adds the series fields to a film found on TMDB.
 It runs for a fresh barcode or IMDb ID lookup, a cached result, a match picked from several, and a single title search match.
+It also runs after a film is added from a wishlist suggestion or a TMDB account list.
 
 . It calls `/movie/\{id}` to find the collection the film belongs to.
 `TmdbMapper.enrichWithMovieDetail` sets `seriesExternalId` to `tmdb:<collection ID>` and `seriesName` to the collection name.
@@ -111,10 +112,12 @@ In Manual Add, a series is recorded when the item was found with *Search online*
 Refreshing a saved item therefore adds it to its series.
 The refresh looks the item up by its barcode, so it does not help an item saved without a real barcode, such as a manual entry.
 
-The following paths do not record a series:
-
-* Saving from wishlist suggestions, because the suggestion metadata carries no series fields.
-* *Convert to local item* and *Mark as owned* on the TMDB account lists, because `TmdbAccountSyncRepositoryImpl.convertBridgeToLocalItem` inserts the item directly, with an empty barcode and no series fields.
+`RecordFilmCollectionUseCase` records the series for films added from a TMDB list.
+The wishlist suggestions screen uses it, and so does `ConvertBridgeToLocalItemUseCase`, which *Convert to local item* and *Mark as owned* on the TMDB account lists both go through.
+It starts after the item is saved and is not waited for, so neither the screen nor the TMDB steps are held up.
+It skips anything that is not a film with a TMDB ID.
+It reads the item again after the lookup, so an edit made meanwhile is kept and a deleted item is left alone, then calls `ResolveSeriesUseCase`.
+Failures are logged and otherwise ignored.
 
 `ResolveSeriesUseCase` follows this sequence:
 

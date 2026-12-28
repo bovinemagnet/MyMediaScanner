@@ -27,4 +27,10 @@ abstract interface class IMetadataRepository {
     String barcodeType, {
     MediaType? typeHint,
   });
+
+  /// Look up the TMDB collection a film belongs to, how many films it has
+  /// and where this one comes. Takes up to two requests per film.
+  /// Best-effort: keeps whatever was found before a failure. Anything
+  /// without a TMDB film ID in its `extraMetadata` is returned unchanged.
+  Future<MetadataResult> addFilmCollection(MetadataResult result);
 }
