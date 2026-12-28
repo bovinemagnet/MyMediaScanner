@@ -264,13 +264,20 @@ class TmdbAccountSyncRepositoryImpl implements ITmdbAccountSyncRepository {
   // ── Convert ───────────────────────────────────────────────────
 
   @override
-  Future<String> convertBridgeToLocalItem(String bridgeId) async {
+  Future<String> convertBridgeToLocalItem(String bridgeId) =>
+      // One transaction from the first read, so a second tap waits for the
+      // first and then finds the row already converted.
+      // Atomic write + sync_log: see MediaItemRepositoryImpl.save.
+      mediaItemsDao.transaction(() => _convertBridge(bridgeId));
+
+  Future<String> _convertBridge(String bridgeId) async {
     final row = await (dao.select(dao.tmdbAccountSyncItemsTable)
           ..where((t) => t.id.equals(bridgeId)))
         .getSingleOrNull();
     if (row == null) {
       throw ArgumentError('No bridge row with id=$bridgeId');
     }
+    if (row.mediaItemId case final String converted) return converted;
 
     final mediaItemId = 'mi-${DateTime.now().microsecondsSinceEpoch}';
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -281,38 +288,35 @@ class TmdbAccountSyncRepositoryImpl implements ITmdbAccountSyncRepository {
     final userRating =
         row.tmdbRating == null ? null : row.tmdbRating! / 2;
 
-    // Atomic write + sync_log: see MediaItemRepositoryImpl.save.
-    await mediaItemsDao.transaction(() async {
-      await mediaItemsDao.insertItem(MediaItemsTableCompanion(
-        id: Value(mediaItemId),
-        barcode: const Value(''),
-        barcodeType: const Value(''),
-        mediaType: Value(mediaType),
-        title: Value(row.titleSnapshot ?? 'Unknown'),
-        coverUrl: Value(coverUrl),
-        userRating: Value(userRating),
-        ownershipStatus: Value(OwnershipStatus.owned.dbValue),
-        extraMetadata: Value(jsonEncode({'tmdb_id': row.tmdbId})),
-        dateAdded: Value(now),
-        dateScanned: Value(now),
-        updatedAt: Value(now),
-      ));
-      final item = (await mediaItemsDao.getById(mediaItemId))!;
-      await mediaItemsDao.attachedDatabase.syncLogDao
-          .insertLog(SyncLogTableCompanion.insert(
-        id: _uuid.v7(),
-        entityType: 'media_item',
-        entityId: mediaItemId,
-        operation: 'insert',
-        payloadJson: jsonEncode(JsonKeyCase.toSnakeCase(item.toJson())),
-        createdAt: now,
-      ));
-      await dao.linkToMediaItem(
-        tmdbId: row.tmdbId,
-        mediaType: row.tmdbMediaType,
-        mediaItemId: mediaItemId,
-      );
-    });
+    await mediaItemsDao.insertItem(MediaItemsTableCompanion(
+      id: Value(mediaItemId),
+      barcode: const Value(''),
+      barcodeType: const Value(''),
+      mediaType: Value(mediaType),
+      title: Value(row.titleSnapshot ?? 'Unknown'),
+      coverUrl: Value(coverUrl),
+      userRating: Value(userRating),
+      ownershipStatus: Value(OwnershipStatus.owned.dbValue),
+      extraMetadata: Value(jsonEncode({'tmdb_id': row.tmdbId})),
+      dateAdded: Value(now),
+      dateScanned: Value(now),
+      updatedAt: Value(now),
+    ));
+    final item = (await mediaItemsDao.getById(mediaItemId))!;
+    await mediaItemsDao.attachedDatabase.syncLogDao
+        .insertLog(SyncLogTableCompanion.insert(
+      id: _uuid.v7(),
+      entityType: 'media_item',
+      entityId: mediaItemId,
+      operation: 'insert',
+      payloadJson: jsonEncode(JsonKeyCase.toSnakeCase(item.toJson())),
+      createdAt: now,
+    ));
+    await dao.linkToMediaItem(
+      tmdbId: row.tmdbId,
+      mediaType: row.tmdbMediaType,
+      mediaItemId: mediaItemId,
+    );
 
     return mediaItemId;
   }

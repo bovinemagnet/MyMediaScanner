@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
+import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/recommendation.dart';
@@ -21,12 +22,32 @@ import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
 import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
-class WishlistSuggestionsScreen extends ConsumerWidget {
+class WishlistSuggestionsScreen extends ConsumerStatefulWidget {
   const WishlistSuggestionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WishlistSuggestionsScreen> createState() =>
+      _WishlistSuggestionsScreenState();
+}
+
+class _WishlistSuggestionsScreenState
+    extends ConsumerState<WishlistSuggestionsScreen> {
+  /// Suggestions added but still listed: the list is fetched from TMDB again
+  /// before they go, and adding one twice would save it twice.
+  final _added = <(MediaType, String)>{};
+
+  static (MediaType, String) _keyOf(WishlistSuggestion s) =>
+      (s.mediaType, s.externalId);
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(wishlistSuggestionsProvider);
+    // Once gone from the list, a title that comes back can be added again.
+    ref.listen(wishlistSuggestionsProvider, (_, next) {
+      if (next.value case final listed?) {
+        _added.retainAll(listed.map(_keyOf).toSet());
+      }
+    });
     final isDesktop = PlatformCapability.isDesktop;
 
     return Scaffold(
@@ -75,8 +96,15 @@ class WishlistSuggestionsScreen extends ConsumerWidget {
                   return ListView.separated(
                     itemCount: suggestions.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) =>
-                        _SuggestionTile(suggestion: suggestions[i]),
+                    itemBuilder: (context, i) {
+                      final suggestion = suggestions[i];
+                      return _SuggestionTile(
+                        suggestion: suggestion,
+                        onAdd: _added.contains(_keyOf(suggestion))
+                            ? null
+                            : () => _addToWishlist(suggestion),
+                      );
+                    },
                   );
                 },
               ),
@@ -86,15 +114,55 @@ class WishlistSuggestionsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _addToWishlist(WishlistSuggestion s) async {
+    if (!_added.add(_keyOf(s))) return;
+    setState(() {});
+    final messenger = ScaffoldMessenger.of(context);
+    final usecase = ref.read(saveMediaItemUseCaseProvider);
+    final recordFilmCollection = ref.read(recordFilmCollectionUseCaseProvider);
+    final metadata = MetadataResult(
+      barcode: s.externalId,
+      barcodeType: 'TMDB',
+      mediaType: s.mediaType,
+      title: s.title,
+      coverUrl: s.coverUrl,
+      year: s.year,
+      genres: s.genres,
+      extraMetadata: s.extraMetadata,
+      sourceApis: const ['tmdb'],
+    );
+    try {
+      final saved = await usecase.execute(metadata,
+          ownershipStatus: OwnershipStatus.wishlist);
+      unawaited(recordFilmCollection(saved.id));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _added.remove(_keyOf(s)));
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not add ${s.title}: $e')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text('${s.title} added to wishlist')),
+    );
+    // Refresh suggestions so the just-added entry disappears.
+    ref.invalidate(wishlistSuggestionsProvider);
+  }
 }
 
-class _SuggestionTile extends ConsumerWidget {
-  const _SuggestionTile({required this.suggestion});
+class _SuggestionTile extends StatelessWidget {
+  const _SuggestionTile({required this.suggestion, required this.onAdd});
 
   final WishlistSuggestion suggestion;
 
+  /// Null once added.
+  final VoidCallback? onAdd;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -147,34 +215,8 @@ class _SuggestionTile extends ConsumerWidget {
       trailing: FilledButton.tonalIcon(
         icon: const Icon(Icons.favorite_border, size: 18),
         label: const Text('Wishlist'),
-        onPressed: () => _addToWishlist(context, ref, suggestion),
+        onPressed: onAdd,
       ),
     );
-  }
-
-  Future<void> _addToWishlist(
-      BuildContext context, WidgetRef ref, WishlistSuggestion s) async {
-    final usecase = ref.read(saveMediaItemUseCaseProvider);
-    final recordFilmCollection = ref.read(recordFilmCollectionUseCaseProvider);
-    final metadata = MetadataResult(
-      barcode: s.externalId,
-      barcodeType: 'TMDB',
-      mediaType: s.mediaType,
-      title: s.title,
-      coverUrl: s.coverUrl,
-      year: s.year,
-      genres: s.genres,
-      extraMetadata: s.extraMetadata,
-      sourceApis: const ['tmdb'],
-    );
-    final saved = await usecase.execute(metadata,
-        ownershipStatus: OwnershipStatus.wishlist);
-    unawaited(recordFilmCollection(saved.id));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${s.title} added to wishlist')),
-    );
-    // Refresh suggestions so the just-added entry disappears.
-    ref.invalidate(wishlistSuggestionsProvider);
   }
 }

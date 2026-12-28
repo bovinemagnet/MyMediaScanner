@@ -149,6 +149,27 @@ void main() {
     expect(jsonDecode(log.payloadJson), JsonKeyCase.toSnakeCase(row.toJson()));
   });
 
+  test('converting the same row twice at once adds one item', () async {
+    await db.tmdbAccountSyncDao.upsertByTmdbId(
+      const TmdbAccountSyncItemsTableCompanion(
+        id: Value('bridge-1'),
+        tmdbId: Value(550),
+        tmdbMediaType: Value('movie'),
+        titleSnapshot: Value('Fight Club'),
+      ),
+    );
+
+    final ids = await Future.wait([
+      repo.convertBridgeToLocalItem('bridge-1'),
+      repo.convertBridgeToLocalItem('bridge-1'),
+    ]);
+
+    final items = await db.select(db.mediaItemsTable).get();
+    expect(items.map((i) => i.id), [ids.first]);
+    expect(ids.last, ids.first);
+    expect(await db.syncLogDao.getPending(), hasLength(1));
+  });
+
   test('pushOne with new rating posts to TMDB then clears dirty', () async {
     await db.tmdbAccountSyncDao.upsertByTmdbId(
       TmdbAccountSyncItemsTableCompanion(
