@@ -14,6 +14,7 @@ import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/sync_conflict.dart';
 import 'package:mymediascanner/domain/repositories/i_sync_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 class SyncRepositoryImpl implements ISyncRepository {
   SyncRepositoryImpl({
@@ -25,6 +26,7 @@ class SyncRepositoryImpl implements ISyncRepository {
   final MediaItemsDao _mediaItemsDao;
   final SyncLogDao _syncLogDao;
   final PostgresSyncClient _syncClient;
+  static const _uuid = Uuid();
   final _statusController = StreamController<SyncStatus>.broadcast();
   final _progressController = StreamController<SyncProgress>.broadcast();
 
@@ -629,6 +631,7 @@ class SyncRepositoryImpl implements ISyncRepository {
               ),
             );
       case 'series':
+        await _adoptServerSeriesId(remote);
         await db.into(db.seriesTable).insertOnConflictUpdate(
               SeriesTableCompanion.insert(
                 id: remote['id'] as String,
@@ -644,6 +647,46 @@ class SyncRepositoryImpl implements ISyncRepository {
       default:
         throw StateError('Unsupported entity type for pull: $entityType');
     }
+  }
+
+  /// Makes way for a series that this device has already recorded under an
+  /// id of its own (#205). Each device makes up the id, but `external_id` is
+  /// unique both here and on the server, so the row the server already has
+  /// is the one every device must use. Without this the pull fails on that
+  /// constraint, every time.
+  ///
+  /// The local row is really deleted: a soft-deleted one would still hold
+  /// the `external_id`. Its queued uploads are retired, as the server would
+  /// refuse them, and its items are moved and queued for upload.
+  Future<void> _adoptServerSeriesId(Map<String, dynamic> remote) async {
+    final db = _mediaItemsDao.attachedDatabase;
+    final serverId = remote['id'] as String;
+    final local = await (db.select(db.seriesTable)
+          ..where((t) =>
+              t.externalId.equals(remote['external_id'] as String? ?? '') &
+              t.id.equals(serverId).not()))
+        .getSingleOrNull();
+    if (local == null) return;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final items = await (db.select(db.mediaItemsTable)
+          ..where((t) => t.seriesId.equals(local.id)))
+        .get();
+    for (final item in items) {
+      final moved = item.copyWith(seriesId: Value(serverId), updatedAt: now);
+      await _mediaItemsDao.updateItem(moved.toCompanion(false));
+      await _syncLogDao.insertLog(SyncLogTableCompanion.insert(
+        id: _uuid.v7(),
+        entityType: 'media_item',
+        entityId: item.id,
+        operation: 'update',
+        payloadJson: jsonEncode(JsonKeyCase.toSnakeCase(moved.toJson())),
+        createdAt: now,
+      ));
+    }
+    await _syncLogDao.supersedePending('series', local.id);
+    await (db.delete(db.seriesTable)..where((t) => t.id.equals(local.id)))
+        .go();
   }
 
   @override

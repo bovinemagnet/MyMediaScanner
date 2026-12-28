@@ -129,6 +129,7 @@ The persisted batch queue does not store the series fields either.
 If the metadata has no position and the item is already in this series, its known position is kept.
 
 Running it again for the same external ID updates the series row and does not create a duplicate.
+Two devices can still give the same series different ids, which xref:sync-strategy.adoc#series-id-clash[sync resolves in favour of the server's id].
 
 == SeriesDao
 

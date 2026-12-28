@@ -94,6 +94,19 @@ Without it, the server rejects every loan and media-item push with an error such
 Rejected entries stay pending on the device and are pushed by the first sync after the migration is applied, and pulls are unaffected.
 A new column on a synced local table needs a matching server migration, which `test/unit/data/sync/server_migrations_test.dart` checks.
 
+[#series-id-clash]
+==== A series recorded on two devices
+
+Each device makes up its own `series.id`, but `external_id` is unique in both SQLite and PostgreSQL, so two devices can record the same series under different ids.
+When a pull brings a series whose `external_id` this device already has under another id, the server's id wins, whatever the timestamps:
+
+* Local media items in that series move to the server's id, get a new `updated_at` and are queued for upload.
+* Queued uploads of the local series row are retired.
+* The local series row is deleted outright, because a soft-deleted row would still hold the `external_id`.
+* The server's row is then stored.
+
+Without this, the pull would stop on the unique constraint every time, and the device could no longer sync.
+
 === Concurrent Edit Threshold
 
 When the `updated_at` difference between the local and remote version of a row falls within a configurable threshold (default: 60 seconds), the conflict is flagged for user review rather than resolved automatically.
@@ -145,12 +158,14 @@ The `attempted_at` column records when the most recent attempt occurred.
 
 Soft deletes are a first-class concern in the sync strategy.
 
-Rows are never hard-deleted from either SQLite or PostgreSQL.
+Deletions are never hard deletes, in either SQLite or PostgreSQL.
 Setting `deleted = 1` and updating `updated_at` ensures that:
 
 * The deletion is treated as a regular field update and propagates through the last-write-wins mechanism.
 * Remote devices that pull after the deletion receive `deleted = 1` and suppress the record from their UI.
 * PostgreSQL retains the full history of the collection indefinitely.
+
+The one exception in sync is local: a <<series-id-clash,duplicate series row>> is removed from SQLite when the server's row replaces it.
 
 IMPORTANT: Any direct `DELETE` statement against PostgreSQL will break sync consistency.
 Deletions must always go through the application's soft-delete path.
