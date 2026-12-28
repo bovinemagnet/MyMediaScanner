@@ -282,6 +282,7 @@ void main() {
 
     test('a stale pending tag assignment does not undo a newer remote removal',
         () async {
+      await tagRepo.save(const Tag(id: 't1', name: 'Rock', updatedAt: 1));
       await tagRepo.assignToMediaItem('t1', 'm1');
       final localUpdatedAt =
           (await db.tagsDao.assignmentUpdatedAt('m1', 't1'))!;
