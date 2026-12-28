@@ -134,6 +134,7 @@ class _CompletenessBar extends StatelessWidget {
     final total = entry.totalCount;
     final completeness = entry.completeness;
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
@@ -148,15 +149,16 @@ class _CompletenessBar extends StatelessWidget {
                 : '${entry.ownedCount} owned (total unknown)',
             style: theme.textTheme.titleMedium,
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: completeness,
-              minHeight: 8,
-            ),
-          ),
+          // Without a value the indicator would animate as if loading.
           if (completeness != null) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: completeness,
+                minHeight: 8,
+              ),
+            ),
             const SizedBox(height: 6),
             Text(
               '${(completeness * 100).round()}% complete',

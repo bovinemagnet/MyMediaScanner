@@ -141,6 +141,7 @@ void main() {
       // Completion counts: "X of Y owned".
       expect(find.text('3 of 9 owned'), findsOneWidget);
       expect(find.text('5 of 8 owned'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
     });
 
     testWidgets(
@@ -155,13 +156,11 @@ void main() {
           .thenAnswer((_) => Stream.value([entry]));
 
       await tester.pumpWidget(_wrap(mockRepo));
-      // Use pump(Duration) rather than pumpAndSettle because a null-value
-      // LinearProgressIndicator is indeterminate and animates forever.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
 
       // No total, so just "N owned" without "of X".
       expect(find.text('2 owned'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
     testWidgets(
