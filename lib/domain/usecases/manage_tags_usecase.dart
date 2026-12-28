@@ -9,7 +9,12 @@ class ManageTagsUseCase {
   final ITagRepository _repo;
   static const _uuid = Uuid();
 
+  /// Tag names are unique, so a [name] already in use returns that tag,
+  /// unchanged.
   Future<Tag> createTag({required String name, String? colour}) async {
+    final existing = await _repo.getByName(name);
+    if (existing != null) return existing;
+
     final tag = Tag(
       id: _uuid.v7(),
       name: name,

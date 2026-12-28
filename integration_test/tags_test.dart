@@ -97,6 +97,51 @@ void main() {
       expect(chip.selected, isTrue);
     });
 
+    testWidgets('creating a tag that already exists uses it', (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final res = await tester.pumpTestApp();
+
+      await seedSingleItem(
+        res.db,
+        title: 'Test Film',
+        mediaType: 'film',
+        barcode: '5051892209243',
+      );
+      await res.db.tagsDao.insertTag(
+        TagsTableCompanion.insert(id: 'tag-1', name: 'Horror', updatedAt: 1),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Library').first);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await tester.tap(find.text('Test Film'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      await tester.tap(find.widgetWithText(ActionChip, 'New Tag'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Horror',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      expect(find.text('Create Tag'), findsNothing);
+      final horrorChip = find.widgetWithText(FilterChip, 'Horror');
+      expect(horrorChip, findsOneWidget);
+      expect(tester.widget<FilterChip>(horrorChip).selected, isTrue);
+    });
+
     testWidgets('pre-existing tags appear as filter chips', (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
