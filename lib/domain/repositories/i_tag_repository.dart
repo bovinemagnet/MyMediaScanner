@@ -3,6 +3,9 @@ import 'package:mymediascanner/domain/entities/tag.dart';
 abstract interface class ITagRepository {
   Stream<List<Tag>> watchAll();
   Future<Tag?> getById(String id);
+
+  /// The live tag called exactly [name], or null.
+  Future<Tag?> getByName(String name);
   Future<void> save(Tag tag);
   Future<void> softDelete(String id);
   Future<void> assignToMediaItem(String tagId, String mediaItemId);

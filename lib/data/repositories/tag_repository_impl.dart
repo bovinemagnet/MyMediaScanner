@@ -32,6 +32,12 @@ class TagRepositoryImpl implements ITagRepository {
   }
 
   @override
+  Future<Tag?> getByName(String name) async {
+    final row = await _tagsDao.getByName(name);
+    return row != null && row.deleted == 0 ? _fromRow(row) : null;
+  }
+
+  @override
   Future<void> save(Tag tag) async {
     // Atomic write + sync_log: see MediaItemRepositoryImpl.save.
     await _tagsDao.transaction(() async {
