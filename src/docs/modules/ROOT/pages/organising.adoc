@@ -5,7 +5,7 @@ include::_attributes.adoc[]
 MyMediaScanner gives you three distinct ways to organise your collection, and it is worth knowing what each one is actually for before you reach for it.
 *Shelves* are virtual, freeform lists you create for any purpose you like.
 *Locations* record where an item physically sits in your home.
-*Series* group releases that belong together, such as editions of the same album, and show how many you own.
+*Series* group releases that belong together, such as the films in a collection or editions of the same album, and show how many you own.
 They are independent of each other — an item can sit on a shelf, have a physical location, and belong to a series, all at the same time.
 
 NOTE: Do not confuse shelves with the separate wishlist feature.
@@ -78,16 +78,29 @@ An item whose location was deleted shows a notice that its location no longer ex
 
 == Series
 
-A series groups items that belong to the same MusicBrainz release group, such as two editions of the same album, and shows how many of them you own.
+A series groups items that belong together, and shows how many of them you own.
 Each item belongs to at most one series.
-Film collections and TV series are not grouped at present, and the app does not know how many entries a series has in total, so it cannot tell you what is missing.
+There are two kinds:
 
-Series are recorded automatically when you scan a music release that is found on MusicBrainz and save it from the confirmation screen.
+Film collections:: Films that TMDB lists as a collection.
+The series shows how far you have got, such as "2 of 4 owned", with a progress bar.
+Films that have not been released yet are not counted in the total, and two copies of the same film, such as a DVD and a Blu-ray, count once.
+This needs a TMDB key; see xref:api-keys.adoc[API Keys].
+Music releases:: Releases that MusicBrainz groups together, such as two editions of the same album.
+The app does not know how many there are in total, so these show only how many you own.
+
+TV series are not grouped.
+
+Series are recorded automatically when you save an item from the confirmation screen after scanning it, or save one that you found with *Search online* in xref:manual-add.adoc[Manual Add].
 There is nothing to set up by hand.
-Items added through manual add, batch scanning, or import are not placed in a series.
+
+For a film or album already in your collection, choose xref:item-details.adoc[*Refresh metadata*] to add it to its series.
+This only works for an item saved with its real barcode (or IMDb ID), because the refresh looks it up by that number.
+
+Items added through batch scanning, import, wishlist suggestions, or the TMDB account lists are not placed in a series.
 
 IMPORTANT: Series is a desktop-only feature.
-The Series screen is reached from the desktop sidebar, and lists each series with the number of items you own.
+The Series screen is reached from the desktop sidebar, and lists each series with how many you own.
 Opening a series lists those items; items on your wishlist are not included.
 
 Series information is not shown anywhere on mobile: there is no series browser, and no series details appear on the mobile item detail screen.
@@ -107,7 +120,7 @@ Series information is not shown anywhere on mobile: there is no series browser, 
 | Assigning a location to an item works everywhere; building or managing the location tree is desktop-only
 
 | Series
-| Seeing which releases in the same music release group you own
+| Seeing which films in a collection, or editions of an album, you own
 | Desktop-only; resolved automatically from metadata rather than set up by hand
 |===
 

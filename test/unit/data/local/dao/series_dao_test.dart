@@ -21,6 +21,7 @@ void main() {
     int? position,
     String status = 'owned',
     int deleted = 0,
+    String extraMetadata = '{}',
   }) =>
       db.mediaItemsDao.insertItem(MediaItemsTableCompanion(
         id: Value(id),
@@ -31,6 +32,7 @@ void main() {
         seriesId: Value(seriesId),
         seriesPosition: Value(position),
         ownershipStatus: Value(status),
+        extraMetadata: Value(extraMetadata),
         dateAdded: const Value(0),
         dateScanned: const Value(0),
         updatedAt: const Value(0),
@@ -67,5 +69,44 @@ void main() {
       ownershipStatus: Value('owned'),
     ));
     await emissions;
+  });
+
+  group('owned count', () {
+    Future<int> ownedCount() async =>
+        (await db.seriesDao.watchSeriesWithCounts().first).single.ownedCount;
+
+    setUp(() => db.seriesDao.upsert(const SeriesTableCompanion(
+          id: Value('s1'),
+          externalId: Value('tmdb:1'),
+          name: Value('Trilogy'),
+          mediaType: Value('film'),
+          source: Value('tmdb'),
+          updatedAt: Value(0),
+        )));
+
+    test('counts two copies of the same film once', () async {
+      await addItem('dvd', position: 1, extraMetadata: '{"tmdb_id":603}');
+      // Its collection request failed, so it has no position.
+      await addItem('bluray', extraMetadata: '{"tmdb_id":603}');
+      await addItem('sequel', position: 2, extraMetadata: '{"tmdb_id":604}');
+
+      expect(await ownedCount(), 2);
+    });
+
+    test('counts two films with the same position separately', () async {
+      // TMDB listed an earlier film between the two lookups.
+      await addItem('a', position: 2, extraMetadata: '{"tmdb_id":604}');
+      await addItem('b', position: 2, extraMetadata: '{"tmdb_id":605}');
+
+      expect(await ownedCount(), 2);
+    });
+
+    test('counts every item that has no TMDB ID', () async {
+      await addItem('cd');
+      await addItem('vinyl', extraMetadata: 'not json');
+      await addItem('wanted', status: 'wishlist');
+
+      expect(await ownedCount(), 2);
+    });
   });
 }

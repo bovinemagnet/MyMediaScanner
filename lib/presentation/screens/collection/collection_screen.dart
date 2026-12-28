@@ -7,7 +7,6 @@ import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/usecases/delete_media_item_usecase.dart';
 import 'package:mymediascanner/domain/usecases/export_collection_usecase.dart';
-import 'package:mymediascanner/domain/usecases/refresh_metadata_usecase.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/insights_export_provider.dart';
 import 'package:mymediascanner/presentation/providers/loan_provider.dart';
@@ -21,6 +20,7 @@ import 'package:mymediascanner/presentation/screens/collection/widgets/shelf_pic
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/borrower_picker_dialog.dart';
 import 'package:mymediascanner/presentation/providers/collection_view_mode_provider.dart';
 import 'package:mymediascanner/presentation/providers/selected_item_provider.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/collection_detail_panel.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/collection_table_view.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/view_mode_toggle.dart';
@@ -350,10 +350,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
       const SnackBar(content: Text('Refreshing metadata\u2026')),
     );
     try {
-      final refreshed = await RefreshMetadataUseCase(
-        metadataRepository: ref.read(metadataRepositoryProvider),
-        mediaItemRepository: ref.read(mediaItemRepositoryProvider),
-      ).execute(item);
+      final refreshed =
+          await ref.read(refreshMetadataUseCaseProvider).execute(item);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(

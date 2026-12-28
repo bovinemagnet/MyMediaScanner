@@ -81,6 +81,10 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
   double? _criticScore;
   String? _criticSource;
   late Map<String, dynamic> _extraMetadata;
+  String? _seriesExternalId;
+  String? _seriesName;
+  int? _seriesPosition;
+  int? _seriesTotalCount;
 
   @override
   void initState() {
@@ -108,6 +112,7 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
     _criticScore = widget.initial.criticScore;
     _criticSource = widget.initial.criticSource;
     _extraMetadata = Map<String, dynamic>.from(widget.initial.extraMetadata);
+    _setSeries(widget.initial);
     final existingRes = _extraMetadata['resolution'];
     _resolution = existingRes is String ? existingRes : null;
   }
@@ -179,6 +184,13 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
     };
   }
 
+  void _setSeries(MetadataResult metadata) {
+    _seriesExternalId = metadata.seriesExternalId;
+    _seriesName = metadata.seriesName;
+    _seriesPosition = metadata.seriesPosition;
+    _seriesTotalCount = metadata.seriesTotalCount;
+  }
+
   MetadataResult _buildEdited() {
     // Only persist resolution if it's still a valid choice for the current
     // media type + format — a stale pick after the user switches away from
@@ -213,6 +225,10 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
       criticScore: _criticScore,
       criticSource: _criticSource,
       extraMetadata: extra,
+      seriesExternalId: _seriesExternalId,
+      seriesName: _seriesName,
+      seriesPosition: _seriesPosition,
+      seriesTotalCount: _seriesTotalCount,
     );
   }
 
@@ -496,6 +512,8 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
       if (found.extraMetadata.isNotEmpty) {
         _extraMetadata = {..._extraMetadata, ...found.extraMetadata};
       }
+      // Always replaced: the new match may belong to another series, or none.
+      _setSeries(found);
     });
     // Notify the parent that the form's underlying metadata has changed.
     // Called after setState so _buildEdited() reflects the new state.

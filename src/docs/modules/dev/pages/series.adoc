@@ -5,15 +5,15 @@ include::_attributes.adoc[]
 :description: Group media items into series and count how many items you own in each.
 
 Series grouping links individual media items to a named series and shows how many of them you own.
-At present the only series the app records are music release groups from MusicBrainz, for example the different editions of one album.
+The app records two kinds of series: film collections from TMDB, and music release groups from MusicBrainz, for example the different editions of one album.
 
-image::screenshots/11-series.png[Series screen on desktop before any series has been recorded, role=screenshot, width=720]
+image::screenshots/11-series.png[Series screen on desktop showing a film collection with its progress bar and an album owned in two editions, role=screenshot, width=720]
 
 == Overview
 
 A *series* is a named grouping of related releases identified by a qualified external ID.
 Each item in the catalogue may belong to at most one series.
-It also has a `series_position` column, reserved for its order within that series, which no metadata lookup fills in yet.
+Its `series_position` column holds its place within that series, where the provider gives one.
 
 Series data is introduced in schema version 14 via two additions: a new `series` table and two new columns on `media_items`.
 
@@ -31,7 +31,7 @@ Series data is introduced in schema version 14 via two additions: a new `series`
 
 | `external_id`
 | TEXT UNIQUE
-| Qualified external identifier, e.g. `mb:<release-group MBID>`. Used as the dedup key when upserting from metadata.
+| Qualified external identifier, e.g. `tmdb:<collection ID>` or `mb:<release-group MBID>`. Used as the dedup key when upserting from metadata.
 
 | `name`
 | TEXT
@@ -39,15 +39,15 @@ Series data is introduced in schema version 14 via two additions: a new `series`
 
 | `media_type`
 | TEXT
-| Media type of the item whose save created or last updated the series, e.g. `music`.
+| Media type of the item whose save created or last updated the series, e.g. `film` or `music`.
 
 | `source`
 | TEXT
-| Provider, taken from the prefix of `external_id`, e.g. `mb`.
+| Provider, taken from the prefix of `external_id`: `tmdb` or `mb`.
 
 | `total_count`
 | INTEGER
-| Number of entries in the series. Reserved: nothing fills it in yet, so it is `NULL` and the total is shown as unknown.
+| Number of entries in the series. Filled in for TMDB collections, counting released films only. `NULL` when unknown, as it always is for MusicBrainz release groups. A save without a total keeps the one already stored.
 
 | `updated_at`
 | INTEGER
@@ -72,7 +72,7 @@ Two nullable columns are added to `media_items`:
 
 | `series_position`
 | INTEGER
-| Position within the series. Reserved: no metadata lookup fills it in yet, so it is `NULL`.
+| Position within the series. For a film, its place in the collection in release order. `NULL` when unknown, as it always is for MusicBrainz releases.
 |===
 
 == Metadata Sources
@@ -87,28 +87,46 @@ No MusicBrainz API key is required.
 
 === TMDB Collections
 
-`TmdbMapper.enrichWithMovieDetail` can set the series fields from a movie's `belongs_to_collection`, but nothing in the app calls it yet.
-Film collections are therefore not recorded as series.
+`MetadataRepositoryImpl._enrichWithCollection` adds the series fields to a film found on TMDB.
+It runs for a fresh barcode or IMDb ID lookup, a cached result, a match picked from several, and a single title search match.
+
+. It calls `/movie/\{id}` to find the collection the film belongs to.
+`TmdbMapper.enrichWithMovieDetail` sets `seriesExternalId` to `tmdb:<collection ID>` and `seriesName` to the collection name.
+. If there is a collection, it calls `/collection/\{id}`.
+`TmdbMapper.enrichWithCollection` sets `seriesPosition` to the film's place in release order and `seriesTotalCount` to the number of released films.
+Films not yet released, including those with no release date, are left out of the total and numbered after the released ones.
+
+This adds up to two TMDB requests per film.
+It never runs for TV, because TMDB numbers films and TV separately and a TV ID would find an unrelated film.
+Failures are ignored.
+If only the second request fails, the result carries the collection without a total or position.
 
 == ResolveSeriesUseCase
 
-`saveMediaItemUseCaseProvider` passes `ResolveSeriesUseCase` to `SaveMediaItemUseCase`, so it runs as part of a save.
-In practice, a series is recorded when a MusicBrainz result is saved from the metadata confirmation screen.
-The following paths do not record one:
+`saveMediaItemUseCaseProvider` passes `ResolveSeriesUseCase` to `SaveMediaItemUseCase`, so it runs as part of a save from the metadata confirmation screen or Manual Add.
+In Manual Add, a series is recorded when the item was found with *Search online*, because the form carries the series fields and each search replaces them.
 
-* Manual Add, because the form does not copy the series fields from an online search.
+`refreshMetadataUseCaseProvider` passes the same resolver to `RefreshMetadataUseCase`, and all three *Refresh metadata* actions use it.
+Refreshing a saved item therefore adds it to its series.
+The refresh looks the item up by its barcode, so it does not help an item saved without a real barcode, such as a manual entry.
+
+The following paths do not record a series:
+
 * Batch saving and import, which construct `SaveMediaItemUseCase` without the resolver.
-* Refreshing an item's metadata, which constructs `RefreshMetadataUseCase` without the resolver.
+The persisted batch queue does not store the series fields either.
+* Saving from wishlist suggestions, because the suggestion metadata carries no series fields.
+* *Convert to local item* and *Mark as owned* on the TMDB account lists, because `TmdbAccountSyncRepositoryImpl.convertBridgeToLocalItem` inserts the item directly, with an empty barcode and no series fields.
 
 `ResolveSeriesUseCase` follows this sequence:
 
 . Read `seriesExternalId` and `seriesName` from the `MetadataResult`.
 . If either is missing, return the item unchanged.
 . Take the `source` from the prefix of the external ID.
-. Call `ISeriesRepository.upsert`.
+. Call `ISeriesRepository.upsert`, passing `seriesTotalCount`.
 +
 `SeriesRepositoryImpl.upsert` looks up the external ID, updates the matching row or inserts a new one, and writes a sync log entry.
 . Set `series_id` and `series_position` on the saved item.
+If the metadata has no position and the item is already in this series, its known position is kept.
 
 Running it again for the same external ID updates the series row and does not create a duplicate.
 
@@ -117,13 +135,16 @@ Running it again for the same external ID updates the series row and does not cr
 `SeriesDao` exposes `watchAll`, `getById`, `updatedAtByIds`, `findByExternalId`, `upsert`, `softDelete` and the two streams below.
 
 `watchSeriesWithCounts()`::
-Streams all non-deleted series, ordered by name, each with the number of non-deleted items linked to it whose `ownership_status` is `owned`.
+Streams all non-deleted series, ordered by name, each with an owned count taken from the non-deleted items linked to it whose `ownership_status` is `owned`.
+Items with the same `tmdb_id` in `extra_metadata` count once, so a film owned on DVD and Blu-ray is one entry.
+Items without a TMDB ID, such as MusicBrainz releases, each count.
 Wishlist items are not counted.
 `SeriesWithCounts.completeness` divides that count by `total_count`, capped at `1.0`, and is `null` when the total is unknown or zero.
 
 `watchOwnedItemIds(String seriesId)`::
 Streams the IDs of the non-deleted, owned items in the series, ordered by `series_position` and then title, and emits again on any item change.
-While positions are not populated, this means items are sorted by title.
+Items without a position come first, sorted by title.
+Every copy is listed, so the list can be longer than the owned count.
 
 == Series Screen
 
@@ -132,7 +153,7 @@ The `/series` route (desktop sidebar branch 10) shows a grid of all series in th
 Each series card displays:
 
 * Series name.
-* Source and media type.
+* Source (*TMDB* or *MusicBrainz*) and media type.
 * Owned count, shown as "N owned", or "N of M owned" when a total is known.
 * A completeness progress bar, which is left out while the total is unknown.
 

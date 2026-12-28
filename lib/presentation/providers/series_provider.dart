@@ -4,6 +4,7 @@ import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/series.dart';
 import 'package:mymediascanner/domain/repositories/i_series_repository.dart';
 import 'package:mymediascanner/domain/usecases/mirror_ownership_change_usecase.dart';
+import 'package:mymediascanner/domain/usecases/refresh_metadata_usecase.dart';
 import 'package:mymediascanner/domain/usecases/resolve_series_usecase.dart';
 import 'package:mymediascanner/domain/usecases/save_media_item_usecase.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
@@ -42,6 +43,16 @@ final resolveSeriesUseCaseProvider = Provider<ResolveSeriesUseCase>((ref) {
   return ResolveSeriesUseCase(
     seriesRepository: ref.watch(seriesRepositoryProvider),
     mediaItemRepository: ref.watch(mediaItemRepositoryProvider),
+  );
+});
+
+/// `RefreshMetadataUseCase` pre-wired with series resolution, so refreshing
+/// an item saved before its series was recorded adds it to that series.
+final refreshMetadataUseCaseProvider = Provider<RefreshMetadataUseCase>((ref) {
+  return RefreshMetadataUseCase(
+    metadataRepository: ref.watch(metadataRepositoryProvider),
+    mediaItemRepository: ref.watch(mediaItemRepositoryProvider),
+    resolveSeries: ref.watch(resolveSeriesUseCaseProvider),
   );
 });
 

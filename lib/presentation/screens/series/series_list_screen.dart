@@ -34,8 +34,8 @@ class SeriesListScreen extends ConsumerWidget {
               const ScreenHeader(
                 title: 'Series',
                 subtitle:
-                    'Related releases grouped from your media metadata, '
-                    'and how many you own in each.',
+                    'Film collections and album editions, and how many you '
+                    'own in each.',
               ),
             Expanded(
               child: asyncSeries.when(
@@ -50,8 +50,9 @@ class SeriesListScreen extends ConsumerWidget {
                       icon: Icons.collections_bookmark_outlined,
                       message:
                           'No series yet\nSeries populate automatically '
-                          'when you scan and save a music release that is '
-                          'found on MusicBrainz.',
+                          'when you save a film that belongs to a TMDB '
+                          'collection, or a music release found on '
+                          'MusicBrainz.',
                     );
                   }
                   return _SeriesGrid(series: series);
@@ -64,6 +65,13 @@ class SeriesListScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The provider's name for a [Series.source] code.
+String _sourceLabel(String source) => switch (source) {
+      'mb' => 'MusicBrainz',
+      'tmdb' => 'TMDB',
+      _ => source,
+    };
 
 class _SeriesGrid extends StatelessWidget {
   const _SeriesGrid({required this.series});
@@ -119,7 +127,8 @@ class _SeriesCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${entry.series.source} · ${entry.series.mediaType.label}',
+              '${_sourceLabel(entry.series.source)} · '
+              '${entry.series.mediaType.label}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),

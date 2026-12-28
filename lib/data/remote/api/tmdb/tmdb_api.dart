@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
+import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_collection_detail_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_find_result_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_movie_detail_dto.dart';
 import 'package:mymediascanner/data/remote/api/tmdb/models/tmdb_search_result_dto.dart';
@@ -38,6 +39,11 @@ abstract class TmdbApi {
   /// resolution. Search/find responses do not include collection refs.
   @GET('/movie/{id}')
   Future<TmdbMovieDetailDto> getMovieDetail(@Path('id') int id);
+
+  /// Collection detail — every film in the collection, used for the series
+  /// total and each film's place in it.
+  @GET('/collection/{id}')
+  Future<TmdbCollectionDetailDto> getCollection(@Path('id') int id);
 
   /// Trending content for the current week — used as a candidate pool
   /// for wishlist suggestions. `mediaType` accepts `movie`, `tv` or `all`.

@@ -12,8 +12,10 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/recommendation.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
@@ -55,6 +57,34 @@ WishlistSuggestion _suggestion(
         ),
       ],
     );
+
+/// Adds a series and owned [items] in it, as a title and its position.
+Future<void> _seedSeries(
+  AppDatabase db,
+  String name, {
+  required String source,
+  required String mediaType,
+  required Map<String, int?> items,
+  int? totalCount,
+}) async {
+  await db.seriesDao.upsert(SeriesTableCompanion(
+    id: Value(name),
+    externalId: Value('$source:$name'),
+    name: Value(name),
+    mediaType: Value(mediaType),
+    source: Value(source),
+    totalCount: Value(totalCount),
+    updatedAt: const Value(0),
+  ));
+  for (final MapEntry(key: title, value: position) in items.entries) {
+    final id = await seedSingleItem(db, title: title, mediaType: mediaType);
+    await db.mediaItemsDao.updateItem(MediaItemsTableCompanion(
+      id: Value(id),
+      seriesId: Value(name),
+      seriesPosition: Value(position),
+    ));
+  }
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -184,7 +214,15 @@ void main() {
 
     testWidgets('11-series', (tester) async {
       final res = await pumpScreenshotApp(tester);
-      await seedMediaItems(res.db, count: 5);
+      await _seedSeries(res.db, 'The Matrix Collection',
+          source: 'tmdb',
+          mediaType: 'film',
+          totalCount: 4,
+          items: {'The Matrix': 1, 'The Matrix Reloaded': 2});
+      await _seedSeries(res.db, 'OK Computer',
+          source: 'mb',
+          mediaType: 'music',
+          items: {'OK Computer': null, 'OK Computer OKNOTOK 1997 2017': null});
       await tester.pumpAndSettle(const Duration(seconds: 1));
       if (await _tapSidebar(tester, 'Series')) {
         await takeScreenshot(tester, '11-series');

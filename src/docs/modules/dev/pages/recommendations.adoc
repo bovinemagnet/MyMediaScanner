@@ -63,7 +63,8 @@ Same-named tags on one item count once.
 
 `collectedSeriesIds`::
 The set of `series_id` values carried by two or more of the items passed to the builder, which are your owned items.
-A series appears here only when you own at least two instalments, indicating active collecting intent.
+A series appears here only when you own at least two items in it, indicating active collecting intent.
+Two copies of the same film count as two items here.
 
 `TasteProfile` is recalculated each time `RecommendNextUseCase` is invoked.
 

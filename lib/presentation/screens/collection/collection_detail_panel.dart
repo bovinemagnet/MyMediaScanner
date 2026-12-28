@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/domain/usecases/delete_media_item_usecase.dart';
-import 'package:mymediascanner/domain/usecases/refresh_metadata_usecase.dart';
 import 'package:mymediascanner/domain/usecases/update_rating_usecase.dart';
 import 'package:mymediascanner/presentation/providers/metadata_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/selected_item_provider.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/cover_art_hero.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/metadata_section.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/star_rating_widget.dart';
@@ -58,12 +58,9 @@ class CollectionDetailPanel extends ConsumerWidget {
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
-                          final refreshed = await RefreshMetadataUseCase(
-                            metadataRepository:
-                                ref.read(metadataRepositoryProvider),
-                            mediaItemRepository:
-                                ref.read(mediaItemRepositoryProvider),
-                          ).execute(item);
+                          final refreshed = await ref
+                              .read(refreshMetadataUseCaseProvider)
+                              .execute(item);
                           ref.invalidate(mediaItemProvider(itemId));
                           messenger.showSnackBar(SnackBar(
                               content: Text(identical(refreshed, item)

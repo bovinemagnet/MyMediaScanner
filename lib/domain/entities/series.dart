@@ -14,7 +14,7 @@ sealed class Series with _$Series {
     required String name,
     required MediaType mediaType,
 
-    /// Originating provider, e.g. `tmdb`, `musicbrainz`, `google_books`.
+    /// Originating provider, from the [externalId] prefix: `tmdb` or `mb`.
     required String source,
 
     /// Known number of entries from the upstream provider, or `null` if
