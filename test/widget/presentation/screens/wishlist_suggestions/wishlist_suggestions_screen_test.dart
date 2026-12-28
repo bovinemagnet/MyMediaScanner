@@ -166,6 +166,94 @@ void main() {
     expect(find.text('Interstellar added to wishlist'), findsOneWidget);
   });
 
+  group('while the list reloads after an addition', () {
+    late Completer<List<WishlistSuggestion>> reload;
+
+    Future<void> pumpScreen(WidgetTester tester) async {
+      reload = Completer();
+      var loads = 0;
+      final record = MockRecordFilmCollectionUseCase();
+      when(() => record(any())).thenAnswer((_) async {});
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          wishlistSuggestionsProvider.overrideWith((ref) async => loads++ == 0
+              ? [
+                  _suggestion(),
+                  _suggestion(id: 'tt002', title: 'Arrival'),
+                ]
+              : await reload.future),
+          saveMediaItemUseCaseProvider.overrideWithValue(saveUseCase),
+          recordFilmCollectionUseCaseProvider.overrideWithValue(record),
+        ],
+        child: const MaterialApp(home: WishlistSuggestionsScreen()),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Finder buttonFor(String title) => find.descendant(
+          of: find.widgetWithText(ListTile, title),
+          matching: find.byType(FilledButton),
+        );
+    bool enabled(WidgetTester tester, String title) =>
+        tester.widget<FilledButton>(buttonFor(title)).enabled;
+
+    testWidgets('the added title cannot be added again', (tester) async {
+      when(() => saveUseCase.execute(
+            any(),
+            ownershipStatus: any(named: 'ownershipStatus'),
+          )).thenAnswer((_) async => _mediaItem());
+      await pumpScreen(tester);
+
+      // Twice before a frame is drawn, and once after.
+      final button = tester.getCenter(buttonFor('Interstellar'));
+      await tester.tapAt(button);
+      await tester.tapAt(button);
+      await tester.pump();
+      await tester.tapAt(button);
+      await tester.pump();
+
+      verify(() => saveUseCase.execute(
+            any(),
+            ownershipStatus: any(named: 'ownershipStatus'),
+          )).called(1);
+      expect(enabled(tester, 'Interstellar'), isFalse);
+      expect(enabled(tester, 'Arrival'), isTrue);
+    });
+
+    testWidgets('a title still listed afterwards stays disabled',
+        (tester) async {
+      when(() => saveUseCase.execute(
+            any(),
+            ownershipStatus: any(named: 'ownershipStatus'),
+          )).thenAnswer((_) async => _mediaItem());
+      await pumpScreen(tester);
+
+      // Arrival was added after this reload had started.
+      await tester.tap(buttonFor('Arrival'));
+      await tester.pump();
+      reload.complete([_suggestion(id: 'tt002', title: 'Arrival')]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Interstellar'), findsNothing);
+      expect(enabled(tester, 'Arrival'), isFalse);
+    });
+
+    testWidgets('a title that could not be saved can be tried again',
+        (tester) async {
+      when(() => saveUseCase.execute(
+            any(),
+            ownershipStatus: any(named: 'ownershipStatus'),
+          )).thenAnswer((_) async => throw StateError('disk full'));
+      await pumpScreen(tester);
+
+      await tester.tap(buttonFor('Interstellar'));
+      await tester.pump();
+
+      expect(find.textContaining('Could not add Interstellar'), findsOneWidget);
+      expect(enabled(tester, 'Interstellar'), isTrue);
+    });
+  });
+
   testWidgets('saves a TV series as TV, with its TMDB ID', (tester) async {
     when(() => saveUseCase.execute(
           any(),
