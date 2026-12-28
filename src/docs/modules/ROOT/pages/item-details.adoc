@@ -29,7 +29,7 @@ See <<Star rating vs critic score>> below for how the two relate to each other.
 
 Below the rating and critic score, in order, you may find:
 
-* Any tags attached to the item.
+* Every tag you have made, with the ones on this item selected, plus a *New Tag* button — see xref:organising.adoc#tags[Tags].
 * A free-text personal review, if one has been written.
 * Purchase information and a current estimated value.
 * The item's physical location — see xref:organising.adoc[Organising Your Collection].
