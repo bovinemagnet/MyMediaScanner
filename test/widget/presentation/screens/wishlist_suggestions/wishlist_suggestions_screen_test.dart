@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,12 +11,16 @@ import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/entities/recommendation.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
+import 'package:mymediascanner/domain/usecases/record_film_collection_usecase.dart';
 import 'package:mymediascanner/domain/usecases/save_media_item_usecase.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/screens/wishlist_suggestions/wishlist_suggestions_screen.dart';
 
 class MockSaveMediaItemUseCase extends Mock implements SaveMediaItemUseCase {}
+
+class MockRecordFilmCollectionUseCase extends Mock
+    implements RecordFilmCollectionUseCase {}
 
 class MockMediaItemRepository extends Mock implements IMediaItemRepository {}
 
@@ -53,7 +59,12 @@ MediaItem _mediaItem() => const MediaItem(
 Widget _wrap({
   required List<WishlistSuggestion> suggestions,
   required SaveMediaItemUseCase saveUseCase,
+  RecordFilmCollectionUseCase? recordFilmCollection,
 }) {
+  if (recordFilmCollection == null) {
+    recordFilmCollection = MockRecordFilmCollectionUseCase();
+    when(() => recordFilmCollection!(any())).thenAnswer((_) async {});
+  }
   return ProviderScope(
     overrides: [
       // Override the FutureProvider to return a fixed list synchronously.
@@ -61,6 +72,8 @@ Widget _wrap({
         (ref) async => suggestions,
       ),
       saveMediaItemUseCaseProvider.overrideWithValue(saveUseCase),
+      recordFilmCollectionUseCaseProvider
+          .overrideWithValue(recordFilmCollection),
     ],
     child: const MaterialApp(
       home: WishlistSuggestionsScreen(),
@@ -129,6 +142,28 @@ void main() {
 
     final status = captured[1] as OwnershipStatus;
     expect(status, OwnershipStatus.wishlist);
+  });
+
+  testWidgets('looks up the collection of the saved item without waiting',
+      (tester) async {
+    final record = MockRecordFilmCollectionUseCase();
+    when(() => record(any())).thenAnswer((_) => Completer<void>().future);
+    when(() => saveUseCase.execute(
+          any(),
+          ownershipStatus: any(named: 'ownershipStatus'),
+        )).thenAnswer((_) async => _mediaItem());
+    await tester.pumpWidget(_wrap(
+      suggestions: [_suggestion()],
+      saveUseCase: saveUseCase,
+      recordFilmCollection: record,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Wishlist'));
+    await tester.pump();
+
+    verify(() => record('mi1')).called(1);
+    expect(find.text('Interstellar added to wishlist'), findsOneWidget);
   });
 
   testWidgets('saves a TV series as TV, with its TMDB ID', (tester) async {

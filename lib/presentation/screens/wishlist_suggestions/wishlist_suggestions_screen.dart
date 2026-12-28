@@ -4,6 +4,8 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -153,6 +155,7 @@ class _SuggestionTile extends ConsumerWidget {
   Future<void> _addToWishlist(
       BuildContext context, WidgetRef ref, WishlistSuggestion s) async {
     final usecase = ref.read(saveMediaItemUseCaseProvider);
+    final recordFilmCollection = ref.read(recordFilmCollectionUseCaseProvider);
     final metadata = MetadataResult(
       barcode: s.externalId,
       barcodeType: 'TMDB',
@@ -164,7 +167,9 @@ class _SuggestionTile extends ConsumerWidget {
       extraMetadata: s.extraMetadata,
       sourceApis: const ['tmdb'],
     );
-    await usecase.execute(metadata, ownershipStatus: OwnershipStatus.wishlist);
+    final saved = await usecase.execute(metadata,
+        ownershipStatus: OwnershipStatus.wishlist);
+    unawaited(recordFilmCollection(saved.id));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${s.title} added to wishlist')),

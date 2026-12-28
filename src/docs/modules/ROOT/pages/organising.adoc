@@ -92,12 +92,12 @@ The app does not know how many there are in total, so these show only how many y
 TV series are not grouped.
 
 Series are recorded automatically when you save an item from the confirmation screen after scanning it, save one that you found with *Search online* in xref:manual-add.adoc[Manual Add], save items from the Batch Editor, or import them.
+Films that you add from wishlist suggestions or the TMDB account lists (with *Convert to local item* or *Mark as owned*) are placed in their collection too, a moment after they are added.
 There is nothing to set up by hand.
 
 For a film or album already in your collection, choose xref:item-details.adoc[*Refresh metadata*] to add it to its series.
 This only works for an item saved with its real barcode (or IMDb ID), because the refresh looks it up by that number.
-
-Items added through wishlist suggestions or the TMDB account lists are not placed in a series.
+Films added from wishlist suggestions or the TMDB account lists by earlier app versions have no real barcode, so refreshing does not add them.
 
 IMPORTANT: Series is a desktop-only feature.
 The Series screen is reached from the desktop sidebar, and lists each series with how many you own.

@@ -208,7 +208,7 @@ class MetadataRepositoryImpl implements IMetadataRepository {
       if (results.length == 1) {
         await _cacheResponse(barcode, 'film', 'tmdb', results.first.toJson());
         return ScanResult.single(
-          metadata: await _enrichWithCollection(
+          metadata: await addFilmCollection(
             TmdbMapper.fromSearchResult(
               results.first,
               barcode,
@@ -576,7 +576,7 @@ class MetadataRepositoryImpl implements IMetadataRepository {
         orElse: () => results.first,
       );
       await _cacheResponse(barcode, 'film', 'tmdb', match.toJson());
-      return await _enrichWithCollection(
+      return await addFilmCollection(
         TmdbMapper.fromSearchResult(match, barcode, barcodeType),
       );
     } on Exception catch (e) {
@@ -735,10 +735,8 @@ class MetadataRepositoryImpl implements IMetadataRepository {
     return result;
   }
 
-  /// Look up the TMDB collection a film belongs to, how many films it has
-  /// and where this one comes. Takes up to two requests per film.
-  /// Best-effort: keeps whatever was found before a failure.
-  Future<MetadataResult> _enrichWithCollection(MetadataResult result) async {
+  @override
+  Future<MetadataResult> addFilmCollection(MetadataResult result) async {
     final api = tmdbApi;
     final tmdbId = result.extraMetadata['tmdb_id'];
     // TMDB numbers films and TV separately, so a TV ID must never be used
@@ -797,7 +795,7 @@ class MetadataRepositoryImpl implements IMetadataRepository {
   Future<MetadataResult> _enrichMetadata(MetadataResult result) async {
     // One is for music and the other for films, so at most one of these
     // makes a request.
-    final details = _enrichWithAudioDb(result).then(_enrichWithCollection);
+    final details = _enrichWithAudioDb(result).then(addFilmCollection);
     final fanartUrl = _fetchFanartUrl(result);
     // Merge the fanart into the result of the others so all the updates
     // compose cleanly.

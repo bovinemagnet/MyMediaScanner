@@ -59,6 +59,7 @@ import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_insights_repository.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
+import 'package:mymediascanner/presentation/providers/series_provider.dart';
 import 'package:mymediascanner/presentation/providers/settings_provider.dart';
 
 final mediaItemRepositoryProvider = Provider<IMediaItemRepository>((ref) {
@@ -354,7 +355,9 @@ final enrichScanWithTmdbAccountUseCaseProvider =
 final convertBridgeToLocalItemUseCaseProvider =
     Provider<ConvertBridgeToLocalItemUseCase>((ref) {
   return ConvertBridgeToLocalItemUseCase(
-      ref.watch(tmdbAccountSyncRepositoryProvider));
+    ref.watch(tmdbAccountSyncRepositoryProvider),
+    ref.watch(recordFilmCollectionUseCaseProvider),
+  );
 });
 
 final markTmdbWatchlistOwnedUseCaseProvider =
