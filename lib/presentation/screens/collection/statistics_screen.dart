@@ -14,8 +14,8 @@ import 'package:mymediascanner/app/theme/app_media_colors.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/insights_data.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
-import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/insights_export_provider.dart';
+import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/export_action_bar.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/growth_chart.dart';
@@ -34,7 +34,7 @@ class StatisticsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final insightsAsync = ref.watch(insightsProvider);
-    final collectionAsync = ref.watch(collectionProvider);
+    final collectionAsync = ref.watch(ownedItemsProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDesktop = PlatformCapability.isDesktop;
