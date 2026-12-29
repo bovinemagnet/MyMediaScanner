@@ -121,13 +121,14 @@ The tag is made and put on that item.
 If a tag with exactly the same name already exists, it is used instead of making a second one.
 Capital letters count, so "Horror" and "horror" are two different tags.
 
-Tags are used in two places:
+Tags are used in three places:
 
+* The Library filter: the tune icon on the Library screen opens a sheet with a *Tags* section, on both mobile and desktop.
+See xref:browsing.adoc#searching-and-filtering[Searching and filtering].
 * The *Recommended next* card on the dashboard: items that share a tag with things you rated 4 or higher are more likely to be suggested.
 * The xref:insights.adoc#static-website-export[static website export]: the exported site has a *Tag* menu for filtering, and items with your *Private tag* are left out.
 
-NOTE: You cannot filter or search the Library by tag, and there is currently no way to rename or delete a tag.
-If you want to browse a group of items in the app, use a <<shelves,shelf>> instead.
+NOTE: Typing in the Library search bar does not look at tag names, and there is currently no way to rename or delete a tag.
 
 == Which one do I use?
 
@@ -148,7 +149,7 @@ If you want to browse a group of items in the app, use a <<shelves,shelf>> inste
 | Desktop-only; resolved automatically from metadata rather than set up by hand
 
 | Tags
-| Labelling items for recommendations and the static website export
+| Labelling items so you can filter the Library by them, and for recommendations and the static website export
 | Mobile and desktop
 |===
 
