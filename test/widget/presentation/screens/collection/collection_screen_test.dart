@@ -7,6 +7,8 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +24,10 @@ import 'package:mymediascanner/domain/repositories/i_loan_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_metadata_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
+import 'package:mymediascanner/presentation/providers/collection_provider.dart';
+import 'package:mymediascanner/presentation/providers/collection_rip_status_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/saved_searches_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/collection_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -616,5 +621,114 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.android),
       );
     }
+
+    group('search box', () {
+      late ProviderContainer container;
+
+      /// The search box's text.
+      String boxText(WidgetTester tester) => tester
+          .widget<EditableText>(find.descendant(
+            of: find.byType(SearchBar),
+            matching: find.byType(EditableText),
+          ))
+          .controller
+          .text;
+
+      Future<void> pump(WidgetTester tester) async {
+        _configureDesktopViewport(tester);
+        _stubEmpty(mediaRepo, loanRepo, ripRepo);
+        SharedPreferences.setMockInitialValues({
+          'saved_searches_v1': [
+            for (final (name, search) in [
+              ('Blades', 'Blade'),
+              ('Everything', null),
+            ])
+              jsonEncode(SavedSearch(
+                name: name,
+                filter: (
+                  mediaType: null,
+                  search: search,
+                  sortBy: 'title',
+                  ascending: true,
+                  lentOnly: false,
+                  rippedOnly: false,
+                  ripStatusFilter: RipStatusFilter.all,
+                  minYear: null,
+                  maxYear: null,
+                  minRating: null,
+                  selectedGenres: const <String>{},
+                  selectedTags: const <String>{},
+                ),
+              ).toJson()),
+          ],
+        });
+        await tester.pumpWidget(
+          _wrap(
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+        container = ProviderScope.containerOf(
+          tester.element(find.byType(CollectionScreen)),
+        );
+      }
+
+      Future<void> applySaved(WidgetTester tester, String name) async {
+        await tester.tap(find.byIcon(Icons.tune));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(name));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('shows the text of an applied saved search', (tester) async {
+        await pump(tester);
+
+        await applySaved(tester, 'Blades');
+
+        expect(boxText(tester), 'Blade');
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('empties for a saved search without text', (tester) async {
+        await pump(tester);
+        await tester.enterText(find.byType(SearchBar), 'Matrix');
+        await tester.pump(const Duration(seconds: 1));
+
+        await applySaved(tester, 'Everything');
+
+        expect(boxText(tester), isEmpty);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('typing just before a filter is applied does not undo it',
+          (tester) async {
+        await pump(tester);
+        await tester.enterText(find.byType(SearchBar), 'Matrix');
+
+        // Before the typing pause is over.
+        container.read(collectionFilterProvider.notifier).setSearch('Blade');
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(container.read(collectionFilterProvider).search, 'Blade');
+        expect(boxText(tester), 'Blade');
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+      testWidgets('keeps what is being typed when another filter changes',
+          (tester) async {
+        await pump(tester);
+        await tester.enterText(find.byType(SearchBar), 'Matrix');
+
+        container.read(collectionFilterProvider.notifier).toggleLentOnly();
+        await tester.pump();
+        expect(boxText(tester), 'Matrix');
+
+        await tester.pump(const Duration(seconds: 1));
+        expect(container.read(collectionFilterProvider).search, 'Matrix');
+        expect(boxText(tester), 'Matrix');
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    });
   });
 }
