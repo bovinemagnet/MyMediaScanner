@@ -280,6 +280,8 @@ void main() {
       ));
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(find.byType(MediaItemCard), findsNothing);
+      expect(find.text('Nothing matches your search or filters.'),
+          findsOneWidget);
     });
   });
 }

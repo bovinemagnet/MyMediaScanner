@@ -10,6 +10,7 @@ import 'package:mymediascanner/domain/usecases/export_collection_usecase.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/insights_export_provider.dart';
 import 'package:mymediascanner/presentation/providers/loan_provider.dart';
+import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/fill_missing_covers_dialog.dart';
@@ -70,6 +71,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   @override
   Widget build(BuildContext context) {
     final collectionAsync = ref.watch(collectionProvider);
+    final ownsItems = ref.watch(ownedItemsProvider
+        .select((items) => items.value?.isNotEmpty ?? false));
     final lentIds = ref.watch(lentItemIdsProvider).value ?? <String>{};
     final rippedIds = ref.watch(rippedItemIdsProvider).value ?? <String>{};
     final selectedId = ref.watch(selectedItemProvider);
@@ -155,6 +158,12 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
             ),
             data: (items) {
               if (items.isEmpty) {
+                if (ownsItems) {
+                  return const EmptyState(
+                    message: 'Nothing matches your search or filters.',
+                    icon: Icons.search_off,
+                  );
+                }
                 return const EmptyState(
                   message: 'No items yet. Scan a barcode to get started!',
                   icon: Icons.library_music_outlined,

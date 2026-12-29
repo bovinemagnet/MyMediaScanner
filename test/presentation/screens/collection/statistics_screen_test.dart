@@ -10,6 +10,7 @@ import 'package:mymediascanner/domain/entities/insights_data.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
+import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/statistics_screen.dart';
 
@@ -61,7 +62,9 @@ Widget _buildTestScreen({InsightsData? insights}) {
   return ProviderScope(
     overrides: [
       insightsProvider.overrideWith(() => _FakeInsightsNotifier(data)),
-      collectionProvider.overrideWith((ref) => Stream.value(_sampleItems)),
+      // The library, filtered down to nothing.
+      collectionProvider.overrideWith((ref) => Stream.value(const [])),
+      ownedItemsProvider.overrideWith((ref) => Stream.value(_sampleItems)),
     ],
     child: const MaterialApp(
       home: StatisticsScreen(),
@@ -78,6 +81,20 @@ void main() {
       // Hero stats visible
       expect(find.text('42'), findsOneWidget);
       expect(find.text('COLLECTION GROWTH'), findsOneWidget);
+    });
+
+    testWidgets('top rated items ignore the library filters', (tester) async {
+      await tester.pumpWidget(_buildTestScreen());
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Top Rated'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Film'), findsOneWidget);
     });
 
     testWidgets('lending section visible when loans exist', (tester) async {

@@ -9,8 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/app/theme/app_layout_extension.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
-import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/progress_provider.dart';
+import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/statistics_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/media_item_card.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/widgets/random_pick_tile.dart';
@@ -26,7 +26,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final collectionAsync = ref.watch(collectionProvider);
+    final collectionAsync = ref.watch(ownedItemsProvider);
     final statsAsync = ref.watch(statisticsProvider);
 
     return Scaffold(

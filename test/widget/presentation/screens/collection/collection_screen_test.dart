@@ -213,6 +213,33 @@ void main() {
     );
 
     testWidgets(
+      'says so when the filters match nothing in a non-empty library',
+      (tester) async {
+        _configureDesktopViewport(tester);
+        _stubEmpty(mediaRepo, loanRepo, ripRepo);
+        when(() => mediaRepo.watchByStatus(OwnershipStatus.owned))
+            .thenAnswer((_) => Stream.value([_item(title: 'Film One')]));
+
+        await tester.pumpWidget(
+          _wrap(
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilterChip, 'Book'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Nothing matches your search or filters.'),
+            findsOneWidget);
+        expect(find.textContaining('No items yet'), findsNothing);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets(
       'renders a card per item when the list is non-empty',
       (tester) async {
         _configureDesktopViewport(tester);
