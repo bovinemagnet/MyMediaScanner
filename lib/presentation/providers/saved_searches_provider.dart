@@ -33,6 +33,7 @@ class SavedSearch {
           'maxYear': filter.maxYear,
           'minRating': filter.minRating,
           'selectedGenres': filter.selectedGenres.toList(),
+          'selectedTags': filter.selectedTags.toList(),
         },
       };
 
@@ -59,6 +60,7 @@ class SavedSearch {
       }
     }
     final genres = (f['selectedGenres'] as List?)?.cast<String>() ?? const [];
+    final tags = (f['selectedTags'] as List?)?.cast<String>() ?? const [];
 
     return SavedSearch(
       name: json['name'] as String,
@@ -74,6 +76,7 @@ class SavedSearch {
         maxYear: f['maxYear'] as int?,
         minRating: (f['minRating'] as num?)?.toDouble(),
         selectedGenres: genres.toSet(),
+        selectedTags: tags.toSet(),
       ),
     );
   }

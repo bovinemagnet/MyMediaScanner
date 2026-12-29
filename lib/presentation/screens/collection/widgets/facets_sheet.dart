@@ -46,6 +46,8 @@ class _FacetsSheetState extends ConsumerState<_FacetsSheet> {
             _MinRatingChips(filter: filter, notifier: notifier),
             const SizedBox(height: 16),
             _GenreChips(filter: filter, notifier: notifier),
+            const SizedBox(height: 16),
+            _TagChips(filter: filter, notifier: notifier),
             const SizedBox(height: 24),
             Wrap(
               spacing: 12,
@@ -238,6 +240,48 @@ class _GenreChips extends ConsumerWidget {
                   label: Text(genre),
                   selected: filter.selectedGenres.contains(genre),
                   onSelected: (_) => notifier.toggleGenre(genre),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _TagChips extends ConsumerWidget {
+  const _TagChips({required this.filter, required this.notifier});
+
+  final CollectionFilterState filter;
+  final CollectionFilter notifier;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final available = ref.watch(collectionTagsProvider).value ?? const [];
+    // As with genres, keep a selected tag on offer when no item has it.
+    final sorted = {...available, ...filter.selectedTags}.toList()
+      ..sort(compareTagNames);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Tags', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 6),
+        if (sorted.isEmpty)
+          Text(
+            'No tagged items yet.',
+            style: theme.textTheme.bodySmall,
+          )
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final tag in sorted)
+                FilterChip(
+                  label: Text(tag),
+                  selected: filter.selectedTags.contains(tag),
+                  onSelected: (_) => notifier.toggleTag(tag),
                 ),
             ],
           ),

@@ -13,6 +13,7 @@ import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
+import 'package:mymediascanner/presentation/providers/tag_provider.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/facets_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,11 @@ void main() {
     );
     container = ProviderContainer(overrides: [
       mediaItemRepositoryProvider.overrideWithValue(repo),
+      tagNamesByMediaItemIdProvider.overrideWith((_) => Stream.value({
+            '1': ['Signed', 'gift'],
+            '3': ['Boxed'],
+            'wishlist-item': ['Someday'],
+          })),
     ]);
     addTearDown(container.dispose);
   });
@@ -110,5 +116,45 @@ void main() {
     await openSheet(tester);
 
     expect(find.widgetWithText(FilterChip, 'Western'), findsOneWidget);
+  });
+
+  testWidgets('offers the tags on owned items, ignoring case when sorting',
+      (tester) async {
+    await openSheet(tester);
+
+    double left(String tag) =>
+        tester.getTopLeft(find.widgetWithText(FilterChip, tag)).dx;
+    expect(left('Boxed'), lessThan(left('gift')));
+    expect(left('gift'), lessThan(left('Signed')));
+    expect(find.widgetWithText(FilterChip, 'Someday'), findsNothing);
+  });
+
+  testWidgets('choosing a tag filters by it and keeps the others on offer',
+      (tester) async {
+    await openSheet(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Signed'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(collectionFilterProvider).selectedTags, {'Signed'});
+    expect(find.widgetWithText(FilterChip, 'Boxed'), findsOneWidget);
+  });
+
+  testWidgets('tags follow the media type filter', (tester) async {
+    container
+        .read(collectionFilterProvider.notifier)
+        .setMediaType(MediaType.music);
+    await openSheet(tester);
+
+    expect(find.widgetWithText(FilterChip, 'Boxed'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Signed'), findsNothing);
+  });
+
+  testWidgets('a selected tag stays visible when no item has it',
+      (tester) async {
+    container.read(collectionFilterProvider.notifier).toggleTag('Sold');
+    await openSheet(tester);
+
+    expect(find.widgetWithText(FilterChip, 'Sold'), findsOneWidget);
   });
 }

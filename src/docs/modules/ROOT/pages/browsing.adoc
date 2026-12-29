@@ -66,7 +66,8 @@ Alongside the media-type chips are a few toggle chips for narrower conditions:
 * *Ripped* — shows only music already present in your rip library.
 * A rip-status chip for the music side of the collection, with the options All, Has Rip, Not Ripped, Verified, and Quality Issues.
 
-A tune icon opens a bottom sheet with more filters and saved searches: a year range, a minimum star rating, and genre chips, plus any searches you have saved for reuse.
+A tune icon opens a bottom sheet with more filters and saved searches: a year range, a minimum star rating, genre chips, and tag chips, plus any searches you have saved for reuse.
+Choosing several xref:organising.adoc#tags[tags] shows items with any of them, not only those with all of them.
 
 TIP: Combine a media-type chip with the search bar to find something fast — for example, select the *music* chip, then type an artist's name.
 
