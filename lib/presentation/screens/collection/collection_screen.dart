@@ -45,6 +45,7 @@ class CollectionScreen extends ConsumerStatefulWidget {
 
 class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   final _searchFocusNode = FocusNode();
+  final _searchController = TextEditingController();
 
   /// Each search change rebuilds the collection query, so wait for
   /// typing to pause rather than querying on every keystroke.
@@ -52,8 +53,24 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   Timer? _searchTimer;
 
   @override
+  void initState() {
+    super.initState();
+    // The search text can change without typing, e.g. from a saved search.
+    ref.listenManual(
+      collectionFilterProvider.select((filter) => filter.search ?? ''),
+      (_, search) {
+        if (search == _searchController.text) return;
+        _searchTimer?.cancel();
+        _searchController.text = search;
+      },
+      fireImmediately: true,
+    );
+  }
+
+  @override
   void dispose() {
     _searchTimer?.cancel();
+    _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
   }
@@ -125,6 +142,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: SearchBar(
+            controller: _searchController,
             focusNode: _searchFocusNode,
             hintText: 'Search collection...',
             leading: const Icon(Icons.search),
