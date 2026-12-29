@@ -1,12 +1,13 @@
 = Organising Your Collection
 include::_attributes.adoc[]
-:description: How shelves, physical locations, and series help you group and locate items in your collection.
+:description: How shelves, physical locations, series, and tags help you group, label, and locate items in your collection.
 
-MyMediaScanner gives you three distinct ways to organise your collection, and it is worth knowing what each one is actually for before you reach for it.
+MyMediaScanner gives you four distinct ways to organise your collection, and it is worth knowing what each one is actually for before you reach for it.
 *Shelves* are virtual, freeform lists you create for any purpose you like.
 *Locations* record where an item physically sits in your home.
 *Series* group releases that belong together, such as the films in a collection or editions of the same album, and show how many you own.
-They are independent of each other — an item can sit on a shelf, have a physical location, and belong to a series, all at the same time.
+*Tags* are short labels of your own that you attach to items.
+They are independent of each other — an item can sit on a shelf, have a physical location, belong to a series, and carry tags, all at the same time.
 
 NOTE: Do not confuse shelves with the separate wishlist feature.
 A shelf is something you build yourself for browsing; the wishlist is a dedicated holding area for things you do not yet own.
@@ -105,6 +106,29 @@ Opening a series lists those items; items on your wishlist are not included.
 
 Series information is not shown anywhere on mobile: there is no series browser, and no series details appear on the mobile item detail screen.
 
+== Tags
+
+A tag is a short label that you make up.
+An item can have any number of tags, and the same tag can be on any number of items.
+
+Tags work on both mobile and desktop.
+You add them on an item's xref:item-details.adoc[detail screen], and on desktop you can also use the Library side panel.
+Every tag you have made is shown there.
+Tap a tag to put it on the item, and tap it again to take it off.
+
+To make a new tag, choose *New Tag*, type a name in the *Create Tag* box, and choose *Create*.
+The tag is made and put on that item.
+If a tag with exactly the same name already exists, it is used instead of making a second one.
+Capital letters count, so "Horror" and "horror" are two different tags.
+
+Tags are used in two places:
+
+* The *Recommended next* card on the dashboard: items that share a tag with things you rated 4 or higher are more likely to be suggested.
+* The xref:insights.adoc#static-website-export[static website export]: the exported site has a *Tag* menu for filtering, and items with your *Private tag* are left out.
+
+NOTE: You cannot filter or search the Library by tag, and there is currently no way to rename or delete a tag.
+If you want to browse a group of items in the app, use a <<shelves,shelf>> instead.
+
 == Which one do I use?
 
 [cols="1,2,2", options="header"]
@@ -122,6 +146,10 @@ Series information is not shown anywhere on mobile: there is no series browser, 
 | Series
 | Seeing which films in a collection, or editions of an album, you own
 | Desktop-only; resolved automatically from metadata rather than set up by hand
+
+| Tags
+| Labelling items for recommendations and the static website export
+| Mobile and desktop
 |===
 
 image::screenshots/desktop/collection.png[MyMediaScanner desktop collection screen showing the persistent sidebar used to reach Shelves, Locations, and Series,role=screenshot,width=720]
@@ -133,3 +161,4 @@ The desktop sidebar shown above is present on every desktop screen, including Sh
 * xref:wishlist.adoc[Wishlist] — the separate holding area for items you do not yet own
 * xref:item-details.adoc[Item Details] — adding an item to a shelf or assigning it a location
 * xref:browsing.adoc[Browsing Your Collection] — the master-detail layout shelves share with the Library screen
+* xref:insights.adoc#static-website-export[Insights: Static website export] — using tags to filter an exported website or leave items out of it
