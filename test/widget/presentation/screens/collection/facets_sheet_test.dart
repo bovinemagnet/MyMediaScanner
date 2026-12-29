@@ -157,4 +157,30 @@ void main() {
 
     expect(find.widgetWithText(FilterChip, 'Sold'), findsOneWidget);
   });
+
+  testWidgets('Clear facets empties the year boxes', (tester) async {
+    await openSheet(tester);
+    final from = find.widgetWithText(TextFormField, 'From year');
+    final to = find.widgetWithText(TextFormField, 'To year');
+    await tester.enterText(from, '1990');
+    await tester.enterText(to, '1999');
+    await tester.pump();
+    expect(container.read(collectionFilterProvider).minYear, 1990);
+    expect(container.read(collectionFilterProvider).maxYear, 1999);
+
+    await tester.ensureVisible(find.text('Clear facets'));
+    await tester.tap(find.text('Clear facets'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(collectionFilterProvider).minYear, isNull);
+    expect(container.read(collectionFilterProvider).maxYear, isNull);
+    expect(find.text('1990'), findsNothing);
+    expect(find.text('1999'), findsNothing);
+
+    // The emptied boxes still work.
+    await tester.enterText(from, '2001');
+    await tester.pump();
+    expect(container.read(collectionFilterProvider).minYear, 2001);
+    expect(container.read(collectionFilterProvider).maxYear, isNull);
+  });
 }

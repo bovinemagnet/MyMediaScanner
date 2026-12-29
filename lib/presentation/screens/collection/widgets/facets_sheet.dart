@@ -25,6 +25,10 @@ class _FacetsSheet extends ConsumerStatefulWidget {
 }
 
 class _FacetsSheetState extends ConsumerState<_FacetsSheet> {
+  /// Keys the year boxes, which only read the filter when they are built:
+  /// changing it on a clear replaces them with empty ones.
+  int _clearCount = 0;
+
   @override
   Widget build(BuildContext context) {
     final filter = ref.watch(collectionFilterProvider);
@@ -41,7 +45,11 @@ class _FacetsSheetState extends ConsumerState<_FacetsSheet> {
           children: [
             Text('More filters', style: theme.textTheme.titleLarge),
             const SizedBox(height: 16),
-            _YearRangeField(filter: filter, notifier: notifier),
+            _YearRangeField(
+              key: ValueKey(_clearCount),
+              filter: filter,
+              notifier: notifier,
+            ),
             const SizedBox(height: 16),
             _MinRatingChips(filter: filter, notifier: notifier),
             const SizedBox(height: 16),
@@ -55,6 +63,7 @@ class _FacetsSheetState extends ConsumerState<_FacetsSheet> {
                 OutlinedButton.icon(
                   onPressed: () {
                     notifier.clearFacets();
+                    setState(() => _clearCount++);
                   },
                   icon: const Icon(Icons.clear, size: 18),
                   label: const Text('Clear facets'),
@@ -139,7 +148,11 @@ class _FacetsSheetState extends ConsumerState<_FacetsSheet> {
 }
 
 class _YearRangeField extends StatelessWidget {
-  const _YearRangeField({required this.filter, required this.notifier});
+  const _YearRangeField({
+    super.key,
+    required this.filter,
+    required this.notifier,
+  });
 
   final CollectionFilterState filter;
   final CollectionFilter notifier;
