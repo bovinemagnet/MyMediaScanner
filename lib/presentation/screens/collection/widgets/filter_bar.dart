@@ -85,6 +85,7 @@ class _FacetCount extends StatelessWidget {
       if (filter.minRating != null) 'rating',
       if (filter.selectedGenres.isNotEmpty)
         'genre×${filter.selectedGenres.length}',
+      if (filter.selectedTags.isNotEmpty) 'tag×${filter.selectedTags.length}',
     ];
     if (active.isEmpty) return const SizedBox.shrink();
     return Padding(

@@ -7,6 +7,7 @@ import 'package:mymediascanner/presentation/providers/collection_rip_status_prov
 import 'package:mymediascanner/presentation/providers/loan_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
+import 'package:mymediascanner/presentation/providers/tag_provider.dart';
 
 /// Filter state for the collection screen.
 typedef CollectionFilterState = ({
@@ -21,6 +22,9 @@ typedef CollectionFilterState = ({
   int? maxYear,
   double? minRating,
   Set<String> selectedGenres,
+
+  /// Tag names; an item with any of them matches.
+  Set<String> selectedTags,
 });
 
 CollectionFilterState _defaultCollectionFilter() => (
@@ -35,6 +39,7 @@ CollectionFilterState _defaultCollectionFilter() => (
       maxYear: null,
       minRating: null,
       selectedGenres: const <String>{},
+      selectedTags: const <String>{},
     );
 
 class CollectionFilter extends Notifier<CollectionFilterState> {
@@ -53,6 +58,7 @@ class CollectionFilter extends Notifier<CollectionFilterState> {
     Object? maxYear = _sentinel,
     Object? minRating = _sentinel,
     Set<String>? selectedGenres,
+    Set<String>? selectedTags,
   }) {
     return (
       mediaType: identical(mediaType, _sentinel)
@@ -70,6 +76,7 @@ class CollectionFilter extends Notifier<CollectionFilterState> {
           ? state.minRating
           : minRating as double?,
       selectedGenres: selectedGenres ?? state.selectedGenres,
+      selectedTags: selectedTags ?? state.selectedTags,
     );
   }
 
@@ -127,12 +134,19 @@ class CollectionFilter extends Notifier<CollectionFilterState> {
     state = _copy(selectedGenres: genres);
   }
 
+  void toggleTag(String tag) {
+    final next = {...state.selectedTags};
+    if (!next.add(tag)) next.remove(tag);
+    state = _copy(selectedTags: next);
+  }
+
   void clearFacets() {
     state = _copy(
       minYear: null,
       maxYear: null,
       minRating: null,
       selectedGenres: const <String>{},
+      selectedTags: const <String>{},
     );
   }
 }
@@ -207,7 +221,8 @@ final collectionProvider = StreamProvider<List<MediaItem>>((ref) {
   final needsFacetFilter = filter.minYear != null ||
       filter.maxYear != null ||
       filter.minRating != null ||
-      filter.selectedGenres.isNotEmpty;
+      filter.selectedGenres.isNotEmpty ||
+      filter.selectedTags.isNotEmpty;
 
   if (!needsLentFilter && !needsRippedFilter && !needsFacetFilter) {
     return stream;
@@ -223,6 +238,10 @@ final collectionProvider = StreamProvider<List<MediaItem>>((ref) {
       ? (ref.watch(ripQualityStatusCacheProvider).value ??
           <String, RipStatus>{})
       : <String, RipStatus>{};
+  final tagNames = filter.selectedTags.isNotEmpty
+      ? (ref.watch(tagNamesByMediaItemIdProvider).value ??
+          const <String, List<String>>{})
+      : const <String, List<String>>{};
   return stream.map(
     (items) => items.where((item) {
       if (filter.lentOnly && !lentIds.contains(item.id)) return false;
@@ -257,6 +276,11 @@ final collectionProvider = StreamProvider<List<MediaItem>>((ref) {
             .any((g) => filter.selectedGenres.contains(g));
         if (!hasMatch) return false;
       }
+      if (filter.selectedTags.isNotEmpty) {
+        final hasMatch =
+            tagNames[item.id]?.any(filter.selectedTags.contains) ?? false;
+        if (!hasMatch) return false;
+      }
       return true;
     }).toList(),
   );
@@ -280,3 +304,29 @@ final collectionGenresProvider =
     return genres.toList()..sort();
   });
 });
+
+/// Every tag on the owned items of the selected media type, sorted without
+/// regard to case. As with [collectionGenresProvider], the other filters do
+/// not hide any.
+final collectionTagsProvider = StreamProvider.autoDispose<List<String>>((ref) {
+  final mediaType =
+      ref.watch(collectionFilterProvider.select((f) => f.mediaType));
+  final tagNames = ref.watch(tagNamesByMediaItemIdProvider).value ??
+      const <String, List<String>>{};
+  final repo = ref.watch(mediaItemRepositoryProvider);
+  return repo.watchByStatus(OwnershipStatus.owned).map((items) {
+    final tags = <String>{
+      for (final item in items)
+        if (mediaType == null || item.mediaType == mediaType)
+          ...?tagNames[item.id],
+    };
+    return tags.toList()..sort(compareTagNames);
+  });
+});
+
+/// Orders tag names without regard to case, so "gift" sits between "Boxed"
+/// and "Signed".
+int compareTagNames(String a, String b) {
+  final byLetter = a.toLowerCase().compareTo(b.toLowerCase());
+  return byLetter != 0 ? byLetter : a.compareTo(b);
+}

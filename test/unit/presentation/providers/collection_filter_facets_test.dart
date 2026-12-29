@@ -63,7 +63,22 @@ void main() {
           equals({'Jazz'}));
     });
 
-    test('clearFacets resets year/rating/genres only', () {
+    test('toggleTag adds and removes from set', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(collectionFilterProvider.notifier);
+      notifier.toggleTag('Horror');
+      notifier.toggleTag('Signed');
+      expect(container.read(collectionFilterProvider).selectedTags,
+          equals({'Horror', 'Signed'}));
+
+      notifier.toggleTag('Horror');
+      expect(container.read(collectionFilterProvider).selectedTags,
+          equals({'Signed'}));
+    });
+
+    test('clearFacets resets year/rating/genres/tags only', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -71,6 +86,7 @@ void main() {
       notifier.setYearRange(minYear: 2000, maxYear: 2010);
       notifier.setMinRating(3.0);
       notifier.toggleGenre('Rock');
+      notifier.toggleTag('Signed');
       notifier.toggleLentOnly();
 
       notifier.clearFacets();
@@ -80,6 +96,7 @@ void main() {
       expect(state.maxYear, isNull);
       expect(state.minRating, isNull);
       expect(state.selectedGenres, isEmpty);
+      expect(state.selectedTags, isEmpty);
       // Non-facet filters survive a facet reset.
       expect(state.lentOnly, isTrue);
     });
@@ -101,12 +118,14 @@ void main() {
         maxYear: 2019,
         minRating: 4.0,
         selectedGenres: {'Sci-Fi'},
+        selectedTags: {'Signed'},
       ));
 
       final state = container.read(collectionFilterProvider);
       expect(state.search, 'star');
       expect(state.minYear, 1977);
       expect(state.selectedGenres, equals({'Sci-Fi'}));
+      expect(state.selectedTags, equals({'Signed'}));
     });
   });
 }

@@ -77,6 +77,23 @@ void main() {
       );
     });
 
+    testWidgets('shows how many tags are selected', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(collectionFilterProvider.notifier)
+        ..toggleTag('Horror')
+        ..toggleTag('Signed');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: Scaffold(body: FilterBar())),
+        ),
+      );
+
+      expect(find.text('tag×2'), findsOneWidget);
+    });
+
     testWidgets('tapping All chip clears media type filter', (tester) async {
       late WidgetRef capturedRef;
 

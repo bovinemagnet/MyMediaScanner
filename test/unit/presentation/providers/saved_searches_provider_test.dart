@@ -15,6 +15,7 @@ CollectionFilterState _filter({
   MediaType? mediaType,
   int? minYear,
   Set<String> selectedGenres = const {},
+  Set<String> selectedTags = const {},
 }) =>
     (
       mediaType: mediaType,
@@ -28,6 +29,7 @@ CollectionFilterState _filter({
       maxYear: null,
       minRating: null,
       selectedGenres: selectedGenres,
+      selectedTags: selectedTags,
     );
 
 void main() {
@@ -44,6 +46,7 @@ void main() {
         .save(SavedSearch(name: 'Unread sci-fi', filter: _filter(
           mediaType: MediaType.book,
           selectedGenres: {'Sci-Fi'},
+          selectedTags: {'Signed'},
         )));
 
     final loaded = await container.refresh(savedSearchesProvider.future);
@@ -51,6 +54,24 @@ void main() {
     expect(loaded.first.name, 'Unread sci-fi');
     expect(loaded.first.filter.mediaType, MediaType.book);
     expect(loaded.first.filter.selectedGenres, equals({'Sci-Fi'}));
+    expect(loaded.first.filter.selectedTags, equals({'Signed'}));
+  });
+
+  test('a search saved before tags could be filtered still loads', () async {
+    SharedPreferences.setMockInitialValues({
+      'saved_searches_v1': [
+        '{"name":"Old","filter":{"mediaType":"book","search":null,'
+            '"sortBy":"dateAdded","ascending":false,"lentOnly":false,'
+            '"rippedOnly":false,"ripStatusFilter":"all","minYear":null,'
+            '"maxYear":null,"minRating":null,"selectedGenres":["Sci-Fi"]}}',
+      ],
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final loaded = await container.read(savedSearchesProvider.future);
+    expect(loaded.single.filter.selectedGenres, equals({'Sci-Fi'}));
+    expect(loaded.single.filter.selectedTags, isEmpty);
   });
 
   test('saving the same name overwrites', () async {

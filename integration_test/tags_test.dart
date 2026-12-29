@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/presentation/screens/collection/collection_detail_panel.dart';
+import 'package:mymediascanner/presentation/screens/collection/widgets/media_item_card.dart';
 
 import 'helpers/seed_data.dart';
 import 'helpers/test_app.dart';
@@ -235,6 +236,50 @@ void main() {
       // The chip should now be unselected
       final deselectedChip = tester.widget<FilterChip>(sciFiChipFinder);
       expect(deselectedChip.selected, isFalse);
+    });
+
+    testWidgets('filter the library by tag', (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final res = await tester.pumpTestApp();
+      final taggedId =
+          await seedSingleItem(res.db, title: 'Tagged Film', barcode: '1');
+      await seedSingleItem(res.db, title: 'Plain Film', barcode: '2');
+      await res.db.tagsDao.insertTag(
+        TagsTableCompanion.insert(id: 'tag-1', name: 'Horror', updatedAt: 1),
+      );
+      await res.db.tagsDao.assignToMediaItem('tag-1', taggedId);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Library').first);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byType(MediaItemCard), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip('More filters and saved searches'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Horror'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(700, 20)); // outside the sheet
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      expect(find.byType(MediaItemCard), findsOneWidget);
+      expect(find.text('Tagged Film'), findsOneWidget);
+      expect(find.text('tag×1'), findsOneWidget);
+
+      // Taking the tag off in the side panel drops the item from the list.
+      await tester.tap(find.text('Tagged Film'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await tester.tap(find.descendant(
+        of: find.byType(CollectionDetailPanel),
+        matching: find.widgetWithText(FilterChip, 'Horror'),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byType(MediaItemCard), findsNothing);
     });
   });
 }
