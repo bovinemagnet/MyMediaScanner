@@ -116,33 +116,27 @@ class _RipStatusFilterChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isActive = current != RipStatusFilter.all;
 
-    return PopupMenuButton<RipStatusFilter>(
-      offset: const Offset(0, 40),
-      onSelected: (value) =>
-          ref.read(collectionFilterProvider.notifier).setRipStatusFilter(value),
-      itemBuilder: (_) => RipStatusFilter.values
-          .map(
-            (f) => PopupMenuItem(
-              value: f,
-              child: Row(
-                children: [
-                  if (current == f)
-                    const Icon(Icons.check, size: 16)
-                  else
-                    const SizedBox(width: 16),
-                  const SizedBox(width: 8),
-                  Text(_label(f)),
-                ],
-              ),
-            ),
-          )
-          .toList(),
-      child: FilterChip(
+    // The chip opens the menu itself: inside a PopupMenuButton it would take
+    // the tap and the button would never see it.
+    return MenuAnchor(
+      menuChildren: [
+        for (final f in RipStatusFilter.values)
+          MenuItemButton(
+            leadingIcon: current == f
+                ? const Icon(Icons.check, size: 16)
+                : const SizedBox(width: 16),
+            onPressed: () => ref
+                .read(collectionFilterProvider.notifier)
+                .setRipStatusFilter(f),
+            child: Text(_label(f)),
+          ),
+      ],
+      builder: (context, menu, _) => FilterChip(
         label: Text(_label(current)),
         shape: const StadiumBorder(),
         showCheckmark: false,
         selected: isActive,
-        onSelected: (_) {}, // selection handled by PopupMenuButton
+        onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }

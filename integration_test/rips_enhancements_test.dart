@@ -121,18 +121,44 @@ void main() {
   });
 
   group('collection rip filter', () {
-    testWidgets('rip filter chip appears in collection filter bar',
-        (tester) async {
+    testWidgets('the rip status menu narrows the library', (tester) async {
       await setUpWideScreen(tester);
-      await tester.pumpTestApp();
+      final res = await tester.pumpTestApp();
+      final ripped = await seedSingleItem(
+        res.db,
+        title: 'Kind of Blue',
+        mediaType: 'music',
+        barcode: '5099706493525',
+      );
+      await seedSingleItem(
+        res.db,
+        title: 'Time Out',
+        mediaType: 'music',
+        barcode: '5099706512226',
+      );
+      await seedRipAlbum(res.db, mediaItemId: ripped);
       await tester.pumpAndSettle();
 
       // Navigate to Library
       await tester.tap(find.text('Library').first);
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text('Kind of Blue'), findsOneWidget);
+      expect(find.text('Time Out'), findsOneWidget);
 
-      // Rip filter chip should be present (label is "Rip: All")
-      expect(find.text('Rip: All'), findsOneWidget);
+      Future<void> choose(String option) async {
+        await tester.tap(find.byType(MenuAnchor));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(MenuItemButton, option));
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+      }
+
+      await choose('Has Rip');
+      expect(find.text('Kind of Blue'), findsOneWidget);
+      expect(find.text('Time Out'), findsNothing);
+
+      await choose('Not Ripped');
+      expect(find.text('Kind of Blue'), findsNothing);
+      expect(find.text('Time Out'), findsOneWidget);
     });
 
     // Note: item detail rip status section test omitted — the
