@@ -556,11 +556,18 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
       ),
 
-      // Chips — secondary-container fill
+      // Chips — secondary-container fill, inverted when selected: Material's
+      // own selected fill is also the secondary container.
       chipTheme: ChipThemeData(
         backgroundColor: colorScheme.secondaryContainer,
+        selectedColor: colorScheme.onSecondaryContainer,
+        checkmarkColor: colorScheme.secondaryContainer,
         labelStyle: textTheme.labelMedium?.copyWith(
-          color: colorScheme.onSecondaryContainer,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colorScheme.secondaryContainer
+                : colorScheme.onSecondaryContainer,
+          ),
         ),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(

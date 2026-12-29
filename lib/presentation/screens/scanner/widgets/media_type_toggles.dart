@@ -36,6 +36,10 @@ class MediaTypeToggles extends ConsumerWidget {
           shape: const StadiumBorder(),
           selected: isOn,
           selectedColor: colour.withAlpha(40),
+          // The theme's selected label colour suits a solid fill, not a tint.
+          labelStyle: TextStyle(
+            color: Theme.of(context).colorScheme.onSecondaryContainer,
+          ),
           checkmarkColor: colour,
           onSelected: (_) =>
               ref.read(scannerProvider.notifier).toggleMediaType(type),
