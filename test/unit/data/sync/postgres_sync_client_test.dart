@@ -326,6 +326,56 @@ void main() {
       });
     });
 
+    group('buildPullPageSql', () {
+      const limit = PostgresSyncClient.pullPageSize;
+
+      test('starts at the beginning of the whole table', () {
+        final result = PostgresSyncClient.buildPullPageSql('tags');
+
+        expect(result.sql, 'SELECT * FROM tags ORDER BY id LIMIT $limit');
+        expect(result.params, isEmpty);
+      });
+
+      test('continues after the last row of the previous page', () {
+        final result = PostgresSyncClient.buildPullPageSql(
+          'tags',
+          sinceTxid: 700,
+          after: {'id': 't9', 'name': 'Horror'},
+        );
+
+        expect(
+          result.sql,
+          'SELECT * FROM tags WHERE change_txid >= @txid '
+          'AND (id) > (@after_id) ORDER BY id LIMIT $limit',
+        );
+        expect(result.params, {'txid': 700, 'after_id': 't9'});
+      });
+
+      test('compares both key columns of a join table', () {
+        final result = PostgresSyncClient.buildPullPageSql(
+          'shelf_items',
+          after: {'shelf_id': 's1', 'media_item_id': 'm1', 'position': 3},
+        );
+
+        expect(
+          result.sql,
+          'SELECT * FROM shelf_items '
+          'WHERE (shelf_id, media_item_id) > '
+          '(@after_shelf_id, @after_media_item_id) '
+          'ORDER BY shelf_id, media_item_id LIMIT $limit',
+        );
+        expect(result.params,
+            {'after_shelf_id': 's1', 'after_media_item_id': 'm1'});
+      });
+
+      test('rejects tables outside the allow-list', () {
+        expect(
+          () => PostgresSyncClient.buildPullPageSql('pg_tables'),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    });
+
     test('buildBatchUpsertSql with single column record (only id)', () {
       final records = [
         {'id': '1'},

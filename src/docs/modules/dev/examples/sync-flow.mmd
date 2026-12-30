@@ -7,21 +7,24 @@ sequenceDiagram
 
     App->>PG: Read the pull horizon
     PG-->>App: Horizon
-    App->>PG: Query rows where change_txid >= cursor (per table)
-    PG-->>App: Remote changes
+    loop For each page of up to 200 rows (per table)
+        App->>PG: Query the next page of rows where change_txid >= cursor
+        PG-->>App: Remote changes
 
-    loop For each remote row
-        App->>SQLite: Fetch local version of row
-        SQLite-->>App: Local row (or not found)
+        Note over App,SQLite: The page is saved in one transaction
+        loop For each remote row
+            App->>SQLite: Fetch local version of row
+            SQLite-->>App: Local row (or not found)
 
-        alt Row not found locally
-            App->>SQLite: Insert new row
-        else Media item edited on both sides within the threshold
-            App->>SQLite: Record conflict for user review
-        else Remote row is newer
-            App->>SQLite: Apply remote row
-        else Local row is newer
-            Note over App: Local wins, keep local row
+            alt Row not found locally
+                App->>SQLite: Insert new row
+            else Media item edited on both sides within the threshold
+                App->>SQLite: Record conflict for user review
+            else Remote row is newer
+                App->>SQLite: Apply remote row
+            else Local row is newer
+                Note over App: Local wins, keep local row
+            end
         end
     end
 

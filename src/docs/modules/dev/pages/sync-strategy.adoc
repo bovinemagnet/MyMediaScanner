@@ -68,13 +68,21 @@ Before pushing, the client pulls any rows that have changed in PostgreSQL since 
 
 1. Before reading any table, the client reads a horizon from the server: `pg_snapshot_xmin(pg_current_snapshot())`.
    Every transaction below the horizon has finished.
-2. The client queries each synced table for rows where `change_txid >= :cursor`, where the cursor is the horizon stored by the previous pull (SharedPreferences key `sync_pull_cursor_txid`).
+2. The client downloads each synced table's rows where `change_txid >= :cursor`, where the cursor is the horizon stored by the previous pull (SharedPreferences key `sync_pull_cursor_txid`).
    On the first pull there is no cursor, so everything is fetched.
-3. Each remote row is merged into the local SQLite database using last-write-wins.
+   The rows come in pages of up to 200 (`PostgresSyncClient.pullPageSize`), in primary-key order, and each next page starts after the key of the last row received (both key columns for the join tables).
+3. Each page is merged into the local SQLite database using last-write-wins, and saved in one local transaction.
 4. Rows present remotely but absent locally are inserted (this handles additions from other devices).
 5. Soft-deleted rows pulled from PostgreSQL set `deleted = 1` locally — the record is never hard-deleted.
-6. Once the whole pull completes, the horizon read in step 1 is stored as the new cursor.
-   A failed pull leaves the cursor unchanged.
+6. When a table's first page is full, the client also asks the server for a row count, only so that the progress display has a total.
+7. Once the last page of the last table is saved, the horizon read in step 1 is stored as the new cursor.
+   If a pull fails, the pages already saved stay and the cursor is unchanged, so the next pull fetches them again, which is harmless.
+
+Pages are cut by key rather than with `OFFSET`, so rows written by another device between two pages cannot shift others out of view.
+Those new writes have a `change_txid` at or above the horizon, so the next pull fetches them.
+Each page is saved in one transaction rather than one per row, because every commit reloads the screens showing the table, which made a big download with the library open many times slower.
+The page is kept small because the rest of the app waits for the database while a page is saved.
+No server migration is needed for paging.
 
 ==== Why a change cursor
 

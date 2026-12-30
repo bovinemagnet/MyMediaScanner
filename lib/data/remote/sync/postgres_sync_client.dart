@@ -44,6 +44,11 @@ class PostgresSyncClient {
   /// Maximum number of records per batched INSERT statement.
   static const batchSize = 50;
 
+  /// Maximum number of records one [pullRecords] call returns. A page is
+  /// saved in one local transaction, during which the rest of the app
+  /// waits for the database, so it should stay small.
+  static const pullPageSize = 200;
+
   /// Whitelist of table names the sync pipeline is allowed to touch.
   /// Table and column names are interpolated into SQL (they can't be bound
   /// as parameters), so we restrict them here to prevent any future code
@@ -220,6 +225,36 @@ class PostgresSyncClient {
     return (sql: sql, params: params);
   }
 
+  /// Builds the statement for one [pullRecords] page. Exposed as static
+  /// for testability without requiring a live connection.
+  ///
+  /// The pages are cut by key rather than by OFFSET: a key never changes,
+  /// so a row written between two pages cannot shift others out of view.
+  static ({String sql, Map<String, dynamic> params}) buildPullPageSql(
+    String table, {
+    int? sinceTxid,
+    Map<String, dynamic>? after,
+  }) {
+    _assertSafeTable(table);
+    final key = _conflictTargetByTable[table] ?? _defaultConflictTarget;
+    final columns = key.join(', ');
+    final conditions = [
+      if (sinceTxid != null) 'change_txid >= @txid',
+      if (after != null)
+        '($columns) > (${key.map((c) => '@after_$c').join(', ')})',
+    ];
+    final where =
+        conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')} ';
+    return (
+      sql: 'SELECT * FROM $table ${where}ORDER BY $columns LIMIT $pullPageSize',
+      params: {
+        'txid': ?sinceTxid,
+        if (after != null)
+          for (final c in key) 'after_$c': after[c],
+      },
+    );
+  }
+
   /// Maps [config] to an [SslMode]. `SslMode.require` encrypts but skips
   /// certificate validation, so it is only used when the user has
   /// explicitly opted out of verification (e.g. self-signed certs).
@@ -311,30 +346,37 @@ class PostgresSyncClient {
     });
   }
 
-  /// Pull every row written by a transaction at or after [sinceTxid]
-  /// (the horizon stored by the previous pull), or the whole table when
-  /// [sinceTxid] is null. See [fetchPullHorizon].
+  /// Pull one page of the rows written by a transaction at or after
+  /// [sinceTxid] (the horizon stored by the previous pull), or of the
+  /// whole table when [sinceTxid] is null. See [fetchPullHorizon].
+  ///
+  /// Returns at most [pullPageSize] rows, in key order. If the page is
+  /// full, pass its last row as [after] to get the next one.
   Future<List<Map<String, dynamic>>> pullRecords(
     String table, {
     int? sinceTxid,
+    Map<String, dynamic>? after,
   }) async {
-    _assertSafeTable(table);
+    final (:sql, :params) =
+        buildPullPageSql(table, sinceTxid: sinceTxid, after: after);
     return _connectionLock.synchronized(() async {
       final conn = await _getConnection();
-      final Result result;
-
-      if (sinceTxid != null) {
-        result = await conn.execute(
-          Sql.named(
-            'SELECT * FROM $table WHERE change_txid >= @txid',
-          ),
-          parameters: {'txid': sinceTxid},
-        );
-      } else {
-        result = await conn.execute('SELECT * FROM $table');
-      }
-
+      final result = await conn.execute(Sql.named(sql), parameters: params);
       return result.map((row) => row.toColumnMap()).toList();
+    });
+  }
+
+  /// The number of rows [pullRecords] would return over all its pages.
+  Future<int> countRecords(String table, {int? sinceTxid}) async {
+    _assertSafeTable(table);
+    final where = sinceTxid == null ? '' : ' WHERE change_txid >= @txid';
+    return _connectionLock.synchronized(() async {
+      final conn = await _getConnection();
+      final result = await conn.execute(
+        Sql.named('SELECT count(*) FROM $table$where'),
+        parameters: {'txid': ?sinceTxid},
+      );
+      return result.first.first! as int;
     });
   }
 
