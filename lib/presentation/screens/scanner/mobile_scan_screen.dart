@@ -58,6 +58,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
 
   bool _hasScanned = false;
   bool _externalScannerMode = false;
+  bool _inView = false;
   final _externalController = TextEditingController();
   final _externalFocusNode = FocusNode();
 
@@ -69,6 +70,23 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
       detectionTimeoutMs: 500,
     );
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Focuses the external scanner's box when the screen comes back into
+  /// view. The shell keeps this screen mounted while another section is
+  /// shown, which takes the focus away and never gives it back. Tickers are
+  /// muted while the screen is hidden, so [TickerMode] reports the return.
+  ///
+  /// This also runs when the phone is rotated, so act only on the change:
+  /// focusing the box then would bring back a keyboard the user had hidden.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasInView = _inView;
+    _inView = TickerMode.valuesOf(context).enabled;
+    if (_inView && !wasInView && _externalScannerMode) {
+      _externalFocusNode.requestFocus();
+    }
   }
 
   @override
@@ -163,6 +181,8 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
     // overflow that hangs the camera on Android.
     _hasScanned = false;
     ref.read(scannerProvider.notifier).reset();
+    // The idle listener has readied the external scanner's box instead.
+    if (_externalScannerMode) return;
     _cameraController.start();
     debugLog('[MMS-scan] _resumeScanning exit (camera.start dispatched)');
   }
@@ -377,8 +397,13 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
         }
         _resumeScanning();
       }
-      if (next.state == ScanState.idle && _hasScanned) {
-        _resumeScanning();
+      if (next.state == ScanState.idle) {
+        if (_externalScannerMode) {
+          // Behind another page, wait for didChangeDependencies.
+          if (_inView) _externalFocusNode.requestFocus();
+        } else if (_hasScanned) {
+          _resumeScanning();
+        }
       }
     });
 
