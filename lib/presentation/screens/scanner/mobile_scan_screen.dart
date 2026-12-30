@@ -245,39 +245,43 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
     });
   }
 
-  void _showDuplicateDialog() {
-    showDialog<void>(
+  /// Shows a dialog whose buttons close it with what to do next. Anything
+  /// else, including Android's back gesture, scans again: left alone, the
+  /// camera would stay off with nothing on the screen to restart it.
+  Future<void> _askWhatNext(WidgetBuilder builder) async {
+    final next = await showDialog<VoidCallback>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: builder,
+    );
+    if (!mounted) return;
+    (next ?? _resumeScanning)();
+  }
+
+  void _showDuplicateDialog() {
+    unawaited(_askWhatNext(
+      (dialogContext) => AlertDialog(
         title: const Text('Duplicate Barcode'),
         content: const Text('This barcode already exists in your collection.'),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _resumeScanning();
-            },
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Scan again'),
           ),
           FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.go('/scan/confirm');
-            },
+            onPressed: () => Navigator.of(dialogContext)
+                .pop(() => context.go('/scan/confirm')),
             child: const Text('Add anyway'),
           ),
         ],
       ),
-    );
+    ));
   }
 
   void _showNotFoundDialog(ScanResult? result) {
     final notFound = result is NotFoundScanResult ? result : null;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+    unawaited(_askWhatNext(
+      (dialogContext) => AlertDialog(
         title: const Text('Barcode Not Found'),
         content: const Text(
           'This barcode was not found in any database. '
@@ -286,30 +290,23 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _resumeScanning();
-            },
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Scan again'),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.go('/scan/confirm');
-            },
+            onPressed: () => Navigator.of(dialogContext)
+                .pop(() => context.go('/scan/confirm')),
             child: const Text('Enter manually'),
           ),
           FilledButton.icon(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _scanCover(notFound);
-            },
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(() => _scanCover(notFound)),
             icon: const Icon(Icons.camera_alt),
             label: const Text('Scan cover'),
           ),
         ],
       ),
-    );
+    ));
   }
 
   Future<void> _scanCover(NotFoundScanResult? notFound) async {
@@ -410,7 +407,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
     final colours = Theme.of(context).colorScheme;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: !_externalScannerMode,
       appBar: AppBar(
         // Clear in both modes, but the status bar icons are chosen to suit
         // the colour underneath: black for the camera, else the page's.
@@ -614,114 +611,83 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
   }
 
   Widget _buildExternalScannerBody(ScannerState scannerState) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.bluetooth_searching,
-            size: 64,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Bluetooth / USB Scanner Mode',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Scan a barcode with your external scanner, or type it below',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.outline,
+    // Scrolls because the keyboard leaves too little room on most phones.
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Icon(
+              Icons.bluetooth_searching,
+              size: 64,
+              color: Theme.of(context).colorScheme.primary,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          const SaveTargetToggle(),
-          const SizedBox(height: 12),
-          const ScanModeToggle(),
-          const SizedBox(height: 12),
-          const MediaTypeToggles(),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: 400,
-            child: TextField(
-              controller: _externalController,
-              focusNode: _externalFocusNode,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Barcode / ISBN / IMDb ID',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.qr_code),
-                // In the box, so that the keyboard never covers it.
-                suffixIcon: scannerState.state == ScanState.lookingUp
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.camera_alt),
-                        tooltip: 'Use camera',
-                        onPressed: _toggleExternalScannerMode,
-                      ),
-              ),
-              onSubmitted: _onExternalBarcodeSubmitted,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[\dXxTt]')),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (scannerState.state == ScanState.lookingUp) ...[
-            const LoadingIndicator(message: 'Looking up metadata...'),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () {
-                ref.read(scannerProvider.notifier).cancel();
-                _externalController.clear();
-                _externalFocusNode.requestFocus();
-              },
-              icon: const Icon(Icons.close),
-              label: const Text('Cancel'),
-            ),
-          ],
-          if (scannerState.state == ScanState.error)
+            const SizedBox(height: 24),
             Text(
-              scannerState.error ?? 'Unknown error',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              'Bluetooth / USB Scanner Mode',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          if (scannerState.state == ScanState.duplicate)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    const Text(
-                      'This barcode already exists in your collection.',
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            ref.read(scannerProvider.notifier).reset();
-                            _externalController.clear();
-                            _externalFocusNode.requestFocus();
-                          },
-                          child: const Text('Scan again'),
+            const SizedBox(height: 8),
+            Text(
+              'Scan a barcode with your external scanner, or type it below',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            const SaveTargetToggle(),
+            const SizedBox(height: 12),
+            const ScanModeToggle(),
+            const SizedBox(height: 12),
+            const MediaTypeToggles(),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: 400,
+              child: TextField(
+                controller: _externalController,
+                focusNode: _externalFocusNode,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Barcode / ISBN / IMDb ID',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.qr_code),
+                  // In the box, so that the keyboard never covers it.
+                  suffixIcon: scannerState.state == ScanState.lookingUp
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.camera_alt),
+                          tooltip: 'Use camera',
+                          onPressed: _toggleExternalScannerMode,
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () => context.go('/scan/confirm'),
-                          child: const Text('Add anyway'),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
+                onSubmitted: _onExternalBarcodeSubmitted,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[\dXxTt]')),
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 16),
+            if (scannerState.state == ScanState.lookingUp) ...[
+              const LoadingIndicator(message: 'Looking up metadata...'),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ref.read(scannerProvider.notifier).cancel();
+                  _externalController.clear();
+                  _externalFocusNode.requestFocus();
+                },
+                icon: const Icon(Icons.close),
+                label: const Text('Cancel'),
+              ),
+            ],
+            if (scannerState.state == ScanState.error)
+              Text(
+                scannerState.error ?? 'Unknown error',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
       ),
     );
   }
