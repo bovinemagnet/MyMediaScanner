@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/data/local/database/database_location.dart';
 import 'package:mymediascanner/data/services/backup_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// Backups must be consistent SQLite snapshots and restores must never
@@ -44,6 +45,7 @@ void main() {
   }
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     home = await Directory.systemTemp.createTemp('mms_backup_home_');
     dest = await Directory.systemTemp.createTemp('mms_backup_dest_');
     liveFile = File('${home.path}/${DatabaseLocation.fileName}');
@@ -180,6 +182,73 @@ void main() {
       db = openLive();
       final reopened = await db.tagsDao.watchAll().first;
       expect(reopened.map((t) => t.name), ['Jazz']);
+    });
+
+    test('a write cut short before the restart does not reach the restored '
+        'database, and is undone in the rollback copy', () async {
+      await insertTag(db, 't1', 'Jazz');
+      final path = await service.createBackup(dest.path);
+      await insertTag(db, 't2', 'Blues');
+      await service.stageRestore(path);
+      await db.close();
+      // The app does not use a WAL, so a write that was cut short leaves a
+      // half-written database and a journal to undo it with.
+      final running = File('${dest.path}/running.sqlite');
+      await liveFile.copy(running.path);
+      final raw = sqlite.sqlite3.open(running.path)
+        ..execute('PRAGMA journal_mode = DELETE')
+        ..execute('PRAGMA cache_size = 1')
+        ..execute('BEGIN')
+        ..execute("UPDATE tags SET name = name || ' unfinished'")
+        ..execute('WITH RECURSIVE n(i) AS '
+            '(SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000) '
+            'INSERT INTO tags (id, name, updated_at) '
+            "SELECT 'u' || i, 'Unfinished ' || i, 1 FROM n");
+      await running.copy(liveFile.path);
+      await File('${running.path}-journal').copy('${liveFile.path}-journal');
+      raw.close();
+
+      await DatabaseLocation.applyPendingRestore(liveFile);
+
+      List<String> namesAfterRecovery(File file) {
+        final db = sqlite.sqlite3.open(file.path);
+        try {
+          expect(
+            db.select('PRAGMA integrity_check').map((r) => r.values.first),
+            ['ok'],
+          );
+          return [
+            for (final row in db.select('SELECT name FROM tags ORDER BY name'))
+              row['name'] as String,
+          ];
+        } finally {
+          db.close();
+        }
+      }
+
+      expect(namesAfterRecovery(liveFile), ['Jazz']);
+      expect(namesAfterRecovery(DatabaseLocation.rollbackFile(liveFile)),
+          ['Blues', 'Jazz']);
+      db = openLive();
+    });
+
+    test('the next sync downloads everything again, as the restored '
+        'database may lack what was downloaded since the backup', () async {
+      SharedPreferences.setMockInitialValues({
+        'sync_pull_cursor_txid': 900,
+        'sync_last_synced_at': 5,
+      });
+      await service.stageRestore(await service.createBackup(dest.path));
+      await db.close();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('sync_pull_cursor_txid'), 900,
+          reason: 'a sync before the restart still continues from here');
+
+      await DatabaseLocation.applyPendingRestore(liveFile);
+
+      expect(prefs.getInt('sync_pull_cursor_txid'), isNull);
+      expect(prefs.getInt('sync_last_synced_at'), isNull);
+      db = openLive();
     });
   });
 }
