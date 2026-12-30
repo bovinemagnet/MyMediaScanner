@@ -122,8 +122,8 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
         if (mounted) _externalFocusNode.requestFocus();
       }));
     } else {
+      // The viewfinder starts the camera itself when it is shown again.
       _hasScanned = false;
-      await _cameraController.start();
     }
   }
 
@@ -634,10 +634,18 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
               controller: _externalController,
               focusNode: _externalFocusNode,
               autofocus: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Barcode / ISBN / IMDb ID',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.qr_code),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.qr_code),
+                // In the box, so that the keyboard never covers it.
+                suffixIcon: scannerState.state == ScanState.lookingUp
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.camera_alt),
+                        tooltip: 'Use camera',
+                        onPressed: _toggleExternalScannerMode,
+                      ),
               ),
               onSubmitted: _onExternalBarcodeSubmitted,
               inputFormatters: [
