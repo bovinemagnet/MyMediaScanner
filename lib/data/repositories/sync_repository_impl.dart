@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:mymediascanner/core/utils/debug_log.dart';
@@ -297,96 +298,24 @@ class SyncRepositoryImpl implements ISyncRepository {
       // above it, so the next pull fetches its rows however late it
       // commits.
       final pullHorizon = await _syncClient.fetchPullHorizon();
-      final remoteItems = await _syncClient.pullRecords(
-        'media_items',
-        sinceTxid: pullCursor,
-      );
-      final total = remoteItems.length;
-
-      for (var i = 0; i < remoteItems.length; i++) {
-        final remote = remoteItems[i];
-        final remoteId = remote['id'];
-        if (remoteId is! String) continue;
-
-        // This row's conflict entries are refreshed from the fresh
-        // remote state below; conflicts for rows outside this delta are
-        // retained — clearing them discarded unresolved conflicts once
-        // the cursor moved past their row.
-        _progressController.add(SyncProgress(
-          phase: SyncPhase.pull,
-          current: i + 1,
-          total: total,
-          currentEntityType: 'media_item',
-        ));
-
-        final localRow = await _mediaItemsDao.getById(remoteId);
-        if (localRow == null) {
-          // Insert new remote item locally. Do NOT trust the remote's
-          // `synced_at` — stamp it ourselves so `getUnsynced()` doesn't
-          // immediately re-flag this row as pending push.
-          final insertData = Map<String, dynamic>.of(remote)
-            ..['synced_at'] = DateTime.now().millisecondsSinceEpoch;
-          await _mediaItemsDao.transaction(() async {
-            await _mediaItemsDao.insertItem(_mapToCompanion(insertData));
-            await _conflictsDao.replaceForEntity('media_item', remoteId, []);
-          });
-          continue;
-        }
-
-        // Drift's toJson() emits camelCase keys; Postgres sends snake_case.
-        // Normalise to snake_case so merge/conflict detection compares
-        // apples to apples and _mapToCompanion (snake-case reader) sees
-        // every merged field.
-        final localJson = JsonKeyCase.toSnakeCase(localRow.toJson());
-
-        // Remote rows come from SELECT *, so they carry server-managed
-        // columns the local schema doesn't have — `created_at`
-        // (TIMESTAMPTZ, decoded as a Dart DateTime) and `device_id`.
-        // Restrict the remote map to the local column set so the merge
-        // can't feed un-encodable values into jsonEncode below, or echo
-        // server-managed columns back to the server on the next push.
-        final remoteFiltered = _restrictToColumns(remote, localJson);
-
-        // Detect conflicts for close-in-time edits
-        final conflicts = SyncStrategy.detectConflicts(
-          localJson,
-          remoteFiltered,
-          entityType: 'media_item',
-          entityId: remoteId,
-        );
-
-        if (conflicts.isNotEmpty) {
-          // Persisted before the cursor advances at the end of the pull,
-          // so a crash in between re-fetches the row and records the
-          // conflict again rather than losing it.
-          await _conflictsDao.replaceForEntity(
-            'media_item',
-            remoteId,
-            conflicts.map(_conflictToCompanion).toList(),
-          );
-          // Skip this item — user must resolve conflicts first
-          continue;
-        }
-
-        // No conflicts — apply standard merge and persist
-        final merged = SyncStrategy.mergeFields(localJson, remoteFiltered);
-        // Stamp synced_at on the merged row so the pulled state isn't
-        // re-flagged as dirty on the next push.
-        merged['synced_at'] = DateTime.now().millisecondsSinceEpoch;
-
-        // Atomic: write the merged row AND refresh any pending push payload
-        // together. If we updated the local row but crashed before
-        // refreshing the pending payload, the next push would replay the
-        // pre-pull snapshot and silently clobber whichever fields remote
-        // just contributed.
+      await for (final page in _pullPages('media_items', pullCursor)) {
         await _mediaItemsDao.transaction(() async {
-          await _mediaItemsDao.updateItem(_mapToCompanion(merged));
-          await _syncLogDao.updatePendingPayload(
-            'media_item',
-            remoteId,
-            jsonEncode(merged),
-          );
-          await _conflictsDao.replaceForEntity('media_item', remoteId, []);
+          for (final (i, remote) in page.rows.indexed) {
+            final remoteId = remote['id'];
+            if (remoteId is! String) continue;
+
+            // This row's conflict entries are refreshed from the fresh
+            // remote state below; conflicts for rows outside this delta
+            // are retained — clearing them discarded unresolved conflicts
+            // once the cursor moved past their row.
+            _progressController.add(SyncProgress(
+              phase: SyncPhase.pull,
+              current: page.offset + i + 1,
+              total: page.total,
+              currentEntityType: 'media_item',
+            ));
+            await _applyRemoteMediaItem(remoteId, remote);
+          }
         });
       }
 
@@ -468,6 +397,109 @@ class SyncRepositoryImpl implements ISyncRepository {
     }
   }
 
+  /// Downloads [tableName] a page at a time.
+  ///
+  /// Each page is to be saved in a single local transaction: every commit
+  /// reloads the screens that show the table, so saving row by row made a
+  /// large download many times slower with the library open (#143).
+  Stream<({List<Map<String, dynamic>> rows, int offset, int total})>
+      _pullPages(String tableName, int? sinceTxid) async* {
+    var offset = 0;
+    var total = 0;
+    Map<String, dynamic>? after;
+    while (true) {
+      final rows = await _syncClient.pullRecords(
+        tableName,
+        sinceTxid: sinceTxid,
+        after: after,
+      );
+      final isLast = rows.length < PostgresSyncClient.pullPageSize;
+      // Only the progress display needs the total, so a download that fits
+      // in one page is not worth another round trip.
+      if (!isLast && after == null) {
+        total = await _syncClient.countRecords(tableName, sinceTxid: sinceTxid);
+      }
+      final end = offset + rows.length;
+      // Rows may be written while the download runs.
+      total = isLast ? end : max(total, end);
+      yield (rows: rows, offset: offset, total: total);
+      if (isLast) return;
+      offset = end;
+      after = rows.last;
+    }
+  }
+
+  /// Merges one pulled media item into the local database, or records a
+  /// conflict for the user to resolve. Must be called in a transaction.
+  Future<void> _applyRemoteMediaItem(
+      String remoteId, Map<String, dynamic> remote) async {
+    final localRow = await _mediaItemsDao.getById(remoteId);
+    if (localRow == null) {
+      // Insert new remote item locally. Do NOT trust the remote's
+      // `synced_at` — stamp it ourselves so `getUnsynced()` doesn't
+      // immediately re-flag this row as pending push.
+      final insertData = Map<String, dynamic>.of(remote)
+        ..['synced_at'] = DateTime.now().millisecondsSinceEpoch;
+      await _mediaItemsDao.insertItem(_mapToCompanion(insertData));
+      await _conflictsDao.replaceForEntity('media_item', remoteId, []);
+      return;
+    }
+
+    // Drift's toJson() emits camelCase keys; Postgres sends snake_case.
+    // Normalise to snake_case so merge/conflict detection compares
+    // apples to apples and _mapToCompanion (snake-case reader) sees
+    // every merged field.
+    final localJson = JsonKeyCase.toSnakeCase(localRow.toJson());
+
+    // Remote rows come from SELECT *, so they carry server-managed
+    // columns the local schema doesn't have — `created_at`
+    // (TIMESTAMPTZ, decoded as a Dart DateTime) and `device_id`.
+    // Restrict the remote map to the local column set so the merge
+    // can't feed un-encodable values into jsonEncode below, or echo
+    // server-managed columns back to the server on the next push.
+    final remoteFiltered = _restrictToColumns(remote, localJson);
+
+    // Detect conflicts for close-in-time edits
+    final conflicts = SyncStrategy.detectConflicts(
+      localJson,
+      remoteFiltered,
+      entityType: 'media_item',
+      entityId: remoteId,
+    );
+
+    if (conflicts.isNotEmpty) {
+      // Persisted before the cursor advances at the end of the pull,
+      // so a crash in between re-fetches the row and records the
+      // conflict again rather than losing it.
+      await _conflictsDao.replaceForEntity(
+        'media_item',
+        remoteId,
+        conflicts.map(_conflictToCompanion).toList(),
+      );
+      // Skip this item — user must resolve conflicts first
+      return;
+    }
+
+    // No conflicts — apply standard merge and persist
+    final merged = SyncStrategy.mergeFields(localJson, remoteFiltered);
+    // Stamp synced_at on the merged row so the pulled state isn't
+    // re-flagged as dirty on the next push.
+    merged['synced_at'] = DateTime.now().millisecondsSinceEpoch;
+
+    // Atomic: write the merged row AND refresh any pending push payload
+    // together. If we updated the local row but crashed before
+    // refreshing the pending payload, the next push would replay the
+    // pre-pull snapshot and silently clobber whichever fields remote
+    // just contributed.
+    await _mediaItemsDao.updateItem(_mapToCompanion(merged));
+    await _syncLogDao.updatePendingPayload(
+      'media_item',
+      remoteId,
+      jsonEncode(merged),
+    );
+    await _conflictsDao.replaceForEntity('media_item', remoteId, []);
+  }
+
   /// Pull rows from a remote table and upsert them locally using a
   /// last-write-wins policy on `updated_at`. Used for the simple
   /// entities (tag, shelf, borrower, loan, location, series) that don't
@@ -487,38 +519,31 @@ class SyncRepositoryImpl implements ISyncRepository {
     required String entityType,
     required int? sinceTxid,
   }) async {
-    final rows = await _syncClient.pullRecords(
-      tableName,
-      sinceTxid: sinceTxid,
-    );
-    // Preload every affected local `updated_at` in ONE query rather than
-    // a `getById` per remote row (the N+1 this replaces).
-    final ids = rows
-        .map((r) => r['id'])
-        .whereType<String>()
-        .toList();
-    final localUpdatedAtById = await _localUpdatedAtByIds(entityType, ids);
-    final total = rows.length;
-    for (var i = 0; i < rows.length; i++) {
-      final remote = rows[i];
-      final id = remote['id'];
-      if (id is! String) continue;
-      _progressController.add(SyncProgress(
-        phase: SyncPhase.pull,
-        current: i + 1,
-        total: total,
-        currentEntityType: entityType,
-      ));
-      final remoteUpdatedAt = (remote['updated_at'] as num?)?.toInt() ?? 0;
-      final localUpdatedAt = localUpdatedAtById[id];
-      if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
-        continue;
-      }
-      // Atomic: apply the newer remote row AND retire any queued upload
-      // for it, whose payload is older local state (#131).
+    await for (final page in _pullPages(tableName, sinceTxid)) {
+      // Atomic: apply the newer remote rows AND retire any queued uploads
+      // for them, whose payloads are older local state (#131).
       await _syncLogDao.transaction(() async {
-        await _applyRemoteRow(entityType, remote);
-        await _syncLogDao.supersedePending(entityType, id);
+        // Preload every affected local `updated_at` in ONE query rather
+        // than a `getById` per remote row (the N+1 this replaces).
+        final ids = page.rows.map((r) => r['id']).whereType<String>().toList();
+        final localUpdatedAtById = await _localUpdatedAtByIds(entityType, ids);
+        for (final (i, remote) in page.rows.indexed) {
+          final id = remote['id'];
+          if (id is! String) continue;
+          _progressController.add(SyncProgress(
+            phase: SyncPhase.pull,
+            current: page.offset + i + 1,
+            total: page.total,
+            currentEntityType: entityType,
+          ));
+          final remoteUpdatedAt = (remote['updated_at'] as num?)?.toInt() ?? 0;
+          final localUpdatedAt = localUpdatedAtById[id];
+          if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
+            continue;
+          }
+          await _applyRemoteRow(entityType, remote);
+          await _syncLogDao.supersedePending(entityType, id);
+        }
       });
     }
   }
@@ -535,74 +560,70 @@ class SyncRepositoryImpl implements ISyncRepository {
     required String tableName,
     required int? sinceTxid,
   }) async {
-    final rows = await _syncClient.pullRecords(
-      tableName,
-      sinceTxid: sinceTxid,
-    );
     final db = _mediaItemsDao.attachedDatabase;
     final entityType =
         tableName == 'media_item_tags' ? 'media_item_tag' : 'shelf_item';
-    final keptTagIds = tableName == 'media_item_tags'
-        ? await _keptTagIds(rows)
-        : const <String, String>{};
-    final total = rows.length;
-    for (var i = 0; i < rows.length; i++) {
-      final remote = rows[i];
-      _progressController.add(SyncProgress(
-        phase: SyncPhase.pull,
-        current: i + 1,
-        total: total,
-        currentEntityType: entityType,
-      ));
-      final remoteUpdatedAt = (remote['updated_at'] as num?)?.toInt() ?? 0;
-      final deleted = (remote['deleted'] as num?)?.toInt() ?? 0;
+    await for (final page in _pullPages(tableName, sinceTxid)) {
+      // May ask the server, so not inside the transaction, which would
+      // hold up the rest of the app meanwhile.
+      final keptTagIds = tableName == 'media_item_tags'
+          ? await _keptTagIds(page.rows)
+          : const <String, String>{};
+      await _syncLogDao.transaction(() async {
+        for (final (i, remote) in page.rows.indexed) {
+          _progressController.add(SyncProgress(
+            phase: SyncPhase.pull,
+            current: page.offset + i + 1,
+            total: page.total,
+            currentEntityType: entityType,
+          ));
+          final remoteUpdatedAt = (remote['updated_at'] as num?)?.toInt() ?? 0;
+          final deleted = (remote['deleted'] as num?)?.toInt() ?? 0;
 
-      switch (tableName) {
-        case 'media_item_tags':
-          final mediaItemId = remote['media_item_id'];
-          final remoteTagId = remote['tag_id'];
-          if (mediaItemId is! String || remoteTagId is! String) continue;
-          final tagId = keptTagIds[remoteTagId] ?? remoteTagId;
-          final localUpdatedAt =
-              await db.tagsDao.assignmentUpdatedAt(mediaItemId, tagId);
-          if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
-            continue;
+          switch (tableName) {
+            case 'media_item_tags':
+              final mediaItemId = remote['media_item_id'];
+              final remoteTagId = remote['tag_id'];
+              if (mediaItemId is! String || remoteTagId is! String) continue;
+              final tagId = keptTagIds[remoteTagId] ?? remoteTagId;
+              final localUpdatedAt =
+                  await db.tagsDao.assignmentUpdatedAt(mediaItemId, tagId);
+              if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
+                continue;
+              }
+              await db.tagsDao.upsertAssignmentRow(MediaItemTagsTableCompanion(
+                mediaItemId: Value(mediaItemId),
+                tagId: Value(tagId),
+                updatedAt: Value(remoteUpdatedAt),
+                deleted: Value(deleted),
+              ));
+              // Same entity id format as TagRepositoryImpl's sync log.
+              await _syncLogDao.supersedePending(
+                  entityType, '$mediaItemId|$tagId');
+            case 'shelf_items':
+              final shelfId = remote['shelf_id'];
+              final mediaItemId = remote['media_item_id'];
+              if (shelfId is! String || mediaItemId is! String) continue;
+              final localUpdatedAt =
+                  await db.shelvesDao.itemUpdatedAt(shelfId, mediaItemId);
+              if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
+                continue;
+              }
+              await db.shelvesDao.upsertItemRow(ShelfItemsTableCompanion(
+                shelfId: Value(shelfId),
+                mediaItemId: Value(mediaItemId),
+                position: Value((remote['position'] as num?)?.toInt() ?? 0),
+                updatedAt: Value(remoteUpdatedAt),
+                deleted: Value(deleted),
+              ));
+              // Same entity id format as ShelfRepositoryImpl's sync log.
+              await _syncLogDao.supersedePending(
+                  entityType, '$shelfId|$mediaItemId');
+            default:
+              throw StateError('Unsupported join table for pull: $tableName');
           }
-          await _syncLogDao.transaction(() async {
-            await db.tagsDao.upsertAssignmentRow(MediaItemTagsTableCompanion(
-              mediaItemId: Value(mediaItemId),
-              tagId: Value(tagId),
-              updatedAt: Value(remoteUpdatedAt),
-              deleted: Value(deleted),
-            ));
-            // Same entity id format as TagRepositoryImpl's sync log.
-            await _syncLogDao.supersedePending(
-                entityType, '$mediaItemId|$tagId');
-          });
-        case 'shelf_items':
-          final shelfId = remote['shelf_id'];
-          final mediaItemId = remote['media_item_id'];
-          if (shelfId is! String || mediaItemId is! String) continue;
-          final localUpdatedAt =
-              await db.shelvesDao.itemUpdatedAt(shelfId, mediaItemId);
-          if (localUpdatedAt != null && remoteUpdatedAt <= localUpdatedAt) {
-            continue;
-          }
-          await _syncLogDao.transaction(() async {
-            await db.shelvesDao.upsertItemRow(ShelfItemsTableCompanion(
-              shelfId: Value(shelfId),
-              mediaItemId: Value(mediaItemId),
-              position: Value((remote['position'] as num?)?.toInt() ?? 0),
-              updatedAt: Value(remoteUpdatedAt),
-              deleted: Value(deleted),
-            ));
-            // Same entity id format as ShelfRepositoryImpl's sync log.
-            await _syncLogDao.supersedePending(
-                entityType, '$shelfId|$mediaItemId');
-          });
-        default:
-          throw StateError('Unsupported join table for pull: $tableName');
-      }
+        }
+      });
     }
   }
 
