@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +21,10 @@ import 'package:mymediascanner/presentation/screens/scanner/mobile_scan_screen.d
 class _FakeCamera extends MobileScannerPlatform {
   bool isRunning = false;
   int startCount = 0;
+  final barcodes = StreamController<BarcodeCapture?>.broadcast();
 
   @override
-  Stream<BarcodeCapture?> get barcodesStream => const Stream.empty();
+  Stream<BarcodeCapture?> get barcodesStream => barcodes.stream;
 
   @override
   Stream<TorchState> get torchStateStream => const Stream.empty();
@@ -253,6 +256,94 @@ void main() {
 
       expectReadyForNextScan(tester);
     });
+  });
+
+  testWidgets('a duplicate is reported once', (tester) async {
+    await pumpExternalMode(tester);
+    scanner.outcome = ScanState.duplicate;
+
+    await scan(tester);
+
+    expect(find.text('This barcode already exists in your collection.'),
+        findsOneWidget);
+  });
+
+  group('the back gesture scans again', () {
+    testWidgets('on a duplicate in external scanner mode', (tester) async {
+      await pumpExternalMode(tester);
+      scanner.outcome = ScanState.duplicate;
+      await scan(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(scanner.state.state, ScanState.idle);
+      expectReadyForNextScan(tester);
+    });
+
+    for (final outcome in [ScanState.duplicate, ScanState.notFound]) {
+      testWidgets('on ${outcome.name} in camera mode', (tester) async {
+        await pumpScanScreen(tester);
+        scanner.outcome = outcome;
+        camera.barcodes.add(const BarcodeCapture(
+            barcodes: [Barcode(rawValue: '5051892002233')]));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(camera.isRunning, isFalse);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(scanner.state.state, ScanState.idle);
+        expect(camera.isRunning, isTrue);
+      });
+    }
+  });
+
+  for (final (outcome, button) in [
+    (ScanState.duplicate, 'Add anyway'),
+    (ScanState.notFound, 'Enter manually'),
+  ]) {
+    testWidgets('$button opens the confirm page', (tester) async {
+      await pumpExternalMode(tester);
+      scanner.outcome = outcome;
+      await scan(tester);
+
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+
+      expect(find.text('confirm'), findsOneWidget);
+      expect(scanner.state.state, outcome,
+          reason: 'the confirm page needs the scan result');
+    });
+  }
+
+  group('external scanner mode with the keyboard up', () {
+    for (final (name, size, keyboard) in [
+      ('a tall phone', const Size(411, 914), 336.0),
+      ('a small phone', const Size(360, 640), 260.0),
+    ]) {
+      testWidgets('fits below the bar on $name', (tester) async {
+        await pumpExternalMode(tester);
+        tester.view.physicalSize = size;
+        tester.view.padding = const FakeViewPadding(top: 24);
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(scanBox);
+        expect(box.top, greaterThanOrEqualTo(80));
+        expect(box.bottom, lessThanOrEqualTo(size.height - keyboard));
+        // Nothing of the page is drawn behind the bar.
+        final page = tester.getRect(find.descendant(
+          of: find.byType(MobileScanScreen),
+          matching: find.byType(SingleChildScrollView),
+        ));
+        expect(page.top, greaterThanOrEqualTo(80));
+      });
+    }
   });
 
   group('switching back to the camera', () {
