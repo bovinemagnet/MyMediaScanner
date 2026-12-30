@@ -1,8 +1,11 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:mymediascanner/app/theme/app_theme.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/domain/entities/scan_result.dart';
@@ -78,6 +81,28 @@ class _EmptyBatchEditor extends BatchEditorNotifier {
   Future<BatchEditorState> build() async => const BatchEditorState();
 }
 
+final _themes = <String, ThemeData>{
+  'Classic light': AppTheme.light(),
+  'Classic dark': AppTheme.dark(),
+  'Popcorn light': AppTheme.popcornLight(),
+  'Popcorn dark': AppTheme.popcornDark(),
+  'Kinetic light': AppTheme.kineticLight(),
+  'Kinetic dark': AppTheme.kineticDark(),
+  'Vault light': AppTheme.vaultLight(),
+  'Vault dark': AppTheme.vaultDark(),
+  'Index light': AppTheme.indexLight(),
+  'Index dark': AppTheme.indexDark(),
+};
+
+/// WCAG contrast ratio of the text [label] as painted over [backdrop].
+double _contrastOf(WidgetTester tester, String label, Color backdrop) {
+  final text = tester.renderObject<RenderParagraph>(find.text(label)).text;
+  final painted = Color.alphaBlend(text.style!.color!, backdrop);
+  final a = painted.computeLuminance() + 0.05;
+  final b = backdrop.computeLuminance() + 0.05;
+  return a > b ? a / b : b / a;
+}
+
 void main() {
   late _FakeCamera camera;
   late _FakeScannerNotifier scanner;
@@ -92,9 +117,8 @@ void main() {
   });
 
   /// Opens the scan screen in the shape the real router gives it, a shell
-  /// branch that stays mounted while another is shown, and switches it to
-  /// external scanner mode.
-  Future<void> pumpExternalMode(WidgetTester tester) async {
+  /// branch that stays mounted while another is shown.
+  Future<void> pumpScanScreen(WidgetTester tester, {ThemeData? theme}) async {
     tester.view.physicalSize = const Size(600, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -135,10 +159,14 @@ void main() {
         scannerProvider.overrideWith(() => scanner),
         batchEditorProvider.overrideWith(_EmptyBatchEditor.new),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(theme: theme, routerConfig: router),
     ));
     await tester.pumpAndSettle();
+  }
 
+  /// Opens the scan screen and switches it to external scanner mode.
+  Future<void> pumpExternalMode(WidgetTester tester, {ThemeData? theme}) async {
+    await pumpScanScreen(tester, theme: theme);
     await tester.tap(find.byIcon(Icons.bluetooth));
     await tester.pumpAndSettle();
   }
@@ -268,6 +296,57 @@ void main() {
       expect(cameraButton, findsNothing);
     });
   });
+
+  for (final MapEntry(key: name, value: theme) in _themes.entries) {
+    group('in $name', () {
+      testWidgets('text over the camera is readable', (tester) async {
+        await pumpScanScreen(tester, theme: theme);
+
+        // The hardest case: a white picture behind the overlay's dark tint.
+        final picture = Color.alphaBlend(
+            Colors.black.withValues(alpha: 0.6), Colors.white);
+        for (final label in ['MyMediaScanner', 'Batch', 'Wishlist', 'ISBN']) {
+          expect(_contrastOf(tester, label, picture),
+              greaterThanOrEqualTo(4.5),
+              reason: label);
+        }
+      });
+
+      testWidgets('the lookup message over the camera is readable',
+          (tester) async {
+        await pumpScanScreen(tester, theme: theme);
+        scanner.outcome = ScanState.lookingUp;
+        await scanner.onBarcodeScanned('5051892002233');
+        await tester.pump();
+
+        // The strip's own tint over the same white picture.
+        final strip = Color.alphaBlend(Colors.black.withValues(alpha: 0.84),
+            Colors.white);
+        expect(_contrastOf(tester, 'SCANNING METADATA\u2026', strip),
+            greaterThanOrEqualTo(4.5));
+      });
+
+      testWidgets('the bar is readable in external scanner mode',
+          (tester) async {
+        await pumpExternalMode(tester, theme: theme);
+
+        expect(_contrastOf(tester, 'Batch', theme.scaffoldBackgroundColor),
+            greaterThanOrEqualTo(4.5));
+        final statusBar = tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+            ))
+            .value;
+        expect(
+          statusBar.statusBarIconBrightness,
+          theme.brightness == Brightness.light
+              ? Brightness.dark
+              : Brightness.light,
+        );
+      });
+    });
+  }
 
   testWidgets('rotating the phone does not bring a hidden keyboard back',
       (tester) async {
