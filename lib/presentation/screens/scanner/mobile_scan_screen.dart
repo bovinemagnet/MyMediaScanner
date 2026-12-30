@@ -407,16 +407,22 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
       }
     });
 
+    final colours = Theme.of(context).colorScheme;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        // Clear in both modes, but the status bar icons are chosen to suit
+        // the colour underneath: black for the camera, else the page's.
+        backgroundColor: _externalScannerMode
+            ? colours.surface.withValues(alpha: 0)
+            : Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        foregroundColor: Colors.white,
+        foregroundColor: _externalScannerMode ? null : Colors.white,
         title: const Text('MyMediaScanner'),
         titleTextStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
+          color: _externalScannerMode ? colours.primary : Colors.white,
           fontWeight: FontWeight.w800,
         ),
         actions: [
@@ -426,10 +432,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
               padding: const EdgeInsets.only(right: 4),
               child: BatchScanCounter(count: _queuedCount),
             ),
-          const Text(
-            'Batch',
-            style: TextStyle(color: Colors.white70, fontSize: 11),
-          ),
+          const Text('Batch', style: TextStyle(fontSize: 11)),
           Switch(
             value: scannerState.batchMode,
             onChanged: (_) =>
@@ -568,16 +571,29 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
                   ),
                   const SizedBox(height: 12),
                 ],
-                const SaveTargetToggle(),
-                const SizedBox(height: 8),
-                const ScanModeToggle(),
+                // White for the unselected halves, which have no fill and so
+                // sit straight on the camera picture.
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    colorScheme: Theme.of(context)
+                        .colorScheme
+                        .copyWith(onSurface: Colors.white),
+                  ),
+                  child: const Column(
+                    children: [
+                      SaveTargetToggle(),
+                      SizedBox(height: 8),
+                      ScanModeToggle(),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 8),
                 const MediaTypeToggles(),
                 if (scannerState.state == ScanState.lookingUp) ...[
                   const SizedBox(height: 12),
                   _StatusStrip(
                     label: 'SCANNING METADATA\u2026',
-                    color: Theme.of(context).colorScheme.primary,
+                    color: Colors.white,
                     onCancel: () => ref.read(scannerProvider.notifier).cancel(),
                   ),
                 ] else if (scannerState.batchMode && _queuedCount > 0) ...[
@@ -586,7 +602,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
                     label: _queuedCount == 1
                         ? '1 item queued to batch'
                         : '$_queuedCount items queued to batch',
-                    color: Theme.of(context).colorScheme.primary,
+                    color: Colors.white,
                   ),
                 ],
               ],
