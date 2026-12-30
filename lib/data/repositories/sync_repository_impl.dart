@@ -84,95 +84,113 @@ class SyncRepositoryImpl implements ISyncRepository {
       final conflictedIds =
           await _conflictsDao.conflictedEntityIds('media_item');
 
-      for (var i = 0; i < pending.length; i++) {
-        final log = pending[i];
+      // Every payload is a full snapshot of its row, so only the latest
+      // one for each row is sent, on behalf of all of its entries (#143).
+      final rows = <(String, String), _QueuedRow>{};
+      var handled = 0;
+      for (final log in pending) {
         if (log.entityType == 'media_item' &&
             conflictedIds.contains(log.entityId)) {
+          handled++;
           continue;
         }
-        _progressController.add(SyncProgress(
-          phase: SyncPhase.push,
-          current: i + 1,
-          total: total,
-          currentEntityType: log.entityType,
-        ));
-
-        final stopwatch = Stopwatch()..start();
         try {
           final decoded = jsonDecode(log.payloadJson);
           if (decoded is! Map<String, dynamic>) {
             // Structurally invalid (an array, a scalar, or null) but not
-            // a JSON syntax error, so jsonDecode above didn't throw. This
-            // previously fell through to a silent `continue` — never
-            // marked synced, no errorMessage, not counted in
-            // firstFailure, and retried forever with no diagnostics.
-            // Record it exactly like the `on Exception` handler below so
-            // it surfaces the same way as any other push failure.
-            stopwatch.stop();
-            final error = 'Invalid payload: expected a JSON object, got '
-                '${decoded.runtimeType}';
-            await _syncLogDao.updateLogResult(
-              log.id,
-              durationMs: stopwatch.elapsedMilliseconds,
-              direction: 'push',
-              errorMessage: error,
-            );
-            firstFailure ??= FormatException(error);
-            continue;
+            // a JSON syntax error, so jsonDecode above didn't throw.
+            throw FormatException('Invalid payload: expected a JSON object, '
+                'got ${decoded.runtimeType}');
           }
-          // Resolve table from a maintained map — naive `+s` pluralisation
-          // mangles `shelf`/`series` and previously caused those pushes
-          // to fail the allow-list check before they ever reached the
-          // server.
-          final table =
-              PostgresSyncClient.tableForEntityType(log.entityType);
-          final refused = await _syncClient.upsertRecords(
-            table,
-            [decoded],
-            sinceTxid: pullCursor,
-          );
-          stopwatch.stop();
-          // Another device has written a newer version since our last
-          // pull (#143). A later entry for the same row carries a full,
-          // newer snapshot, so this one is not needed; without one, pull
-          // again below to settle it.
-          if (refused.isNotEmpty &&
-              !pending.skip(i + 1).any((later) =>
-                  later.entityType == log.entityType &&
-                  later.entityId == log.entityId)) {
-            needsPull = true;
-            continue;
+          if (!PostgresSyncClient.entityTypesInUploadOrder
+              .contains(log.entityType)) {
+            throw FormatException('Unknown entity type: ${log.entityType}');
           }
-          // Network IO sits outside the transaction so the SQLite write
-          // lock isn't held for the round-trip. Once the upsert is
-          // confirmed, atomically mark the log entry synced and stamp its
-          // result metadata so a crash between can't leave the row pushed
-          // remotely while the local log says pending.
-          await _syncLogDao.transaction(() async {
-            await _syncLogDao.markSynced(log.id);
-            await _syncLogDao.updateLogResult(
-              log.id,
-              durationMs: stopwatch.elapsedMilliseconds,
-              direction: 'push',
-              resolvedBy: 'auto',
-            );
-          });
-          if (log.entityType == 'media_item' && refused.isEmpty) {
-            pushedMediaItemIds.add(log.entityId);
-          }
+          (rows[(log.entityType, log.entityId)] ??=
+              _QueuedRow(log.entityType, log.entityId))
+            ..payload = decoded
+            ..logIds.add(log.id);
         } on Exception catch (e) {
-          stopwatch.stop();
+          handled++;
           await _syncLogDao.updateLogResult(
             log.id,
-            durationMs: stopwatch.elapsedMilliseconds,
             direction: 'push',
             errorMessage: e.toString(),
           );
-          // Keep the first error but continue pushing the remaining log
-          // entries — otherwise a single transient failure silently leaves
-          // the rest invisible to `getFailedEntries`.
           firstFailure ??= e;
         }
+      }
+
+      final batches = _uploadBatches(rows.values);
+      for (var i = 0; i < batches.length; i++) {
+        final batch = batches[i];
+        final entityType = batch.first.entityType;
+        final entries =
+            batch.fold(0, (count, row) => count + row.logIds.length);
+        _progressController.add(SyncProgress(
+          phase: SyncPhase.push,
+          current: handled + entries,
+          total: total,
+          currentEntityType: entityType,
+        ));
+
+        final stopwatch = Stopwatch()..start();
+        try {
+          final refused = await _syncClient.upsertRecords(
+            PostgresSyncClient.tableForEntityType(entityType),
+            [for (final row in batch) row.payload],
+            sinceTxid: pullCursor,
+          );
+          stopwatch.stop();
+          // Another device has written a newer version of a refused row
+          // since our last pull (#143): pull again below to settle it.
+          final written =
+              batch.where((row) => !refused.contains(row.payload)).toList();
+          if (written.length < batch.length) needsPull = true;
+          // Network IO sits outside the transaction so the SQLite write
+          // lock isn't held for the round-trip. Once the upsert is
+          // confirmed, atomically mark the log entries synced and stamp
+          // their result metadata so a crash between can't leave a row
+          // pushed remotely while the local log says pending.
+          await _syncLogDao.transaction(() async {
+            for (final logId in written.expand((row) => row.logIds)) {
+              await _syncLogDao.markSynced(logId);
+              await _syncLogDao.updateLogResult(
+                logId,
+                durationMs: stopwatch.elapsedMilliseconds,
+                direction: 'push',
+                resolvedBy: 'auto',
+              );
+            }
+          });
+          if (entityType == 'media_item') {
+            pushedMediaItemIds.addAll(written.map((row) => row.entityId));
+          }
+        } on Exception catch (e) {
+          stopwatch.stop();
+          // The server takes all of a batch or none of it, so send each
+          // row by itself: only the bad ones then fail. A lost connection
+          // would fail them all, one timeout after another.
+          if (batch.length > 1 && !PostgresSyncClient.isConnectionFailure(e)) {
+            batches.insertAll(i + 1, [
+              for (final row in batch) [row],
+            ]);
+            continue;
+          }
+          for (final logId in batch.expand((row) => row.logIds)) {
+            await _syncLogDao.updateLogResult(
+              logId,
+              durationMs: stopwatch.elapsedMilliseconds,
+              direction: 'push',
+              errorMessage: e.toString(),
+            );
+          }
+          // Keep the first error but continue pushing the remaining
+          // batches — otherwise a single transient failure silently
+          // leaves the rest invisible to `getFailedEntries`.
+          firstFailure ??= e;
+        }
+        handled += entries;
       }
 
       // Stamp `synced_at` only on the media-item rows we actually pushed,
@@ -215,6 +233,46 @@ class SyncRepositoryImpl implements ISyncRepository {
       );
       rethrow;
     }
+  }
+
+  /// Splits [rows] into batches that can each go to the server in one
+  /// statement: rows of one table with the same columns, and tables in
+  /// upload order.
+  List<List<_QueuedRow>> _uploadBatches(Iterable<_QueuedRow> rows) {
+    final batches = <List<_QueuedRow>>[];
+    for (final entityType in PostgresSyncClient.entityTypesInUploadOrder) {
+      var ofType = rows.where((row) => row.entityType == entityType);
+      if (entityType == 'location') ofType = _parentsFirst(ofType);
+      final byColumns = <String, List<_QueuedRow>>{};
+      for (final row in ofType) {
+        final columns = (row.payload.keys.toList()..sort()).join(',');
+        byColumns.putIfAbsent(columns, () => []).add(row);
+      }
+      for (final group in byColumns.values) {
+        for (var i = 0; i < group.length; i += PostgresSyncClient.batchSize) {
+          batches.add(
+              group.skip(i).take(PostgresSyncClient.batchSize).toList());
+        }
+      }
+    }
+    return batches;
+  }
+
+  /// Orders [locations] so that none comes before the one it is inside,
+  /// as the server rejects a location whose parent it has not been sent.
+  Iterable<_QueuedRow> _parentsFirst(Iterable<_QueuedRow> locations) {
+    final byId = {for (final row in locations) row.entityId: row};
+    final ordered = <_QueuedRow>{};
+    void add(_QueuedRow row, Set<String> inside) {
+      final parent = byId[row.payload['parent_id']];
+      if (parent != null && inside.add(parent.entityId)) add(parent, inside);
+      ordered.add(row);
+    }
+
+    for (final row in locations) {
+      add(row, {row.entityId});
+    }
+    return ordered;
   }
 
   @override
@@ -1112,3 +1170,14 @@ class SyncRepositoryImpl implements ISyncRepository {
   }
 }
 
+/// A row waiting to be uploaded, with every `sync_log` entry it settles.
+class _QueuedRow {
+  _QueuedRow(this.entityType, this.entityId);
+
+  final String entityType;
+  final String entityId;
+
+  /// The latest queued snapshot.
+  late Map<String, dynamic> payload;
+  final List<String> logIds = [];
+}
