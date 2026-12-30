@@ -44,10 +44,17 @@ class _DesktopScanScreenState extends ConsumerState<DesktopScanScreen> {
   String? _lastKeyboardSubmitValue;
   static const _keyboardSubmitDebounce = Duration(milliseconds: 300);
 
+  /// Focuses the scan box whenever the screen comes into view. The shell
+  /// keeps this screen mounted while another section is shown, which takes
+  /// the focus away and never gives it back, so a USB scanner's next barcode
+  /// would be lost. Tickers are muted while the screen is hidden, so
+  /// [TickerMode] reports the return.
   @override
-  void initState() {
-    super.initState();
-    _focusNode.requestFocus();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (TickerMode.valuesOf(context).enabled && !_webcamMode) {
+      _focusNode.requestFocus();
+    }
   }
 
   @override
