@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:postgres/postgres.dart';
 
@@ -41,7 +42,7 @@ class PostgresSyncClient {
   PostgresSyncClient({required this.config});
 
   /// Maximum number of records per batched INSERT statement.
-  static const _batchSize = 50;
+  static const batchSize = 50;
 
   /// Whitelist of table names the sync pipeline is allowed to touch.
   /// Table and column names are interpolated into SQL (they can't be bound
@@ -66,17 +67,24 @@ class PostgresSyncClient {
   /// the allow-list above) and broke every push for those entities.
   /// Maintain this map alongside `_allowedTables` whenever a new
   /// syncable entity is added.
+  ///
+  /// The order is the order of upload: a table comes after those its
+  /// foreign keys refer to, or the server would reject its rows.
   static const _tableByEntityType = <String, String>{
-    'media_item': 'media_items',
-    'shelf': 'shelves',
-    'shelf_item': 'shelf_items',
-    'tag': 'tags',
-    'media_item_tag': 'media_item_tags',
-    'borrower': 'borrowers',
-    'loan': 'loans',
     'location': 'locations',
     'series': 'series',
+    'shelf': 'shelves',
+    'tag': 'tags',
+    'borrower': 'borrowers',
+    'media_item': 'media_items',
+    'loan': 'loans',
+    'shelf_item': 'shelf_items',
+    'media_item_tag': 'media_item_tags',
   };
+
+  /// Every `sync_log.entity_type`, in the order to upload them.
+  static final List<String> entityTypesInUploadOrder =
+      List.unmodifiable(_tableByEntityType.keys);
 
   /// Resolve the remote table name for a `sync_log.entity_type` value.
   /// Throws [ArgumentError] if [entityType] is unknown — pushing such a
@@ -255,9 +263,21 @@ class PostgresSyncClient {
     }
   }
 
+  /// Whether [error] means that the server could not be reached, rather
+  /// than that it rejected what it was sent.
+  static bool isConnectionFailure(Object error) =>
+      error is SocketException ||
+      error is TimeoutException ||
+      (error is PgException &&
+          (error.severity == Severity.fatal ||
+              error.severity == Severity.panic));
+
   /// Push a batch of records to Postgres using multi-row INSERT statements.
   ///
-  /// Records are split into chunks of [_batchSize] to avoid overly large
+  /// The columns are taken from the first record, so every record must
+  /// have the same ones, and no two may be the same row.
+  ///
+  /// Records are split into chunks of [batchSize] to avoid overly large
   /// queries whilst still minimising round-trips.
   ///
   /// Returns the records the server refused because another device has
@@ -276,10 +296,10 @@ class PostgresSyncClient {
     return _connectionLock.synchronized(() async {
       final conn = await _getConnection();
       final refused = <Map<String, dynamic>>[];
-      for (var i = 0; i < records.length; i += _batchSize) {
+      for (var i = 0; i < records.length; i += batchSize) {
         final batch = records.sublist(
           i,
-          i + _batchSize > records.length ? records.length : i + _batchSize,
+          i + batchSize > records.length ? records.length : i + batchSize,
         );
         final (:sql, :params) =
             buildBatchUpsertSql(table, batch, sinceTxid: sinceTxid);

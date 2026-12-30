@@ -95,10 +95,9 @@ void main() {
     });
     when(() => client.upsertRecords(any(), any(),
         sinceTxid: any(named: 'sinceTxid'))).thenAnswer((i) async {
-      uploads.add((
-        i.positionalArguments[0] as String,
-        (i.positionalArguments[1] as List<Map<String, dynamic>>).single,
-      ));
+      final table = i.positionalArguments[0] as String;
+      final records = i.positionalArguments[1] as List<Map<String, dynamic>>;
+      uploads.addAll(records.map((record) => (table, record)));
       return [];
     });
   });

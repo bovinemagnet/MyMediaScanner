@@ -32,18 +32,19 @@ sequenceDiagram
     App->>SQLite: Query pending sync_log entries
     SQLite-->>App: Queued row snapshots
 
-    loop For each entry without an unresolved conflict
+    loop For each batch of rows from one table, without unresolved conflicts
         App->>PG: INSERT...ON CONFLICT DO UPDATE...WHERE...RETURNING keys
-        alt Row returned
-            PG-->>App: Key of the written row
-            App->>SQLite: Mark entry as synced
-        else Another device wrote a newer version since the pull
-            PG-->>App: No key (refused)
-            Note over App: Drop entry if a later one is queued
+        alt Statement succeeds
+            PG-->>App: Keys of the written rows
+            App->>SQLite: Mark all entries of those rows as synced
+            Note over App: A row with no key was refused<br/>(newer version on the server)<br/>and stays queued
+        else Statement fails
+            PG-->>App: Error
+            Note over App: Resend row by row, unless the<br/>connection was lost or timed out
         end
     end
 
-    opt A refused entry is still queued
+    opt A row was refused
         App->>PG: Pull again, then push what is left once more
     end
 
