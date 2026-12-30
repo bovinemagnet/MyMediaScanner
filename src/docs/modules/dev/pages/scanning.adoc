@@ -65,8 +65,9 @@ The camera is then paused while metadata lookup proceeds so that accidental doub
 
 === External Scanner Toggle
 
-A toggle in the scan screen toolbar switches the input source from the device camera to a *Bluetooth or USB external scanner*.
+A Bluetooth button beside the viewfinder switches the input source from the device camera to a *Bluetooth or USB external scanner*, and a camera button inside the barcode text field switches back.
 When active, the viewfinder is hidden and the app accepts barcode strings from the connected hardware device in the same way as a keyboard-wedge scanner on desktop.
+The `MobileScanner` widget starts the camera itself when it is shown again, so the switch back must not call `start()` as well.
 
 == Desktop Scanning
 

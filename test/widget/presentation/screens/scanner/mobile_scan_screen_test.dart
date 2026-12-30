@@ -10,9 +10,12 @@ import 'package:mymediascanner/presentation/providers/batch_editor_provider.dart
 import 'package:mymediascanner/presentation/providers/scanner_provider.dart';
 import 'package:mymediascanner/presentation/screens/scanner/mobile_scan_screen.dart';
 
-/// Stands in for the device camera and records whether it is running.
+/// Stands in for the device camera and records whether it is running. It
+/// takes a moment to start, as a real one does, so that a second start while
+/// the first is under way is caught.
 class _FakeCamera extends MobileScannerPlatform {
   bool isRunning = false;
+  int startCount = 0;
 
   @override
   Stream<BarcodeCapture?> get barcodesStream => const Stream.empty();
@@ -28,6 +31,8 @@ class _FakeCamera extends MobileScannerPlatform {
 
   @override
   Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
+    startCount++;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     isRunning = true;
     return const MobileScannerViewAttributes(
       cameraDirection: CameraFacing.back,
@@ -219,6 +224,48 @@ void main() {
       await tester.pumpAndSettle();
 
       expectReadyForNextScan(tester);
+    });
+  });
+
+  group('switching back to the camera', () {
+    final cameraButton = find.byTooltip('Use camera');
+
+    testWidgets('starts the camera once', (tester) async {
+      await pumpExternalMode(tester);
+      final startsBefore = camera.startCount;
+
+      await tester.tap(cameraButton);
+      // Show the viewfinder before the camera has had time to start.
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(scanBox, findsNothing);
+      expect(camera.isRunning, isTrue);
+      expect(camera.startCount - startsBefore, 1);
+    });
+
+    testWidgets('allows a return to the external scanner', (tester) async {
+      await pumpExternalMode(tester);
+      await tester.tap(cameraButton);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.bluetooth));
+      await tester.pumpAndSettle();
+
+      expectReadyForNextScan(tester);
+    });
+
+    testWidgets('is not offered during a lookup', (tester) async {
+      await pumpExternalMode(tester);
+      scanner.outcome = ScanState.lookingUp;
+
+      tester.testTextInput.enterText('5051892002233');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(cameraButton, findsNothing);
     });
   });
 

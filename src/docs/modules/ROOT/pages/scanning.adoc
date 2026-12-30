@@ -58,7 +58,7 @@ TIP: On desktop you can also jump straight to the Scan screen with `Ctrl+N`.
 
 On Android and iOS, tap the Bluetooth/scanner icon beside the viewfinder to switch from the device camera to *Bluetooth / USB Scanner Mode*.
 In this mode the viewfinder is replaced by a text field that accepts input from a connected external scanner in the same way as a keyboard-wedge scanner on desktop.
-Tap the icon again to switch back to the device camera.
+To switch back to the device camera, tap the camera icon at the right-hand end of the barcode text field (hidden while a lookup is running).
 
 == Choosing a media-type filter
 
