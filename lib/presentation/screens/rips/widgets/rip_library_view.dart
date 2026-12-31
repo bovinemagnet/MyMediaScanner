@@ -459,6 +459,12 @@ class _RipAlbumDetailPanel extends ConsumerStatefulWidget {
 
 class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   bool _editing = false;
+  bool _saving = false;
+
+  /// The details last filled in or saved. Null after a failed save, which can
+  /// leave the library and the files with different ones.
+  String? _oldArtist;
+  String? _oldAlbumTitle;
   late TextEditingController _artistController;
   late TextEditingController _albumTitleController;
   final Map<String, TextEditingController> _trackTitleControllers = {};
@@ -467,10 +473,10 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   @override
   void initState() {
     super.initState();
-    _artistController =
-        TextEditingController(text: widget.album.artist ?? '');
-    _albumTitleController =
-        TextEditingController(text: widget.album.albumTitle ?? '');
+    _oldArtist = widget.album.artist ?? '';
+    _oldAlbumTitle = widget.album.albumTitle ?? '';
+    _artistController = TextEditingController(text: _oldArtist);
+    _albumTitleController = TextEditingController(text: _oldAlbumTitle);
   }
 
   @override
@@ -504,16 +510,26 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
 
     final newArtist = _artistController.text.trim();
     final newAlbumTitle = _albumTitleController.text.trim();
-    final artistChanged = newArtist != (widget.album.artist ?? '');
-    final albumTitleChanged = newAlbumTitle != (widget.album.albumTitle ?? '');
+    final artistChanged = newArtist != _oldArtist;
+    final albumTitleChanged = newAlbumTitle != _oldAlbumTitle;
+    final errors = <String>[];
+    setState(() => _saving = true);
 
     if (artistChanged || albumTitleChanged) {
-      await notifier.saveAlbumMetadata(
+      final error = await notifier.saveAlbumMetadata(
         album: widget.album,
         tracks: tracks,
         artist: artistChanged ? newArtist : null,
         albumTitle: albumTitleChanged ? newAlbumTitle : null,
       );
+      if (error == null) {
+        _oldArtist = newArtist;
+        _oldAlbumTitle = newAlbumTitle;
+      } else {
+        errors.add(error);
+        if (artistChanged) _oldArtist = null;
+        if (albumTitleChanged) _oldAlbumTitle = null;
+      }
     }
 
     for (final track in tracks) {
@@ -523,10 +539,11 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
         final newTitle = titleCtrl.text.trim();
         final oldTitle = track.title ?? '';
         if (newTitle != oldTitle) {
-          await notifier.saveTrackTitle(
+          final error = await notifier.saveTrackTitle(
             track: track,
             title: newTitle.isEmpty ? null : newTitle,
           );
+          if (error != null) errors.add(error);
         }
       }
 
@@ -563,27 +580,27 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
             container.invalidate(trackRawTagsProvider(track.filePath));
           }
         } catch (e) {
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text('Error writing tags: $e'),
-              backgroundColor: errorColour,
-            ),
-          );
+          errors.add('Error writing tags: $e');
         }
       }
     }
 
-    final editState = container.read(ripMetadataEditNotifierProvider);
-    if (editState.status == RipMetadataEditStatus.error) {
+    if (errors.isNotEmpty) {
+      final more = errors.length - 1;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-              editState.error ?? 'Failed to save metadata.'),
+          content: Text(more == 0
+              ? errors.first
+              : '${errors.first}\n(and $more more)'),
           backgroundColor: errorColour,
         ),
       );
-    } else if (mounted) {
-      setState(() => _editing = false);
+    }
+    if (mounted) {
+      setState(() {
+        _saving = false;
+        _editing = errors.isNotEmpty;
+      });
     }
   }
 
@@ -595,8 +612,8 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   }
 
   void _discard() {
-    _artistController.text = widget.album.artist ?? '';
-    _albumTitleController.text = widget.album.albumTitle ?? '';
+    _artistController.text = _oldArtist = widget.album.artist ?? '';
+    _albumTitleController.text = _oldAlbumTitle = widget.album.albumTitle ?? '';
     // Dispose track-title controllers before clearing — `clear()` alone
     // drops references and leaks the controllers, which still hold focus
     // nodes and live `TextField` listeners. The State's own `dispose()`
@@ -627,7 +644,8 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   Widget build(BuildContext context) {
     final tracksAsync = ref.watch(ripTracksProvider(widget.album.id));
     final editState = ref.watch(ripMetadataEditNotifierProvider);
-    final isSaving = editState.status == RipMetadataEditStatus.saving;
+    final isSaving =
+        _saving || editState.status == RipMetadataEditStatus.saving;
     final theme = Theme.of(context);
     final tracks = tracksAsync.whenOrNull(data: (t) => t) ?? <RipTrack>[];
     final healthMap = ref.watch(ripAlbumHealthMapProvider);

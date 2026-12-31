@@ -617,60 +617,60 @@ final ripMetadataEditNotifierProvider =
 );
 
 class RipMetadataEditNotifier extends Notifier<RipMetadataEditState> {
+  Future<void> _lastSave = Future.value();
+
   @override
   RipMetadataEditState build() => const RipMetadataEditState();
 
-  Future<void> saveAlbumMetadata({
+  /// Returns what went wrong, or null if everything was saved.
+  Future<String?> saveAlbumMetadata({
     required RipAlbum album,
     required List<RipTrack> tracks,
     String? artist,
     String? albumTitle,
-  }) async {
-    if (state.status == RipMetadataEditStatus.saving) return;
-    state = const RipMetadataEditState(status: RipMetadataEditStatus.saving);
+  }) =>
+      _save((useCase) async {
+        await useCase.editAlbumMetadata(
+          album: album,
+          tracks: tracks,
+          artist: artist,
+          albumTitle: albumTitle,
+        );
+        ref.invalidate(allRipAlbumsProvider);
+      });
 
-    try {
-      final useCase = EditRipMetadataUseCase(
-        repository: ref.read(ripLibraryRepositoryProvider),
-        writer: ref.read(metaflacWriterProvider),
-      );
-      await useCase.editAlbumMetadata(
-        album: album,
-        tracks: tracks,
-        artist: artist,
-        albumTitle: albumTitle,
-      );
-      state = const RipMetadataEditState(status: RipMetadataEditStatus.saved);
-      ref.invalidate(allRipAlbumsProvider);
-    } catch (e) {
-      state = RipMetadataEditState(
-        status: RipMetadataEditStatus.error,
-        error: e.toString(),
-      );
-    }
-  }
-
-  Future<void> saveTrackTitle({
+  /// Returns what went wrong, or null if the title was saved.
+  Future<String?> saveTrackTitle({
     required RipTrack track,
     required String? title,
-  }) async {
-    if (state.status == RipMetadataEditStatus.saving) return;
-    state = const RipMetadataEditState(status: RipMetadataEditStatus.saving);
+  }) =>
+      _save((useCase) async {
+        await useCase.editTrackTitle(track: track, title: title);
+        ref.invalidate(ripTracksProvider(track.ripAlbumId));
+      });
 
-    try {
-      final useCase = EditRipMetadataUseCase(
-        repository: ref.read(ripLibraryRepositoryProvider),
-        writer: ref.read(metaflacWriterProvider),
-      );
-      await useCase.editTrackTitle(track: track, title: title);
-      state = const RipMetadataEditState(status: RipMetadataEditStatus.saved);
-      ref.invalidate(ripTracksProvider(track.ripAlbumId));
-    } catch (e) {
-      state = RipMetadataEditState(
-        status: RipMetadataEditStatus.error,
-        error: e.toString(),
-      );
-    }
+  /// Runs [save] once the saves before it have finished, as another album's
+  /// may still be running.
+  Future<String?> _save(Future<void> Function(EditRipMetadataUseCase) save) {
+    final result = _lastSave.then((_) async {
+      state = const RipMetadataEditState(status: RipMetadataEditStatus.saving);
+      try {
+        await save(EditRipMetadataUseCase(
+          repository: ref.read(ripLibraryRepositoryProvider),
+          writer: ref.read(metaflacWriterProvider),
+        ));
+        state = const RipMetadataEditState(status: RipMetadataEditStatus.saved);
+        return null;
+      } catch (e) {
+        state = RipMetadataEditState(
+          status: RipMetadataEditStatus.error,
+          error: e.toString(),
+        );
+        return e.toString();
+      }
+    });
+    _lastSave = result;
+    return result;
   }
 
   void reset() {
