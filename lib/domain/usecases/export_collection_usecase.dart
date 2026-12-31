@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:mymediascanner/core/utils/csv_escape.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 
@@ -41,22 +42,22 @@ class ExportCollectionUseCase {
 
     final rows = items.map((item) {
       return [
-        _escapeCsv(item.barcode),
-        _escapeCsv(item.barcodeType),
-        _escapeCsv(item.mediaType.name),
-        _escapeCsv(item.title),
-        _escapeCsv(item.subtitle ?? ''),
+        escapeCsv(item.barcode),
+        escapeCsv(item.barcodeType),
+        escapeCsv(item.mediaType.name),
+        escapeCsv(item.title),
+        escapeCsv(item.subtitle ?? ''),
         item.year?.toString() ?? '',
-        _escapeCsv(item.publisher ?? ''),
-        _escapeCsv(item.format ?? ''),
-        _escapeCsv(item.genres.join(';')),
+        escapeCsv(item.publisher ?? ''),
+        escapeCsv(item.format ?? ''),
+        escapeCsv(item.genres.join(';')),
         item.userRating?.toString() ?? '',
-        _escapeCsv(item.userReview ?? ''),
+        escapeCsv(item.userReview ?? ''),
         item.dateAdded.toString(),
         item.dateScanned.toString(),
-        _escapeCsv(item.condition?.name ?? ''),
+        escapeCsv(item.condition?.name ?? ''),
         item.pricePaid?.toString() ?? '',
-        _escapeCsv(item.retailer ?? ''),
+        escapeCsv(item.retailer ?? ''),
         item.acquiredAt?.toString() ?? '',
       ].join(',');
     });
@@ -93,25 +94,5 @@ class ExportCollectionUseCase {
     }).toList();
 
     return const JsonEncoder.withIndent('  ').convert(list);
-  }
-
-  String _escapeCsv(String value) {
-    var escaped = value;
-    // Prefix formula-leading cells with a single quote so spreadsheet
-    // applications treat them as text rather than executing them.
-    if (escaped.startsWith('=') ||
-        escaped.startsWith('+') ||
-        escaped.startsWith('-') ||
-        escaped.startsWith('@') ||
-        escaped.startsWith('\t') ||
-        escaped.startsWith('\r')) {
-      escaped = "'$escaped";
-    }
-    if (escaped.contains(',') ||
-        escaped.contains('"') ||
-        escaped.contains('\n')) {
-      return '"${escaped.replaceAll('"', '""')}"';
-    }
-    return escaped;
   }
 }
