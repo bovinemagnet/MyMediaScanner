@@ -6,6 +6,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/data/services/backup_service.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
 
@@ -93,6 +94,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       _errorMessage = null;
     });
     try {
+      if (PlatformCapability.isMobile) {
+        final saved = await ref.read(_backupServiceProvider).saveBackup(
+              (name, bytes) => FilePicker.platform
+                  .saveFile(fileName: name, bytes: bytes),
+            );
+        if (saved && mounted) {
+          setState(() => _statusMessage = 'Backup saved.');
+        }
+        return;
+      }
       final destination = await FilePicker.platform.getDirectoryPath(
         dialogTitle: 'Choose backup destination folder',
       );

@@ -70,6 +70,54 @@ void main() {
     expect(file.path, liveFile.path);
   });
 
+  group('saveBackup', () {
+    test('hands over a complete snapshot and leaves no copy behind',
+        () async {
+      await insertTag(db, 't1', 'keep');
+      late String savedName;
+      final copy = File('${dest.path}/copy.db');
+
+      final saved = await service.saveBackup((name, bytes) async {
+        savedName = name;
+        await copy.writeAsBytes(bytes);
+        // The iOS save dialog leaves a copy in the documents folder.
+        await File('${home.path}/$name').writeAsBytes(bytes);
+        return '/document/42';
+      });
+
+      expect(saved, isTrue);
+      expect(savedName, matches(r'^mymediascanner_backup_\d+\.db$'));
+      expect(tagNamesIn(copy.path), ['keep']);
+      expect(File('${home.path}/$savedName').existsSync(), isFalse);
+      expect(liveFile.existsSync(), isTrue);
+    });
+
+    test('reports a cancelled dialog, and leaves no copy behind', () async {
+      late String savedName;
+      final saved = await service.saveBackup((name, bytes) async {
+        savedName = name;
+        await File('${home.path}/$name').writeAsBytes(bytes);
+        return null;
+      });
+
+      expect(saved, isFalse);
+      expect(File('${home.path}/$savedName').existsSync(), isFalse);
+    });
+
+    test('passes on a failed save, and leaves no copy behind', () async {
+      late String savedName;
+      await expectLater(
+        service.saveBackup((name, bytes) async {
+          savedName = name;
+          await File('${home.path}/$name').writeAsBytes(bytes);
+          throw const FileSystemException('disk full');
+        }),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(File('${home.path}/$savedName').existsSync(), isFalse);
+    });
+  });
+
   group('createBackup', () {
     test('writes a SQLite snapshot holding committed rows, including '
         'ones still in the WAL', () async {
