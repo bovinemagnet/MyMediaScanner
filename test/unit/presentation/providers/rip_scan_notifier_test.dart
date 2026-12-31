@@ -163,6 +163,30 @@ void main() {
         expect(shown.single.durationMs, 5000);
       });
 
+      test('reads the tags of a track on screen again', () async {
+        _stubForEmptyScan(
+          ripRepo: mockRipRepo,
+          mediaItemRepo: mockMediaItemRepo,
+        );
+        var inFile = {'GENRE': 'Pop'};
+        final container = ProviderContainer(overrides: [
+          ripLibraryRepositoryProvider.overrideWithValue(mockRipRepo),
+          mediaItemRepositoryProvider.overrideWithValue(mockMediaItemRepo),
+          trackRawTagsProvider.overrideWith((ref, path) async => inFile),
+        ]);
+        addTearDown(container.dispose);
+        final tags = trackRawTagsProvider('/music/1.flac');
+        container.listen(tags, (_, _) {});
+        await container.read(tags.future);
+
+        inFile = {'GENRE': 'Rock'};
+        await container
+            .read(ripScanNotifierProvider.notifier)
+            .startScan('/non_existent_path_for_unit_test');
+
+        expect(await container.read(tags.future), {'GENRE': 'Rock'});
+      });
+
       test('invalidates rippedItemIdsProvider on successful completion',
           () async {
         // Arrange

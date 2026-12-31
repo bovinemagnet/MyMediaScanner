@@ -470,6 +470,9 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   final Map<String, TextEditingController> _trackTitleControllers = {};
   final Map<String, TextEditingController> _tagControllers = {};
 
+  /// The value each of [_tagControllers] was last filled in or saved with.
+  final Map<String, String> _oldTags = {};
+
   @override
   void initState() {
     super.initState();
@@ -549,8 +552,6 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
 
       // Other tag changes via metaflac
       if (track.filePath.toLowerCase().endsWith('.flac')) {
-        final rawTags =
-            container.read(trackRawTagsProvider(track.filePath)).value ?? {};
         final changedTags = <String, String>{};
         final removedTags = <String>[];
 
@@ -559,7 +560,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
           final tagKey = entry.key.substring(track.id.length + 1);
           if (tagKey == 'TITLE') continue;
           final newValue = entry.value.text.trim();
-          final oldValue = rawTags[tagKey] ?? '';
+          final oldValue = _oldTags[entry.key];
           if (newValue != oldValue) {
             if (newValue.isEmpty) {
               removedTags.add(tagKey);
@@ -572,15 +573,20 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
         try {
           if (changedTags.isNotEmpty) {
             await writer.setTags(track.filePath, changedTags);
+            for (final MapEntry(:key, :value) in changedTags.entries) {
+              _oldTags['${track.id}:$key'] = value;
+            }
           }
           for (final key in removedTags) {
             await writer.removeTag(track.filePath, key);
-          }
-          if (changedTags.isNotEmpty || removedTags.isNotEmpty) {
-            container.invalidate(trackRawTagsProvider(track.filePath));
+            _oldTags['${track.id}:$key'] = '';
           }
         } catch (e) {
           errors.add('Error writing tags: $e');
+        } finally {
+          if (changedTags.isNotEmpty || removedTags.isNotEmpty) {
+            container.invalidate(trackRawTagsProvider(track.filePath));
+          }
         }
       }
     }
@@ -628,6 +634,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
       c.dispose();
     }
     _tagControllers.clear();
+    _oldTags.clear();
     setState(() => _editing = false);
   }
 
@@ -847,6 +854,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                             track: track,
                             titleController: _trackController(track),
                             tagControllers: _tagControllers,
+                            oldTags: _oldTags,
                           );
                         }
                         final nowPlaying = ref.watch(nowPlayingProvider);
@@ -979,11 +987,15 @@ class _EditableTrackTileInline extends ConsumerStatefulWidget {
     required this.track,
     required this.titleController,
     required this.tagControllers,
+    required this.oldTags,
   });
 
   final RipTrack track;
   final TextEditingController titleController;
   final Map<String, TextEditingController> tagControllers;
+
+  /// What each of [tagControllers] was filled in with, by the same key.
+  final Map<String, String> oldTags;
 
   @override
   ConsumerState<_EditableTrackTileInline> createState() =>
@@ -1020,7 +1032,8 @@ class _EditableTrackTileInlineState
     final compositeKey = '${widget.track.id}:$tagKey';
     return widget.tagControllers.putIfAbsent(
       compositeKey,
-      () => TextEditingController(text: rawTags[tagKey] ?? ''),
+      () => TextEditingController(
+          text: widget.oldTags[compositeKey] = rawTags[tagKey] ?? ''),
     );
   }
 
