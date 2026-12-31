@@ -41,9 +41,17 @@ class CueTrackPlan {
 /// scan flattened all tracks onto the first FILE without offsets, so
 /// multi-file sheets pointed every track at one file and single-image
 /// rips restarted from the top for each track.
-List<CueTrackPlan> planCueTracks(CueSheet sheet, String cueDirectory) {
+///
+/// Empty when a FILE lies outside [libraryRoot]. A sheet can name any path,
+/// even one on another computer, and everything that opens a track's file
+/// relies on this check.
+List<CueTrackPlan> planCueTracks(
+  CueSheet sheet,
+  String cueDirectory, {
+  required String libraryRoot,
+}) {
   final discNumber = sheet.discNumber ?? 1;
-  return [
+  final plans = [
     for (final file in sheet.files)
       for (final track in file.tracks)
         CueTrackPlan(
@@ -55,4 +63,7 @@ List<CueTrackPlan> planCueTracks(CueSheet sheet, String cueDirectory) {
           endMs: track.endTime?.inMilliseconds,
         ),
   ];
+  return plans.every((t) => p.isWithin(libraryRoot, t.filePath))
+      ? plans
+      : const [];
 }
