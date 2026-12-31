@@ -300,7 +300,12 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
       final selectedAlbum =
           allAlbums.where((a) => a.id == selectedAlbumId).firstOrNull;
       if (selectedAlbum != null) {
-        detailPanel = _RipAlbumDetailPanel(album: selectedAlbum);
+        // Keyed, so that nothing typed for one album carries over to the
+        // next.
+        detailPanel = _RipAlbumDetailPanel(
+          key: ValueKey(selectedAlbum.id),
+          album: selectedAlbum,
+        );
       }
     }
 
@@ -437,7 +442,7 @@ class _SelectionToolbar extends StatelessWidget {
 
 /// Embedded rip album detail for the master-detail side panel.
 class _RipAlbumDetailPanel extends ConsumerStatefulWidget {
-  const _RipAlbumDetailPanel({required this.album});
+  const _RipAlbumDetailPanel({super.key, required this.album});
 
   final RipAlbum album;
 
@@ -483,6 +488,11 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   }
 
   Future<void> _save(List<RipTrack> tracks) async {
+    // Not ref or context: selecting another album replaces this panel, and
+    // the rest still has to be saved.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final errorColour = Theme.of(context).colorScheme.error;
     final notifier = ref.read(ripMetadataEditNotifierProvider.notifier);
     final writer = ref.read(metaflacWriterProvider);
 
@@ -517,7 +527,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
       // Other tag changes via metaflac
       if (track.filePath.toLowerCase().endsWith('.flac')) {
         final rawTags =
-            ref.read(trackRawTagsProvider(track.filePath)).value ?? {};
+            container.read(trackRawTagsProvider(track.filePath)).value ?? {};
         final changedTags = <String, String>{};
         final removedTags = <String>[];
 
@@ -544,35 +554,38 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
             await writer.removeTag(track.filePath, key);
           }
           if (changedTags.isNotEmpty || removedTags.isNotEmpty) {
-            ref.invalidate(trackRawTagsProvider(track.filePath));
+            container.invalidate(trackRawTagsProvider(track.filePath));
           }
         } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Error writing tags: $e'),
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-            );
-          }
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Error writing tags: $e'),
+              backgroundColor: errorColour,
+            ),
+          );
         }
       }
     }
 
-    final editState = ref.read(ripMetadataEditNotifierProvider);
-    if (mounted) {
-      if (editState.status == RipMetadataEditStatus.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                editState.error ?? 'Failed to save metadata.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      } else {
-        setState(() => _editing = false);
-      }
+    final editState = container.read(ripMetadataEditNotifierProvider);
+    if (editState.status == RipMetadataEditStatus.error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+              editState.error ?? 'Failed to save metadata.'),
+          backgroundColor: errorColour,
+        ),
+      );
+    } else if (mounted) {
+      setState(() => _editing = false);
     }
+  }
+
+  /// Fills the fields afresh, as a rescan may have changed the album since
+  /// they were last filled.
+  void _startEditing() {
+    _discard();
+    setState(() => _editing = true);
   }
 
   void _discard() {
@@ -716,7 +729,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                     IconButton(
                       icon: const Icon(Icons.edit, size: 20),
                       tooltip: 'Edit metadata',
-                      onPressed: () => setState(() => _editing = true),
+                      onPressed: _startEditing,
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, size: 20),
