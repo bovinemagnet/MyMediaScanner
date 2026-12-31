@@ -252,13 +252,11 @@ class _RipTableViewState extends ConsumerState<RipTableView> {
       _showSnack('No tracks loaded for this album yet');
       return;
     }
-    // Await the future rather than reading `.value`; on cold-launch the
-    // provider is still loading and `.value` is null, which would surface
-    // as a misleading "No playlists found" snackbar even when the user
-    // has playlists.
+    // Not from allPlaylistsProvider, which never answers unless a screen
+    // is watching it, and only the Playlists tab does.
     final List<PlaylistsTableData> playlists;
     try {
-      playlists = await ref.read(allPlaylistsProvider.future);
+      playlists = await ref.read(playlistDaoProvider).watchAll().first;
     } on Object catch (e) {
       if (mounted) _showSnack('Failed to load playlists: $e');
       return;

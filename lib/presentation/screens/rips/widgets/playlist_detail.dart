@@ -15,7 +15,7 @@ import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
 import 'package:mymediascanner/presentation/providers/playlist_provider.dart';
-import 'package:mymediascanner/presentation/providers/rip_provider.dart';
+import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/playback_widgets.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
@@ -251,14 +251,13 @@ class _PlaylistDetailContent extends ConsumerWidget {
                     // RipTracksTableData is converted to domain RipTrack inline
                     // so QueueItem receives the expected type.
                     //
-                    // Await the future rather than reading `.value`; on cold
-                    // launch (or right after a refresh) the albums provider
-                    // is still loading and `.value` is null, so the prior
-                    // `?? []` made the lookup-by-album-id below produce an
-                    // empty queue and the Play All button silently no-op'd.
+                    // Not from allRipAlbumsProvider: nothing on this tab
+                    // watches it, so after a refresh it never answers.
                     final List<RipAlbum> albums;
                     try {
-                      albums = await ref.read(allRipAlbumsProvider.future);
+                      albums = await ref
+                          .read(ripLibraryRepositoryProvider)
+                          .getAllNonDeleted();
                     } on Object {
                       // Provider error path — bail rather than play an empty
                       // queue.

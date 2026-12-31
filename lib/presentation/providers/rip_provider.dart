@@ -451,7 +451,13 @@ class ClickDetectionSensitivityNotifier extends AsyncNotifier<Sensitivity> {
   @override
   Future<Sensitivity> build() async {
     final storage = ref.watch(secureStorageProvider);
-    final stored = await storage.read(key: _clickSensitivityKey);
+    final String? stored;
+    try {
+      stored = await storage.read(key: _clickSensitivityKey);
+    } catch (_) {
+      // An analysis waits for this, and can do without it.
+      return Sensitivity.medium;
+    }
     return Sensitivity.values
             .where((s) => s.name == stored)
             .firstOrNull ??
@@ -528,9 +534,9 @@ class QualityAnalysisNotifier extends Notifier<QualityAnalysisState> {
         status: QualityAnalysisStatus.analysing);
 
     try {
+      // Wait for it, as only Settings reads it otherwise.
       final sensitivity =
-          ref.read(clickDetectionSensitivityProvider).value ??
-              Sensitivity.medium;
+          await ref.read(clickDetectionSensitivityProvider.future);
 
       final useCase = AnalyseRipQualityUseCase(
         repository: ref.read(ripLibraryRepositoryProvider),
