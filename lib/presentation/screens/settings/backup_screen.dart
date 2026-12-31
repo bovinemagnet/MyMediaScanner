@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
+import 'package:mymediascanner/core/utils/system_save_dialog.dart';
 import 'package:mymediascanner/data/services/backup_service.dart';
 import 'package:mymediascanner/presentation/providers/database_provider.dart';
 
@@ -95,10 +96,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     });
     try {
       if (PlatformCapability.isMobile) {
-        final saved = await ref.read(_backupServiceProvider).saveBackup(
-              (name, bytes) => FilePicker.platform
-                  .saveFile(fileName: name, bytes: bytes),
-            );
+        final backup = await ref.read(_backupServiceProvider).readBackup();
+        final saved = await saveWithSystemDialog(backup.name, backup.bytes);
         if (saved && mounted) {
           setState(() => _statusMessage = 'Backup saved.');
         }

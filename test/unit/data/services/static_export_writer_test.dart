@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -260,6 +261,47 @@ void main() {
 
   // #131: re-exporting into the same folder must not leave pages or
   // covers behind for items that are now private or deleted.
+  test('buildZip holds the same files as an export to a folder', () async {
+    const url = 'https://example.com/a.png';
+    final dio = MockDio();
+    when(() => dio.get<List<int>>(url, options: any(named: 'options')))
+        .thenAnswer((_) async => _bytesResponse([1, 2, 3], url));
+    final writer = StaticExportWriter(dio: dio);
+    final items = [
+      _item(id: 'a', title: 'Amélie', coverUrl: url),
+      _item(id: 'b'),
+      _item(id: 'secret'),
+    ];
+    const tags = {
+      'secret': ['private'],
+    };
+    const options = StaticExportOptions(bundleCovers: true);
+    await writer.write(
+        targetDir: tempDir, items: items, tagsByItemId: tags, options: options);
+    final onDisk = {
+      for (final f in tempDir.listSync(recursive: true).whereType<File>())
+        if (p.basename(f.path) != StaticExportWriter.manifestFileName)
+          p.relative(f.path, from: tempDir.path): f.readAsBytesSync(),
+    };
+
+    final zip = ZipDecoder().decodeBytes(await writer.buildZip(
+        items: items, tagsByItemId: tags, options: options));
+
+    expect({for (final f in zip.files) f.name: f.content}, onDisk);
+    expect(onDisk.keys, unorderedEquals(
+        ['index.html', 'items/a.html', 'items/b.html', 'covers/a.png']));
+  });
+
+  test('buildZip refuses an id that points outside the folder', () async {
+    final writer = StaticExportWriter(dio: MockDio());
+    // The zip may be opened on Windows, where a backslash separates folders.
+    for (final id in ['../../a', r'..\..\a']) {
+      await expectLater(
+          writer.buildZip(items: [_item(id: id)]), throwsStateError,
+          reason: id);
+    }
+  });
+
   group('re-export into an existing folder (#131)', () {
     MockDio coverDio() {
       final dio = MockDio();

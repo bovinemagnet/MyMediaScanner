@@ -55,27 +55,16 @@ class BackupService {
     return target;
   }
 
-  /// Hands a snapshot of the live database to [save], which puts it where
-  /// the user chooses and returns null if they cancel. For phones, where the
-  /// app may not write to most folders itself.
-  ///
-  /// Returns whether the backup was saved.
-  Future<bool> saveBackup(
-    Future<String?> Function(String name, Uint8List bytes) save,
-  ) async {
+  /// A snapshot of the live database, and the name to save it under. For
+  /// phones, where the app may not write to most folders itself.
+  Future<({String name, Uint8List bytes})> readBackup() async {
     final temp = await Directory.systemTemp.createTemp('backup_');
     try {
       final snapshot = File(await createBackup(temp.path));
-      final name = p.basename(snapshot.path);
-      final bytes = await snapshot.readAsBytes();
-      try {
-        return await save(name, bytes) != null;
-      } finally {
-        // The iOS save dialog leaves its own copy in the documents folder.
-        final documents = (await _liveDatabaseFile()).parent;
-        final copy = File(p.join(documents.path, name));
-        if (await copy.exists()) await copy.delete();
-      }
+      return (
+        name: p.basename(snapshot.path),
+        bytes: await snapshot.readAsBytes(),
+      );
     } finally {
       await temp.delete(recursive: true);
     }
