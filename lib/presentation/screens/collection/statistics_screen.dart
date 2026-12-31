@@ -733,11 +733,13 @@ class _ValuationReportActions extends ConsumerWidget {
               ),
             ],
           ),
-          if (state.status == ExportStatus.success && state.filePath != null)
+          if (state.status == ExportStatus.success)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Saved to ${state.filePath}',
+                state.filePath == null
+                    ? 'Report saved'
+                    : 'Saved to ${state.filePath}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

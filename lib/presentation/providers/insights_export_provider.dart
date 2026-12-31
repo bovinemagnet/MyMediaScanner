@@ -4,9 +4,12 @@
 // Author: Paul Snow
 // Since: 0.0.0
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/core/utils/platform_utils.dart';
+import 'package:mymediascanner/core/utils/system_save_dialog.dart';
 import 'package:mymediascanner/domain/usecases/export_collection_usecase.dart';
 import 'package:mymediascanner/domain/usecases/valuation_report_usecase.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -37,8 +40,27 @@ class ExportState {
   });
 
   final ExportStatus status;
+
+  /// Where the file was written. Null on phones, where the user chose the
+  /// place in the system's save dialog.
   final String? filePath;
   final String? error;
+}
+
+/// Saves [content] as [name]: with the system's save dialog on phones,
+/// where the user cannot reach the app's documents folder, and into that
+/// folder on computers. The result is idle if the user cancels.
+Future<ExportState> _save(String name, String content) async {
+  if (PlatformCapability.isMobile) {
+    final saved = await saveWithSystemDialog(name, utf8.encode(content));
+    return ExportState(
+        status: saved ? ExportStatus.success : ExportStatus.idle);
+  }
+  final directory = await getApplicationDocumentsDirectory();
+  final file = File('${directory.path}/$name');
+  await file.create(recursive: true);
+  await file.writeAsString(content);
+  return ExportState(status: ExportStatus.success, filePath: file.path);
 }
 
 /// Notifier that manages collection export operations.
@@ -46,21 +68,16 @@ class ExportNotifier extends Notifier<ExportState> {
   @override
   ExportState build() => const ExportState();
 
-  /// Exports the collection in the given [format] and returns the file path.
-  Future<String?> export(ExportFormat format) async {
+  /// Exports the collection in the given [format] and returns the outcome.
+  Future<ExportState> export(ExportFormat format) async {
     state = const ExportState(status: ExportStatus.exporting);
     try {
       final useCase = ref.read(exportUseCaseProvider);
-      final directory = await getApplicationDocumentsDirectory();
-      final filePath = await useCase.execute(
-        format: format,
-        outputDirectory: directory.path,
-      );
-      state = ExportState(status: ExportStatus.success, filePath: filePath);
-      return filePath;
+      final content = await useCase.generateContent(format);
+      return state = await _save(useCase.fileName(format), content);
     } catch (e) {
-      state = ExportState(status: ExportStatus.error, error: e.toString());
-      return null;
+      return state =
+          ExportState(status: ExportStatus.error, error: e.toString());
     }
   }
 }
@@ -73,9 +90,8 @@ class ValuationReportNotifier extends Notifier<ExportState> {
   @override
   ExportState build() => const ExportState();
 
-  /// Exports the valuation report in the given [format] and returns the
-  /// file path on success.
-  Future<String?> export(ValuationReportFormat format) async {
+  /// Exports the valuation report in the given [format].
+  Future<void> export(ValuationReportFormat format) async {
     state = const ExportState(status: ExportStatus.exporting);
     try {
       final repo = ref.read(mediaItemRepositoryProvider);
@@ -86,15 +102,9 @@ class ValuationReportNotifier extends Notifier<ExportState> {
           : useCase.generateHtml(items, generatedAt: DateTime.now().toUtc());
       final extension = format == ValuationReportFormat.csv ? 'csv' : 'html';
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final directory = await getApplicationDocumentsDirectory();
-      final filePath =
-          '${directory.path}/valuation_report_$timestamp.$extension';
-      await File(filePath).writeAsString(content);
-      state = ExportState(status: ExportStatus.success, filePath: filePath);
-      return filePath;
+      state = await _save('valuation_report_$timestamp.$extension', content);
     } catch (e) {
       state = ExportState(status: ExportStatus.error, error: e.toString());
-      return null;
     }
   }
 }

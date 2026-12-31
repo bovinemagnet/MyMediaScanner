@@ -31,6 +31,8 @@ import 'package:mymediascanner/presentation/providers/saved_searches_provider.da
 import 'package:mymediascanner/presentation/screens/collection/collection_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../_fakes/fake_file_picker.dart';
+
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
@@ -582,6 +584,45 @@ void main() {
         expect(find.text('Fetch missing covers'), findsOneWidget);
         expect(find.text('Export collection'), findsOneWidget);
         expect(find.text('Statistics'), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+
+    testWidgets(
+      'exports with the system save dialog from the overflow menu',
+      (tester) async {
+        _configureMobileViewport(tester);
+        _stubEmpty(mediaRepo, loanRepo, ripRepo);
+        final picker = installFakeFilePicker(tester);
+
+        await tester.pumpWidget(
+          _wrap(
+            mediaRepo: mediaRepo,
+            loanRepo: loanRepo,
+            borrowerRepo: borrowerRepo,
+            ripRepo: ripRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Future<void> exportAs(String format) async {
+          await tester.tap(find.byType(PopupMenuButton<String>));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Export collection'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Export as $format'));
+          await tester.pumpAndSettle();
+        }
+
+        // The user cancels the save dialog.
+        await exportAs('CSV');
+        expect(picker.lastSave?.name, endsWith('.csv'));
+        expect(find.byType(SnackBar), findsNothing);
+
+        picker.savePath = '/document/42';
+        await exportAs('JSON');
+        expect(picker.lastSave?.name, endsWith('.json'));
+        expect(find.text('Collection exported'), findsOneWidget);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );

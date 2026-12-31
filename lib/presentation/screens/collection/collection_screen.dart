@@ -8,11 +8,11 @@ import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/usecases/delete_media_item_usecase.dart';
 import 'package:mymediascanner/domain/usecases/export_collection_usecase.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
-import 'package:mymediascanner/presentation/providers/insights_export_provider.dart';
 import 'package:mymediascanner/presentation/providers/loan_provider.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
+import 'package:mymediascanner/presentation/screens/collection/widgets/export_action_bar.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/fill_missing_covers_dialog.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/filter_bar.dart';
 import 'package:mymediascanner/presentation/screens/collection/widgets/media_item_card.dart';
@@ -413,51 +413,19 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              _exportCollection(context, ref, ExportFormat.csv);
+              exportCollection(context, ref, ExportFormat.csv);
             },
             child: const Text('Export as CSV'),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              _exportCollection(context, ref, ExportFormat.json);
+              exportCollection(context, ref, ExportFormat.json);
             },
             child: const Text('Export as JSON'),
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _exportCollection(
-    BuildContext context,
-    WidgetRef ref,
-    ExportFormat format,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final filePath = await ref
-        .read(insightsExportProvider.notifier)
-        .export(format);
-
-    // If the widget unmounted during the export (user navigated away),
-    // skip touching `ref` — reading providers after dispose throws.
-    if (!mounted) return;
-
-    if (filePath != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Collection exported to $filePath'),
-          duration: const Duration(seconds: 5),
-        ),
-      );
-    } else {
-      final error = ref.read(insightsExportProvider).error ?? 'Unknown error';
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Export failed: $error'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
   }
 }
