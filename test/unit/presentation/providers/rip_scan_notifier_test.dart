@@ -17,6 +17,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
+import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -125,6 +126,41 @@ void main() {
         expect(state.status, RipScanStatus.complete);
         expect(state.error, isNull);
         expect(state.matchedCount, 0);
+      });
+
+      // Cards and the detail panel keep watching the tracks they loaded, so
+      // without this they showed the old ones until the app was restarted.
+      test('loads the tracks of an album on screen again', () async {
+        _stubForEmptyScan(
+          ripRepo: mockRipRepo,
+          mediaItemRepo: mockMediaItemRepo,
+        );
+        const track = RipTrack(
+          id: 'track-1',
+          ripAlbumId: 'album-1',
+          trackNumber: 1,
+          filePath: '/music/1.flac',
+          fileSizeBytes: 0,
+          updatedAt: 0,
+        );
+        var stored = [track];
+        when(() => mockRipRepo.getTracksForAlbum('album-1'))
+            .thenAnswer((_) async => stored);
+        final container = _createContainer(
+          ripRepo: mockRipRepo,
+          mediaItemRepo: mockMediaItemRepo,
+        );
+        addTearDown(container.dispose);
+        container.listen(ripTracksProvider('album-1'), (_, _) {});
+        await container.read(ripTracksProvider('album-1').future);
+
+        stored = [track.copyWith(durationMs: 5000)];
+        await container
+            .read(ripScanNotifierProvider.notifier)
+            .startScan('/non_existent_path_for_unit_test');
+
+        final shown = await container.read(ripTracksProvider('album-1').future);
+        expect(shown.single.durationMs, 5000);
       });
 
       test('invalidates rippedItemIdsProvider on successful completion',

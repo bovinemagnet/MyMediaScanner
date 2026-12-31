@@ -80,6 +80,7 @@ void main() {
     when(() => mockPlayer.sequenceStateStream)
         .thenAnswer((_) => const Stream<SequenceState?>.empty());
     when(() => mockPlayer.playing).thenReturn(false);
+    when(() => mockPlayer.processingState).thenReturn(ProcessingState.ready);
 
     service = AudioPlayerService(player: mockPlayer);
   });
@@ -317,6 +318,41 @@ void main() {
         await service.resume();
 
         verify(() => mockPlayer.play()).called(1);
+      });
+    });
+
+    // The player still calls itself playing after the last track has ended,
+    // and then ignores play().
+    group('once the last track has ended', () {
+      setUp(() async {
+        when(() => mockPlayer.setAudioSource(any(),
+                initialIndex: any(named: 'initialIndex')))
+            .thenAnswer((_) async => const Duration(seconds: 600));
+        when(() => mockPlayer.play()).thenAnswer((_) async {});
+        await service.playAlbum(
+            album: testAlbum, tracks: testTracks, startIndex: 2);
+        clearInteractions(mockPlayer);
+        when(() => mockPlayer.playing).thenReturn(true);
+        when(() => mockPlayer.processingState)
+            .thenReturn(ProcessingState.completed);
+      });
+
+      test('it is finished, not playing', () {
+        expect(service.hasFinished, isTrue);
+        expect(service.isPlaying, isFalse);
+      });
+
+      test('resume plays the same tracks from the first', () async {
+        await service.resume();
+
+        final source = verify(() => mockPlayer.setAudioSource(captureAny(),
+            initialIndex: 0)).captured.single as ConcatenatingAudioSource;
+        expect(
+            source.children.map((c) => (c as UriAudioSource).uri.toFilePath()),
+            testTracks.map((t) => t.filePath));
+        verify(() => mockPlayer.play()).called(1);
+        expect(service.currentAlbum, testAlbum);
+        expect(service.currentTracks, testTracks);
       });
     });
 

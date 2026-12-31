@@ -34,8 +34,13 @@ class AudioPlayerService {
   List<RipTrack> get currentTracks =>
       UnmodifiableListView<RipTrack>(_currentTracks);
 
-  /// Whether the underlying player is currently playing.
-  bool get isPlaying => _player.playing;
+  /// Whether the last track has played to its end.
+  bool get hasFinished =>
+      _player.processingState == ProcessingState.completed;
+
+  /// Whether something is being played. The player still calls itself
+  /// playing once the last track has ended.
+  bool get isPlaying => _player.playing && !hasFinished;
 
   /// Stream of the current playback position.
   Stream<Duration> get positionStream => _player.positionStream;
@@ -119,8 +124,13 @@ class AudioPlayerService {
     );
   }
 
-  /// Resumes playback if paused.
+  /// Resumes playback if paused, or plays the tracks again from the first
+  /// if the last one has ended: the player would ignore a plain play then.
   Future<void> resume() async {
+    final album = _currentAlbum;
+    if (hasFinished && album != null) {
+      return playTracks(album: album, tracks: _currentTracks);
+    }
     await _player.play();
   }
 

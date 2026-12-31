@@ -177,4 +177,119 @@ FILE "1.flac" WAVE
       });
     }
   });
+
+  // A sheet gives only starting points, so the last track of each file had
+  // no length and the album's total left it out.
+  group('track lengths of an album with a CUE sheet', () {
+    late Directory albumDir;
+
+    setUp(() async {
+      albumDir = await Directory('${tempDir.path}/library/Album')
+          .create(recursive: true);
+    });
+
+    Future<List<RipTrack>> scan(String sheet) async {
+      await File('${albumDir.path}/album.cue').writeAsString(sheet);
+      await ScanRipLibraryUseCase(repository: mockRepo)
+          .execute('${tempDir.path}/library')
+          .drain<void>();
+      return verify(
+        () => mockRepo.insertAlbumWithTracks(any(), captureAny()),
+      ).captured.single as List<RipTrack>;
+    }
+
+    // The fixture is 10 seconds long.
+    Future<void> writeFlac(String path) =>
+        File(path).writeAsBytes(buildFlacFixture());
+
+    test('single image: the last track lasts to the end of the file',
+        () async {
+      await writeFlac('${albumDir.path}/Album.flac');
+
+      final tracks = await scan('''
+FILE "Album.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 01 00:04:00
+''');
+
+      expect(tracks.map((t) => t.durationMs), [4000, 6000]);
+      expect(tracks.map((t) => t.endMs), [4000, null],
+          reason: 'playback and AccurateRip take null as the end of the file');
+    });
+
+    test('one file per track: every track has a length', () async {
+      await writeFlac('${albumDir.path}/1.flac');
+      await writeFlac('${albumDir.path}/2.flac');
+
+      final tracks = await scan('''
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "2.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 00 00:00:00
+    INDEX 01 00:02:00
+''');
+
+      expect(tracks.map((t) => t.durationMs), [10000, 8000]);
+    });
+
+    test('audio in another folder', () async {
+      await Directory('${albumDir.path}/audio').create();
+      await writeFlac('${albumDir.path}/audio/Album.flac');
+      await File('${albumDir.path}/album.cue').writeAsString('''
+FILE "audio/Album.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    INDEX 01 00:04:00
+''');
+
+      await ScanRipLibraryUseCase(repository: mockRepo)
+          .execute('${tempDir.path}/library')
+          .drain<void>();
+
+      final scanned = verify(
+        () => mockRepo.insertAlbumWithTracks(captureAny(), captureAny()),
+      ).captured;
+      final tracks = scanned[scanned.indexWhere(
+              (a) => a is RipAlbum && a.cueFilePath != null) +
+          1] as List<RipTrack>;
+      expect(tracks.map((t) => t.durationMs), [4000, 6000]);
+    });
+
+    // A sheet can name any path, even one on another computer, and a scan
+    // must not open it.
+    test('a file outside the library is not read', () async {
+      await writeFlac('${tempDir.path}/outside.flac');
+
+      final tracks = await scan('''
+FILE "../../outside.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "${tempDir.path}/outside.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+''');
+
+      expect(tracks.map((t) => t.durationMs), [null, null]);
+    });
+
+    test('the length stays unknown when the file cannot tell', () async {
+      await writeFlac('${albumDir.path}/short.flac');
+
+      final tracks = await scan('''
+FILE "missing.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "short.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:20:00
+''');
+
+      expect(tracks.map((t) => t.durationMs), [null, null]);
+    });
+  });
 }

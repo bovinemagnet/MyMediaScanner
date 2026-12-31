@@ -349,6 +349,7 @@ class RipScanNotifier extends Notifier<RipScanState> {
 
       // Invalidate rip-related providers so UI updates
       ref.invalidate(rippedItemIdsProvider);
+      ref.invalidate(ripTracksProvider);
     } on FileSystemException catch (e) {
       // EPERM (1) is the sandboxed-macOS denial; EACCES (13) is a
       // plain filesystem permission problem. Either way the fix is to

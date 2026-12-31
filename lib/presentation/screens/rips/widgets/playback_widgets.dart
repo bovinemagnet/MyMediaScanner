@@ -48,9 +48,10 @@ class PlayAlbumButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nowPlaying = ref.watch(nowPlayingProvider);
-    final playerState = ref.watch(playerStateProvider).value;
+    final hasFinished = ref.watch(playerStateProvider).value?.processingState ==
+        ProcessingState.completed;
     final isThisAlbum = nowPlaying.album?.id == album.id;
-    final isPlaying = playerState?.playing ?? false;
+    final isPlaying = ref.watch(isPlayingProvider);
 
     if (isThisAlbum && isPlaying) {
       return IconButton(
@@ -66,7 +67,7 @@ class PlayAlbumButton extends ConsumerWidget {
       return IconButton(
         icon: Icon(Icons.play_circle,
             size: 28, color: Theme.of(context).colorScheme.primary),
-        tooltip: 'Resume',
+        tooltip: hasFinished ? 'Play album' : 'Resume',
         onPressed: () =>
             ref.read(playbackActionProvider.notifier).resume(),
       );
@@ -107,8 +108,7 @@ class InlinePlayerControls extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final playerState = ref.watch(playerStateProvider).value;
-    final isPlaying = playerState?.playing ?? false;
+    final isPlaying = ref.watch(isPlayingProvider);
     final position = ref.watch(playbackPositionProvider).value ?? Duration.zero;
     final duration =
         ref.watch(playbackDurationProvider).value ?? Duration.zero;
