@@ -11,9 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/core/utils/system_save_dialog.dart';
 import 'package:mymediascanner/data/services/static_export_writer.dart';
-import 'package:mymediascanner/domain/entities/media_item.dart';
+import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/domain/services/static_export_service.dart';
-import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/widgets/screen_header.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -185,7 +184,12 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
     });
 
     try {
-      final items = ref.read(ownedItemsProvider).value ?? <MediaItem>[];
+      // Not from ownedItemsProvider, which stops updating while the screens
+      // that watch it are hidden.
+      final items = await ref
+          .read(mediaItemRepositoryProvider)
+          .watchByStatus(OwnershipStatus.owned)
+          .first;
       // The private filter must see real tag assignments (#131).
       final tagsByItemId =
           await ref.read(tagRepositoryProvider).getTagNamesByMediaItemId();
