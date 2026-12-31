@@ -66,18 +66,23 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
     );
   }
 
-  Future<void> _save(List<RipTrack> tracks) async {
+  Future<void> _save(RipAlbum album, List<RipTrack> tracks) async {
+    // Not ref or context: the dialog can be closed meanwhile, and the rest
+    // still has to be saved.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final errorColour = Theme.of(context).colorScheme.error;
     final notifier = ref.read(ripMetadataEditNotifierProvider.notifier);
     final writer = ref.read(metaflacWriterProvider);
 
     final newArtist = _artistController.text.trim();
     final newAlbumTitle = _albumTitleController.text.trim();
-    final artistChanged = newArtist != (widget.album.artist ?? '');
-    final albumTitleChanged = newAlbumTitle != (widget.album.albumTitle ?? '');
+    final artistChanged = newArtist != (album.artist ?? '');
+    final albumTitleChanged = newAlbumTitle != (album.albumTitle ?? '');
 
     if (artistChanged || albumTitleChanged) {
       await notifier.saveAlbumMetadata(
-        album: widget.album,
+        album: album,
         tracks: tracks,
         artist: artistChanged ? newArtist : null,
         albumTitle: albumTitleChanged ? newAlbumTitle : null,
@@ -102,7 +107,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
       // Other tag changes — write directly via metaflac
       if (track.filePath.toLowerCase().endsWith('.flac')) {
         final rawTags =
-            ref.read(trackRawTagsProvider(track.filePath)).value ?? {};
+            container.read(trackRawTagsProvider(track.filePath)).value ?? {};
         final changedTags = <String, String>{};
         final removedTags = <String>[];
 
@@ -130,39 +135,42 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
             await writer.removeTag(track.filePath, key);
           }
           if (changedTags.isNotEmpty || removedTags.isNotEmpty) {
-            ref.invalidate(trackRawTagsProvider(track.filePath));
+            container.invalidate(trackRawTagsProvider(track.filePath));
           }
         } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Error writing tags to ${track.filePath}: $e'),
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-            );
-          }
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Error writing tags to ${track.filePath}: $e'),
+              backgroundColor: errorColour,
+            ),
+          );
         }
       }
     }
 
-    final editState = ref.read(ripMetadataEditNotifierProvider);
-    if (mounted) {
-      if (editState.status == RipMetadataEditStatus.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(editState.error ?? 'Failed to save metadata.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      } else {
-        setState(() => _editing = false);
-      }
+    final editState = container.read(ripMetadataEditNotifierProvider);
+    if (editState.status == RipMetadataEditStatus.error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(editState.error ?? 'Failed to save metadata.'),
+          backgroundColor: errorColour,
+        ),
+      );
+    } else if (mounted) {
+      setState(() => _editing = false);
     }
   }
 
-  void _discard() {
-    _artistController.text = widget.album.artist ?? '';
-    _albumTitleController.text = widget.album.albumTitle ?? '';
+  /// Fills the fields afresh, as the album may have changed since they were
+  /// last filled.
+  void _startEditing(RipAlbum album) {
+    _discard(album);
+    setState(() => _editing = true);
+  }
+
+  void _discard(RipAlbum album) {
+    _artistController.text = album.artist ?? '';
+    _albumTitleController.text = album.albumTitle ?? '';
     // Dispose track-title controllers before clearing — `clear()` alone
     // drops references and leaks the controllers, which still hold focus
     // nodes and live `TextField` listeners. The State's own `dispose()`
@@ -182,7 +190,13 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tracksAsync = ref.watch(ripTracksProvider(widget.album.id));
+    // As it is now, not as it was when the dialog opened: saving writes the
+    // whole album back, so an old copy would undo a link made since.
+    final album = ref.watch(allRipAlbumsProvider.select((albums) => albums.value
+            ?.where((a) => a.id == widget.album.id)
+            .firstOrNull)) ??
+        widget.album;
+    final tracksAsync = ref.watch(ripTracksProvider(album.id));
     final editState = ref.watch(ripMetadataEditNotifierProvider);
     final isSaving = editState.status == RipMetadataEditStatus.saving;
     final theme = Theme.of(context);
@@ -225,12 +239,12 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.album.artist ?? 'Unknown Artist',
+                                album.artist ?? 'Unknown Artist',
                                 style: theme.textTheme.titleLarge,
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                widget.album.albumTitle ?? 'Unknown Album',
+                                album.albumTitle ?? 'Unknown Album',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -251,23 +265,23 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                         : FilledButton(
                             onPressed: () {
                               final tracks =
-                                  ref.read(ripTracksProvider(widget.album.id)).value ?? [];
-                              _save(tracks);
+                                  ref.read(ripTracksProvider(album.id)).value ?? [];
+                              _save(album, tracks);
                             },
                             child: const Text('Save Changes'),
                           ),
                     const SizedBox(width: 8),
                     TextButton(
-                      onPressed: isSaving ? null : _discard,
+                      onPressed: isSaving ? null : () => _discard(album),
                       child: const Text('Discard'),
                     ),
                   ] else ...[
-                    PlayAlbumButton(album: widget.album),
-                    GnudbLookupButton(album: widget.album),
+                    PlayAlbumButton(album: album),
+                    GnudbLookupButton(album: album),
                     IconButton(
                       icon: const Icon(Icons.edit, size: 20),
                       tooltip: 'Edit metadata',
-                      onPressed: () => setState(() => _editing = true),
+                      onPressed: () => _startEditing(album),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -278,7 +292,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                widget.album.libraryPath,
+                album.libraryPath,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -289,7 +303,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: RipCoverThumb(
-                  coverPath: widget.album.coverPath,
+                  coverPath: album.coverPath,
                   size: 140,
                 ),
               ),
@@ -302,7 +316,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                   color: theme.colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: _LinkSection(album: widget.album),
+                child: _LinkSection(album: album),
               ),
 
               const SizedBox(height: 12),
@@ -314,12 +328,12 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                   color: theme.colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: QualityAnalysisSection(albumId: widget.album.id),
+                child: QualityAnalysisSection(albumId: album.id),
               ),
               const SizedBox(height: 12),
 
               // Playback controls (visible when this album is playing)
-              InlinePlayerControls(album: widget.album),
+              InlinePlayerControls(album: album),
 
               // Track listing
               Text('TRACKS',
@@ -335,7 +349,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                   error: (e, _) => ErrorState(
                     message: 'Error: $e',
                     onRetry: () =>
-                        ref.invalidate(ripTracksProvider(widget.album.id)),
+                        ref.invalidate(ripTracksProvider(album.id)),
                   ),
                   data: (tracks) {
                     if (tracks.isEmpty) {
@@ -354,7 +368,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
                             : _TrackTile(
                                 track: track,
                                 trackIndex: index,
-                                album: widget.album,
+                                album: album,
                               );
                       },
                     );
