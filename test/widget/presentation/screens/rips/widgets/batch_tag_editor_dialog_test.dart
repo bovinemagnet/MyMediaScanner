@@ -274,21 +274,6 @@ void main() {
       ));
       await tester.pump();
 
-      // Pre-warm the ripTracksProvider cache by reading the future values via
-      // the ProviderContainer. This ensures ref.read(...).value is non-null
-      // when _applyDirectly calls it synchronously before building
-      // pendingChanges.
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(BatchTagEditorDialog)),
-      );
-      await container.read(ripTracksProvider('album-a').future);
-      await container.read(ripTracksProvider('album-b').future);
-      // Also warm trackRawTagsProvider for each track file path.
-      for (final track in [..._tracksA, ..._tracksB]) {
-        await container.read(trackRawTagsProvider(track.filePath).future);
-      }
-      await tester.pump();
-
       // Find the Genre field by its label text.
       await tester.enterText(find.widgetWithText(TextField, 'Genre'), 'Jazz');
       await tester.pump();
@@ -328,16 +313,6 @@ void main() {
         albums: [_albumA],
         fakeNotifier: fakeNotifier,
       ));
-      await tester.pump();
-
-      // Pre-warm the FutureProvider caches.
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(BatchTagEditorDialog)),
-      );
-      await container.read(ripTracksProvider('album-a').future);
-      for (final track in _tracksA) {
-        await container.read(trackRawTagsProvider(track.filePath).future);
-      }
       await tester.pump();
 
       await tester.enterText(
