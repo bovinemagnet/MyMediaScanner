@@ -98,6 +98,10 @@ Some rows may be fetched twice; this is harmless because applying a remote row i
 
 The legacy timestamp watermark is ignored, so the first pull after upgrading fetches everything once.
 
+Restoring a backup (Settings -> Backup & restore) clears the cursor when the restored database is swapped in at the next start (`DatabaseLocation.applyPendingRestore`).
+The cursor is kept in SharedPreferences, not in the database, so otherwise the next pull would skip everything downloaded since the backup was made, and a later upload could overwrite newer rows on the server.
+The next pull therefore downloads everything, and last-write-wins applies as usual.
+
 IMPORTANT: Migration 008 requires PostgreSQL 13 or later and is safe to run more than once.
 Migrations are applied by hand, in order (001 to 009), with `psql`.
 If 008 has not been applied, sync stops with "The sync server needs migration 008_change_cursor.sql (PostgreSQL 13 or later) before this version can sync."
