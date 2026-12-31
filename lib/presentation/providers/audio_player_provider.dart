@@ -12,12 +12,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dart_metaflac/dart_metaflac.dart';
-import 'package:dart_metaflac/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mymediascanner/core/services/audio/audio_player_service.dart';
 import 'package:mymediascanner/core/services/audio/replay_gain_service.dart';
 import 'package:mymediascanner/core/utils/file_access.dart';
+import 'package:mymediascanner/core/utils/flac_reader.dart';
 import 'package:mymediascanner/domain/entities/queue_item.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
@@ -500,7 +500,7 @@ final albumCoverArtProvider =
 /// read, is not a valid FLAC, or contains no pictures.
 Future<Uint8List?> _extractFlacPicture(String filePath) async {
   try {
-    final doc = await FlacFileEditor.readFile(filePath);
+    final doc = await FlacReader.readDocument(filePath);
     if (doc.pictures.isEmpty) return null;
     final front = doc.pictures.firstWhere(
       (p) => p.pictureType == PictureType.frontCover,

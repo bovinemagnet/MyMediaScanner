@@ -11,7 +11,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:dart_metaflac/dart_metaflac.dart';
-import 'package:dart_metaflac/io.dart';
+import 'package:mymediascanner/core/utils/file_head.dart';
 
 /// Metadata extracted from a FLAC file's Vorbis comment and STREAMINFO blocks.
 class FlacMetadata {
@@ -92,11 +92,52 @@ class FlacReader {
   /// Returns `null` if the file is not a valid FLAC file or cannot be read.
   static Future<FlacMetadata?> readMetadata(String filePath) async {
     try {
-      final doc = await FlacFileEditor.readFile(filePath);
-      return _fromDocument(doc);
+      return _fromDocument(await readDocument(filePath));
     } catch (_) {
       return null;
     }
+  }
+
+  /// Read the metadata blocks of the FLAC file at [filePath], without the
+  /// audio after them. The result can't be written back.
+  ///
+  /// Throws if the file is not a valid FLAC file or cannot be read.
+  static Future<FlacMetadataDocument> readDocument(String filePath) async =>
+      FlacMetadataDocument.readFromBytes(
+          await readFileHead(filePath, _metadataEnd));
+
+  /// How many bytes from the start of the file the metadata takes up, as far
+  /// as [bytes] tells: up to the next block header while that is still to be
+  /// read.
+  static int _metadataEnd(Uint8List bytes) {
+    // Some taggers put an ID3v2 tag before the FLAC marker.
+    var offset = _id3TagLength(bytes) + 4;
+    if (offset > bytes.length) return offset;
+    if (String.fromCharCodes(bytes, offset - 4, offset) != 'fLaC') return 0;
+    while (offset + 4 <= bytes.length) {
+      final isLast = bytes[offset] & 0x80 != 0;
+      offset += 4 +
+          (bytes[offset + 1] << 16 |
+              bytes[offset + 2] << 8 |
+              bytes[offset + 3]);
+      if (isLast) return offset;
+    }
+    return offset + 4;
+  }
+
+  /// The length of the ID3v2 tag at the start of [bytes], with its header and
+  /// footer, or 0 when there is none.
+  static int _id3TagLength(Uint8List bytes) {
+    const headerLength = 10;
+    if (bytes.length < headerLength ||
+        String.fromCharCodes(bytes, 0, 3) != 'ID3' ||
+        bytes.sublist(6, headerLength).any((b) => b >= 0x80)) {
+      return 0;
+    }
+    final size =
+        bytes[6] << 21 | bytes[7] << 14 | bytes[8] << 7 | bytes[9];
+    final hasFooter = bytes[5] & 0x10 != 0;
+    return headerLength + size + (hasFooter ? headerLength : 0);
   }
 
   /// Read metadata from raw bytes (useful for testing).

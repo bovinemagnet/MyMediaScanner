@@ -45,8 +45,9 @@ Other layouts are supported; the scanner reads tags from FLAC metadata rather th
 Tap *Scan Library* on the rip library screen to start a full rescan.
 The scanner traverses the configured directory recursively, reads FLAC tags and stream info, and upserts records into the `rip_albums` and `rip_tracks` tables.
 
-A progress indicator shows the current file being processed.
-Large libraries (10,000+ tracks) may take several minutes on first scan; subsequent scans are incremental based on file modification timestamps.
+Every scan visits every audio file; unchanged files are not skipped, and modification timestamps are not used.
+`FlacReader` and `Mp3Reader` use `readFileHead` to read only the start of each file, which holds the tags, length and embedded cover art, not the audio itself.
+A progress indicator reports each album folder as the albums are saved, which happens only after the files have been read.
 
 If any `FILE` line in a CUE sheet resolves to a path outside the library root, `planCueTracks` returns no tracks, so the scan ignores the whole sheet.
 The FLAC and MP3 files in the sheet's folder are then listed as an ordinary album from their own tags, and a folder holding only the sheet gives no album.
