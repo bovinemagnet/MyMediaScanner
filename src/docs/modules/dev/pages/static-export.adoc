@@ -12,8 +12,14 @@ The output is entirely self-contained: all CSS and JavaScript are inlined, no ex
 Navigate to *Settings → Export → Static HTML export*.
 
 The export screen provides three options before writing anything to disk.
-Press *Choose folder and export* when you are ready; a system folder-picker dialog opens.
-After you select a destination folder the export begins immediately.
+On a computer, press *Choose folder and export* when you are ready; a system folder-picker dialog opens.
+After you select a destination folder the export begins immediately and the files are written there by `StaticExportWriter.write`.
+
+On a phone or tablet, the button is *Export as a zip file*.
+The site is built first by `StaticExportWriter.buildZip` (covers are downloaded if that option is on) and zipped in a background isolate.
+`saveWithSystemDialog` then opens the system's save screen, suggesting a name such as `mymediascanner_export_1798694242552.zip`.
+Both writer methods share the same rendering.
+Phones differ because Android refuses writes to the path of most folders the user can pick, and iOS to all of them.
 
 == Options
 
@@ -40,16 +46,23 @@ When disabled, the HTML references the original remote hosts directly; those URL
 
 NOTE: Cover downloads that fail (network error or non-image response) fall through silently to an empty placeholder; the rest of the export continues normally.
 
+With *Download and bundle cover art* on, the zip file grows by the size of every cover and the phone holds it all in memory.
+For a large collection, leave the option off on a phone or export from a computer.
+
 == Export Progress
 
 A progress bar appears once the export starts.
-The counter tracks cover downloads (when bundling is enabled) plus individual file writes, so for a large collection with cover bundling enabled the bar advances as each image is downloaded and each HTML file is written.
+On a computer, the counter first tracks cover downloads (when bundling is enabled), then starts again and tracks individual file writes.
+On a phone or tablet, it tracks cover downloads only; with bundling off the bar is indeterminate.
 
-When the export completes, the path to `index.html` is shown on screen together with an *Open index.html* button that launches the file in your default browser.
+When the export completes on a computer, the path to `index.html` is shown on screen together with an *Open index.html* button that launches the file in your default browser.
+On a phone or tablet, after you save the zip file, the app shows "Export complete" and "Unzip the file to browse the site."
+There is no *Open index.html* button.
 
 == Output Layout
 
-The following files are written to the folder you selected:
+The following files are written to the folder you selected on a computer.
+The zip file from a phone or tablet holds the same files, except the hidden manifest `.mymediascanner-export.json`.
 
 [cols="2,3", options="header"]
 |===
@@ -71,7 +84,7 @@ The extension (`.jpg`, `.jpeg`, `.png`, `.webp`, or `.gif`) is derived from the 
 When covers are not bundled, both the index and the detail pages reference the original absolute cover URL as-is; bundled covers are referenced as `../covers/<id>.<ext>` from detail pages.
 
 | `.mymediascanner-export.json`
-| Manifest of the paths the export generated.
+| Manifest of the paths the export generated (folder exports only).
 The next export into the same folder uses it to remove stale output.
 |===
 
@@ -83,17 +96,19 @@ Two categories of item are excluded from every export:
 * *Privately tagged items* — any item with a tag assignment (the `media_item_tags` table, joined to `tags`) matching the configured private tag is excluded. Soft-deleted assignments and deleted tags are ignored, and the match is case-insensitive with surrounding whitespace trimmed.
 No detail page is written for excluded items and they do not appear as cards on the index, so their titles are not visible even in the HTML source.
 
-Re-exporting into the same folder removes files that the previous export generated but the current one does not, such as the detail page and bundled cover of an item that has since been made private or deleted.
+On a computer, re-exporting into the same folder removes files that the previous export generated but the current one does not, such as the detail page and bundled cover of an item that has since been made private or deleted.
 The writer records the files it generates in `.mymediascanner-export.json` at the root of the folder, and files it did not generate are never touched.
 A folder exported by an older version has no manifest, so its stale files are not removed; export into a fresh folder once, or empty the folder first.
+Every zip file is complete and new, so this clean-up does not apply to phones and tablets.
 
 == Hosting the Export
 
 The output folder can be hosted on any static file service without modification.
+Unzip a zip file from a phone or tablet first.
 
 === Local / offline
 
-Open `index.html` directly in a browser using the *Open index.html* button, or by double-clicking the file in your file manager.
+Open `index.html` directly in a browser using the *Open index.html* button (computers only), or by double-clicking the file in your file manager.
 Cover images must be bundled for offline use.
 
 === Netlify Drop

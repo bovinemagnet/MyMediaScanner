@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/services/static_export_service.dart';
@@ -46,22 +48,7 @@ class StaticExportWriter {
       await targetDir.create(recursive: true);
     }
 
-    Map<String, Uint8List> covers = const {};
-    if (options.bundleCovers) {
-      // Only fetch covers for items the service will actually render —
-      // private-tagged and soft-deleted items are excluded from the
-      // export, so their covers should never be downloaded either (#101).
-      final visible = _service.visibleItems(items, options,
-          tagsByItemId: tagsByItemId);
-      covers = await _fetchCovers(visible, onProgress: onProgress);
-    }
-
-    final bundle = _service.build(
-      items: items,
-      tagsByItemId: tagsByItemId,
-      options: options,
-      covers: covers,
-    );
+    final bundle = await _build(items, tagsByItemId, options, onProgress);
 
     final total = bundle.length;
     var done = 0;
@@ -104,6 +91,65 @@ class StaticExportWriter {
     return p.join(targetDir.path, 'index.html');
   }
 
+  /// The export as one zip file, for phones, where the app may not write a
+  /// folder of files to most places.
+  Future<Uint8List> buildZip({
+    required List<MediaItem> items,
+    Map<String, List<String>> tagsByItemId = const {},
+    StaticExportOptions options = const StaticExportOptions(),
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final bundle = await _build(items, tagsByItemId, options, onProgress);
+    for (final key in bundle.keys) {
+      if (_isUnsafe(key)) {
+        throw StateError(
+            'StaticExportWriter: refusing unsafe bundle key "$key"');
+      }
+    }
+    return _zip(bundle);
+  }
+
+  // Static, so that the closure sent to the isolate captures only [bundle].
+  static Future<Uint8List> _zip(Map<String, Uint8List> bundle) =>
+      Isolate.run(() {
+        final archive = Archive();
+        for (final e in bundle.entries) {
+          archive.addFile(ArchiveFile.bytes(e.key, e.value));
+        }
+        return ZipEncoder().encodeBytes(archive);
+      });
+
+  /// Renders the export as `relative-path → bytes`, with the covers when
+  /// [options] asks for them.
+  Future<Map<String, Uint8List>> _build(
+    List<MediaItem> items,
+    Map<String, List<String>> tagsByItemId,
+    StaticExportOptions options,
+    void Function(int done, int total)? onProgress,
+  ) async {
+    Map<String, Uint8List> covers = const {};
+    if (options.bundleCovers) {
+      // Only fetch covers for items the service will actually render —
+      // private-tagged and soft-deleted items are excluded from the
+      // export, so their covers should never be downloaded either (#101).
+      final visible = _service.visibleItems(items, options,
+          tagsByItemId: tagsByItemId);
+      covers = await _fetchCovers(visible, onProgress: onProgress);
+    }
+
+    return _service.build(
+      items: items,
+      tagsByItemId: tagsByItemId,
+      options: options,
+      covers: covers,
+    );
+  }
+
+  static bool _isUnsafe(String key) =>
+      key.isEmpty ||
+      p.isAbsolute(key) ||
+      key.split(RegExp(r'[/\\]')).any((s) => s == '..');
+
   /// Resolves [key] under [targetDir], or returns null when it is
   /// absolute, contains `..`, or otherwise lands outside the target.
   static String? _resolveInside(
@@ -111,12 +157,7 @@ class StaticExportWriter {
     Directory targetDir,
     String key,
   ) {
-    if (key.isEmpty ||
-        p.isAbsolute(key) ||
-        key.split(p.separator).any((s) => s == '..') ||
-        key.split('/').any((s) => s == '..')) {
-      return null;
-    }
+    if (_isUnsafe(key)) return null;
     final resolved = p.canonicalize(p.join(targetDir.path, key));
     return p.isWithin(canonicalRoot, resolved) ? resolved : null;
   }

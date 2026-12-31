@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
+import 'package:mymediascanner/core/utils/system_save_dialog.dart';
 import 'package:mymediascanner/data/services/static_export_writer.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/services/static_export_service.dart';
@@ -50,7 +51,7 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
     return Scaffold(
       appBar:
           isDesktop ? null : AppBar(title: const Text('Export collection')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +108,9 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
                     icon: const Icon(Icons.download),
                     label: Text(_running
                         ? 'Exporting…'
-                        : 'Choose folder and export'),
+                        : isDesktop
+                            ? 'Choose folder and export'
+                            : 'Export as a zip file'),
                     onPressed: _running ? null : _export,
                   ),
                   if (_running || _progressTotal > 0) ...[
@@ -140,14 +143,16 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
                                 style: theme.textTheme.titleMedium),
                             const SizedBox(height: 4),
                             SelectableText(_resultPath!),
-                            const SizedBox(height: 12),
-                            Row(children: [
-                              FilledButton.tonalIcon(
-                                icon: const Icon(Icons.open_in_browser),
-                                label: const Text('Open index.html'),
-                                onPressed: () => _launch(_resultPath!),
-                              ),
-                            ]),
+                            if (isDesktop) ...[
+                              const SizedBox(height: 12),
+                              Row(children: [
+                                FilledButton.tonalIcon(
+                                  icon: const Icon(Icons.open_in_browser),
+                                  label: const Text('Open index.html'),
+                                  onPressed: () => _launch(_resultPath!),
+                                ),
+                              ]),
+                            ],
                           ],
                         ),
                       ),
@@ -163,10 +168,13 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
   }
 
   Future<void> _export() async {
-    final dirPath = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Choose export folder',
-    );
-    if (dirPath == null) return;
+    final isDesktop = PlatformCapability.isDesktop;
+    final dirPath = isDesktop
+        ? await FilePicker.platform.getDirectoryPath(
+            dialogTitle: 'Choose export folder',
+          )
+        : null;
+    if (isDesktop && dirPath == null) return;
 
     setState(() {
       _running = true;
@@ -182,32 +190,51 @@ class _StaticExportScreenState extends ConsumerState<StaticExportScreen> {
       final tagsByItemId =
           await ref.read(tagRepositoryProvider).getTagNamesByMediaItemId();
       final writer = StaticExportWriter();
-      final indexPath = await writer.write(
-        targetDir: Directory(dirPath),
-        items: items,
-        tagsByItemId: tagsByItemId,
-        options: StaticExportOptions(
-          title: _titleController.text.trim().isEmpty
-              ? 'My collection'
-              : _titleController.text.trim(),
-          privateTag: _privateTagController.text.trim().isEmpty
-              ? 'private'
-              : _privateTagController.text.trim(),
-          bundleCovers: _bundleCovers,
-        ),
-        onProgress: (done, total) {
-          if (mounted) {
-            setState(() {
-              _progressDone = done;
-              _progressTotal = total;
-            });
-          }
-        },
+      final options = StaticExportOptions(
+        title: _titleController.text.trim().isEmpty
+            ? 'My collection'
+            : _titleController.text.trim(),
+        privateTag: _privateTagController.text.trim().isEmpty
+            ? 'private'
+            : _privateTagController.text.trim(),
+        bundleCovers: _bundleCovers,
       );
+      void onProgress(int done, int total) {
+        if (mounted) {
+          setState(() {
+            _progressDone = done;
+            _progressTotal = total;
+          });
+        }
+      }
+
+      final String? result;
+      if (dirPath != null) {
+        result = await writer.write(
+          targetDir: Directory(dirPath),
+          items: items,
+          tagsByItemId: tagsByItemId,
+          options: options,
+          onProgress: onProgress,
+        );
+      } else {
+        final zip = await writer.buildZip(
+          items: items,
+          tagsByItemId: tagsByItemId,
+          options: options,
+          onProgress: onProgress,
+        );
+        final name = 'mymediascanner_export_'
+            '${DateTime.now().millisecondsSinceEpoch}.zip';
+        result = await saveWithSystemDialog(name, zip)
+            ? 'Unzip the file to browse the site.'
+            : null;
+      }
       if (mounted) {
         setState(() {
           _running = false;
-          _resultPath = indexPath;
+          if (!isDesktop) _progressTotal = 0;
+          _resultPath = result;
         });
       }
     } on Exception catch (e) {
