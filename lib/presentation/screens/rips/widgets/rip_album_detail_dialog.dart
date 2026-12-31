@@ -573,8 +573,11 @@ class _TrackTileState extends ConsumerState<_TrackTile> {
 
   Future<void> _showAddToPlaylistDialog(
       BuildContext context, RipTrack track) async {
-    final playlists = ref.read(allPlaylistsProvider).value;
-    if (playlists == null || playlists.isEmpty) {
+    // Not from allPlaylistsProvider, which is empty unless a screen is
+    // watching it, and only the Playlists tab does.
+    final playlists = await ref.read(playlistDaoProvider).watchAll().first;
+    if (!context.mounted) return;
+    if (playlists.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No playlists found. Create a playlist first.'),
@@ -583,8 +586,6 @@ class _TrackTileState extends ConsumerState<_TrackTile> {
       );
       return;
     }
-
-    if (!context.mounted) return;
 
     await showDialog<void>(
       context: context,

@@ -33,12 +33,9 @@ class MockFlacDecoder extends Mock implements FlacDecoder {}
 /// Mocktail mock for the concrete [AccurateRipClient] class.
 class MockAccurateRipClient extends Mock implements AccurateRipClient {}
 
-/// Stub notifier that returns [Sensitivity.medium] synchronously.
-///
-/// The real [ClickDetectionSensitivityNotifier] reads from secure storage,
-/// which is unavailable in unit tests. This stub returns [AsyncValue.data]
-/// immediately so that `ref.read(clickDetectionSensitivityProvider).value`
-/// resolves to [Sensitivity.medium].
+/// Stub notifier for [Sensitivity.medium], as the real
+/// [ClickDetectionSensitivityNotifier] reads from secure storage, which is
+/// unavailable in unit tests.
 class ClickDetectionSensitivityStub extends ClickDetectionSensitivityNotifier {
   @override
   Future<Sensitivity> build() async => Sensitivity.medium;
@@ -192,12 +189,12 @@ void main() {
           QualityAnalysisStatus.analysing,
         );
 
-        // Repository method was called exactly once.
-        verify(() => mockRipRepo.getTracksForAlbum(any())).called(1);
-
-        // Clean up the suspended call.
+        // Let the suspended call finish.
         completer.complete();
         await firstCall;
+
+        // Repository method was called exactly once.
+        verify(() => mockRipRepo.getTracksForAlbum(any())).called(1);
       });
 
       test('sets error in state when the repository throws', () async {
@@ -269,12 +266,8 @@ void main() {
         verifyNever(() => mockFlacDecoder.isAvailable());
       });
 
-      test('uses default sensitivity when sensitivity provider is loading',
+      test('completes when the sensitivity has not been read before',
           () async {
-        // Arrange — with our stub the sensitivity resolves to
-        // data(Sensitivity.medium) so .value returns medium. We verify that the
-        // notifier does not throw even when the underlying provider is in a
-        // loading state by using the null-coalescing default.
         when(() => mockRipRepo.getTracksForAlbum(any()))
             .thenAnswer((_) async => []);
 

@@ -46,6 +46,9 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
   String _searchQuery = '';
   final _searchController = TextEditingController();
 
+  /// The album last clicked while auto play was on.
+  String? _autoPlayAlbumId;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -66,15 +69,18 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
     }
 
     // Auto-play if toggle is on
-    if (ref.read(playOnSelectProvider)) {
-      final tracks = ref.read(ripTracksProvider(album.id)).value ?? [];
-      if (tracks.isNotEmpty) {
-        ref.read(playbackActionProvider.notifier).playAlbum(
-              album: album,
-              tracks: tracks,
-            );
-      }
-    }
+    if (ref.read(playOnSelectProvider)) unawaited(_autoPlay(album));
+  }
+
+  Future<void> _autoPlay(RipAlbum album) async {
+    _autoPlayAlbumId = album.id;
+    // The table doesn't load the tracks of each album, so wait for them.
+    final tracks = await ref.read(ripTracksProvider(album.id).future);
+    if (!mounted || _autoPlayAlbumId != album.id || tracks.isEmpty) return;
+    await ref.read(playbackActionProvider.notifier).playAlbum(
+          album: album,
+          tracks: tracks,
+        );
   }
 
   @override
