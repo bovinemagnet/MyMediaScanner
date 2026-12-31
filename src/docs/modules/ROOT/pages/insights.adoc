@@ -80,11 +80,15 @@ image::screenshots/desktop/settings.png[Settings screen, home of the static HTML
 | Saves a local copy of every cover image so the exported site still shows artwork when viewed offline.
 |===
 
-Choose a destination folder and the export writes a searchable, filterable website — a grid of your collection plus a page per item — that you can open directly in a browser, drop into a static hosting service such as Netlify Drop or GitHub Pages, or serve from your own web server.
+The export creates a searchable, filterable website — a grid of your collection plus a page per item — that you can open directly in a browser, drop into a static hosting service such as Netlify Drop or GitHub Pages, or serve from your own web server.
+On a computer, press *Choose folder and export*, pick a destination folder, and then use *Open index.html* to view the result.
+On a phone or tablet, press *Export as a zip file*, choose where to save it, and unzip it to browse the site.
+With *Download and bundle cover art* on, the zip file grows by the size of every cover and your phone has to hold it all in memory, so for a large collection leave it off or export from a computer.
 
 NOTE: Deleted (trashed) items are never included in the static export, and items tagged with your chosen private tag are left out as well — neither their covers nor their titles appear anywhere in the exported files.
 
-If you export again into the same folder, the pages and covers of items that have since become private or been deleted are removed. A folder created by an export made with an older version of the app cannot be tidied this way, so empty it (or choose a new folder) once before exporting again.
+On a computer, if you export again into the same folder, the pages and covers of items that have since become private or been deleted are removed.
+A folder created by an export made with an older version of the app cannot be tidied this way, so empty it (or choose a new folder) once before exporting again.
 
 == Related pages
 
