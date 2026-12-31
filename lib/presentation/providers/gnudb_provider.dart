@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/data/remote/api/gnudb/gnudb_api.dart';
 import 'package:mymediascanner/data/repositories/gnudb_candidate_cache_impl.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
+import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_gnudb_service.dart';
 import 'package:mymediascanner/domain/usecases/apply_gnudb_result_usecase.dart';
 import 'package:mymediascanner/domain/usecases/edit_rip_metadata_usecase.dart';
@@ -217,6 +218,11 @@ class GnudbLookupNotifier extends Notifier<GnudbLookupState> {
         status: GnudbLookupStatus.error,
         error: e.toString(),
       );
+    } finally {
+      // Some of the files may have been written even if it failed.
+      for (final track in tracks.cast<RipTrack>()) {
+        ref.invalidate(trackRawTagsProvider(track.filePath));
+      }
     }
   }
 
