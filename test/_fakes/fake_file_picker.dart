@@ -47,7 +47,8 @@ class FilePickerCall {
 /// cancelled the dialog") and stores the most recent call's arguments on
 /// [lastCall] so tests can assert what the screen requested.
 ///
-/// [getDirectoryPath] returns [directoryPath] in the same way.
+/// [getDirectoryPath] returns [directoryPath] in the same way, and
+/// [saveFile] returns [savePath] and records what it was asked to save.
 ///
 /// All other [FilePicker] methods inherit the package default that throws
 /// [UnimplementedError] — fail-fast is intentional, so a screen reaching
@@ -71,6 +72,27 @@ class FakeFilePicker extends FilePicker {
     String? initialDirectory,
   }) async =>
       directoryPath;
+
+  /// The canned path returned from [saveFile]. `null` simulates the user
+  /// cancelling the dialog.
+  String? savePath;
+
+  /// The name and contents most recently passed to [saveFile].
+  ({String? name, Uint8List? bytes})? lastSave;
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async {
+    lastSave = (name: fileName, bytes: bytes);
+    return savePath;
+  }
 
   /// The most recent arguments passed to [pickFiles], or `null` if it has
   /// not been called yet.
