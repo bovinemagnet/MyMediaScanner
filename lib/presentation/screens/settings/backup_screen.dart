@@ -127,7 +127,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         content: const Text(
           'Restoring replaces your current local data the next time '
           'the app starts (the replaced database is kept as a rollback '
-          'copy). Make sure you have an export of any unsynced work '
+          'copy). If you may want it back, make a backup of it '
           'first.',
         ),
         actions: [
