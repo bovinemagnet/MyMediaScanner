@@ -18,9 +18,8 @@ String escapeCsv(String value) {
       escaped.startsWith('\r')) {
     escaped = "'$escaped";
   }
-  if (escaped.contains(',') ||
-      escaped.contains('"') ||
-      escaped.contains('\n')) {
+  // Some spreadsheets also split unquoted cells at semicolons and tabs.
+  if (escaped.contains(RegExp(r'[,;"\t\r\n]'))) {
     return '"${escaped.replaceAll('"', '""')}"';
   }
   return escaped;
