@@ -878,7 +878,8 @@ FILE "Album.flac" WAVE
         when(() => mockRepo.getTracksForAlbum('album-1'))
             .thenAnswer((_) async => [
                   for (final plan
-                      in planCueTracks(parseCueSheet(sheet)!, '/fake'))
+                      in planCueTracks(parseCueSheet(sheet)!, '/fake',
+                          libraryRoot: '/fake'))
                     RipTrack(
                       id: 't${plan.trackNumber}',
                       ripAlbumId: 'album-1',

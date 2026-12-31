@@ -22,6 +22,8 @@ Once granted via *Choose folder…*, the folder stays accessible across restarts
 On Windows and Linux, typing or pasting a path works normally.
 
 The scanner reads the tags embedded in each FLAC or MP3 file rather than relying purely on folder names, and it understands accompanying CUE sheets for albums ripped as a single disc image.
+The audio files a CUE sheet names must be inside your library folder.
+Otherwise the sheet is ignored, and the audio files in the sheet's own folder are listed instead.
 A first scan of a large library can take a few minutes; later scans only revisit files that have changed.
 
 === If the folder can't be opened

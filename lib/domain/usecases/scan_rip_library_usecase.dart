@@ -8,7 +8,6 @@ import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart';
 import 'package:mymediascanner/domain/services/cue_track_planner.dart';
-import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 /// Progress reported during a rip library scan.
@@ -363,13 +362,13 @@ class ScanRipLibraryUseCase {
         final cueSheet = await parseCueFile(cueFile.path);
         final cuePlans = cueSheet == null
             ? const <CueTrackPlan>[]
-            : planCueTracks(cueSheet, dirPath);
+            : planCueTracks(cueSheet, dirPath, libraryRoot: rootPath);
         if (cueSheet != null && cuePlans.isNotEmpty) {
           final cueArtist = cueSheet.performer ?? firstTrackMeta?.effectiveArtist;
           final cueTitle = cueSheet.title ?? firstTrackMeta?.album;
           final cueBarcode = cueSheet.barcode ?? firstTrackMeta?.barcode;
 
-          final cueTracks = await _cueTracks(cuePlans, rootPath);
+          final cueTracks = await _cueTracks(cuePlans);
 
           final cueRelativePath = cueFile.path.startsWith(rootPath)
               ? cueFile.path.substring(rootPath.length).replaceAll(RegExp(r'^[/\\]'), '')
@@ -401,7 +400,7 @@ class ScanRipLibraryUseCase {
       final cueSheet = await parseCueFile(cueFile.path);
       final cuePlans = cueSheet == null
           ? const <CueTrackPlan>[]
-          : planCueTracks(cueSheet, dirPath);
+          : planCueTracks(cueSheet, dirPath, libraryRoot: rootPath);
       if (cueSheet == null || cuePlans.isEmpty) continue;
 
       final relativePath = dirPath.startsWith(rootPath)
@@ -416,7 +415,7 @@ class ScanRipLibraryUseCase {
         }
       }
 
-      final cueTracks = await _cueTracks(cuePlans, rootPath);
+      final cueTracks = await _cueTracks(cuePlans);
 
       final cueRelativePath = cueFile.path.startsWith(rootPath)
           ? cueFile.path.substring(rootPath.length).replaceAll(RegExp(r'^[/\\]'), '')
@@ -451,17 +450,14 @@ class ScanRipLibraryUseCase {
 
   /// The scan results for [plans]. A sheet doesn't say where the last track
   /// of a file ends, so that track's length comes from the file's own, and
-  /// is unknown when the file can't be read. A sheet can name any path, so
-  /// only files in the library at [rootPath] are opened.
+  /// is unknown when the file can't be read.
   static Future<List<_TrackScanResult>> _cueTracks(
-      List<CueTrackPlan> plans, String rootPath) async {
+      List<CueTrackPlan> plans) async {
     final results = <_TrackScanResult>[];
     for (final plan in plans) {
       var durationMs = plan.durationMs;
       final startMs = plan.startMs;
-      if (startMs != null &&
-          plan.endMs == null &&
-          p.isWithin(rootPath, plan.filePath)) {
+      if (startMs != null && plan.endMs == null) {
         final file = await AudioMetadataReader.readMetadata(plan.filePath);
         final fileMs = file?.durationMs ?? 0;
         if (fileMs > startMs) durationMs = fileMs - startMs;

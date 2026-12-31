@@ -8,7 +8,8 @@ import 'package:path/path.dart' as p;
 /// track at one file and single-image rips restarted from the top for
 /// each track.
 void main() {
-  final dir = p.join(p.separator, 'music', 'Artist', 'Album');
+  final root = p.join(p.separator, 'music');
+  final dir = p.join(root, 'Artist', 'Album');
 
   test('single-image sheet: every track spans its slice of the file', () {
     final sheet = parseCueSheet('''
@@ -26,7 +27,7 @@ FILE "Album.flac" WAVE
     INDEX 01 07:30:00
 ''')!;
 
-    final plans = planCueTracks(sheet, dir);
+    final plans = planCueTracks(sheet, dir, libraryRoot: root);
 
     expect(plans.map((t) => t.filePath),
         everyElement(p.join(dir, 'Album.flac')));
@@ -49,7 +50,7 @@ FILE "02 - Two.flac" WAVE
     INDEX 01 00:02:00
 ''')!;
 
-    final plans = planCueTracks(sheet, dir);
+    final plans = planCueTracks(sheet, dir, libraryRoot: root);
 
     expect(plans.map((t) => t.filePath), [
       p.join(dir, '01 - One.flac'),
@@ -60,6 +61,27 @@ FILE "02 - Two.flac" WAVE
     expect(plans.map((t) => t.endMs), [null, null]);
   });
 
+  for (final (name, inside) in [
+    ('Album.flac', true),
+    ('audio/Album.flac', true),
+    ('../Other/Album.flac', true),
+    ('../../../Album.flac', false),
+    ('../../../music-other/Album.flac', false),
+    ('/music/Artist/Album/Album.flac', true),
+    ('/elsewhere/Album.flac', false),
+  ]) {
+    test('a FILE of $name is ${inside ? 'used' : 'refused'}', () {
+      final sheet = parseCueSheet('''
+FILE "$name" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+''')!;
+
+      expect(planCueTracks(sheet, dir, libraryRoot: root),
+          hasLength(inside ? 1 : 0));
+    });
+  }
+
   test('takes the disc number from the sheet', () {
     final sheet = parseCueSheet('''
 REM DISCNUMBER 2
@@ -68,6 +90,6 @@ FILE "Album.flac" WAVE
     INDEX 01 00:00:00
 ''')!;
 
-    expect(planCueTracks(sheet, dir).single.discNumber, 2);
+    expect(planCueTracks(sheet, dir, libraryRoot: root).single.discNumber, 2);
   });
 }

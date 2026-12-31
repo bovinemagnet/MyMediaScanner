@@ -260,23 +260,6 @@ FILE "audio/Album.flac" WAVE
       expect(tracks.map((t) => t.durationMs), [4000, 6000]);
     });
 
-    // A sheet can name any path, even one on another computer, and a scan
-    // must not open it.
-    test('a file outside the library is not read', () async {
-      await writeFlac('${tempDir.path}/outside.flac');
-
-      final tracks = await scan('''
-FILE "../../outside.flac" WAVE
-  TRACK 01 AUDIO
-    INDEX 01 00:00:00
-FILE "${tempDir.path}/outside.flac" WAVE
-  TRACK 02 AUDIO
-    INDEX 01 00:00:00
-''');
-
-      expect(tracks.map((t) => t.durationMs), [null, null]);
-    });
-
     test('the length stays unknown when the file cannot tell', () async {
       await writeFlac('${albumDir.path}/short.flac');
 
@@ -291,5 +274,58 @@ FILE "short.flac" WAVE
 
       expect(tracks.map((t) => t.durationMs), [null, null]);
     });
+  });
+
+  // A sheet can name any path, even one on another computer, which would then
+  // be opened by the scan, playback, analysis and GnuDB lookups.
+  group('a CUE sheet that names a file outside the library is ignored', () {
+    late Directory albumDir;
+    late String outside;
+
+    setUp(() async {
+      albumDir = await Directory('${tempDir.path}/library/Album')
+          .create(recursive: true);
+      outside = '${tempDir.path}/outside.flac';
+      await File(outside).writeAsBytes(buildFlacFixture());
+    });
+
+    Future<void> scan(String outsideName) async {
+      await File('${albumDir.path}/album.cue').writeAsString('''
+FILE "1.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "$outsideName" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+''');
+      await ScanRipLibraryUseCase(repository: mockRepo)
+          .execute('${tempDir.path}/library')
+          .drain<void>();
+    }
+
+    for (final (kind, name) in [
+      ('a relative path', () => '../../outside.flac'),
+      ('a full path', () => outside),
+    ]) {
+      test('$kind: the audio in the folder is listed instead', () async {
+        await File('${albumDir.path}/1.flac')
+            .writeAsBytes(buildFlacFixture(tags: {'TITLE': 'From the tags'}));
+
+        await scan(name());
+
+        final [album as RipAlbum, tracks as List<RipTrack>] = verify(
+          () => mockRepo.insertAlbumWithTracks(captureAny(), captureAny()),
+        ).captured;
+        expect(tracks.map((t) => t.filePath), ['${albumDir.path}/1.flac']);
+        expect(tracks.single.title, 'From the tags');
+        expect(album.cueFilePath, isNull);
+      });
+
+      test('$kind: a folder without audio gives no album', () async {
+        await scan(name());
+
+        verifyNever(() => mockRepo.insertAlbumWithTracks(any(), any()));
+      });
+    }
   });
 }

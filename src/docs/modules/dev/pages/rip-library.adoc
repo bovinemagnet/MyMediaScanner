@@ -48,6 +48,12 @@ The scanner traverses the configured directory recursively, reads FLAC tags and 
 A progress indicator shows the current file being processed.
 Large libraries (10,000+ tracks) may take several minutes on first scan; subsequent scans are incremental based on file modification timestamps.
 
+If any `FILE` line in a CUE sheet resolves to a path outside the library root, `planCueTracks` returns no tracks, so the scan ignores the whole sheet.
+The FLAC and MP3 files in the sheet's folder are then listed as an ordinary album from their own tags, and a folder holding only the sheet gives no album.
+This is because a sheet can name any path, even one on another computer, and the app would otherwise open it.
+Audio in another folder is accepted as long as it is inside the library.
+Sheets scanned by an earlier version are dealt with at the next scan.
+
 == Database Schema
 
 === rip_albums Table
