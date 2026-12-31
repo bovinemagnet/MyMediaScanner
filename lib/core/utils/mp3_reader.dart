@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:mymediascanner/core/utils/file_head.dart';
+
 /// Metadata extracted from an MP3 file's ID3v2 tags and MPEG audio header.
 class Mp3Metadata {
   const Mp3Metadata({
@@ -71,19 +73,36 @@ class Mp3Reader {
     try {
       final file = File(filePath);
       if (!await file.exists()) return null;
-      final bytes = await file.readAsBytes();
-      return readMetadataFromBytes(bytes);
+      final bytes = await readFileHead(filePath, _bytesNeeded);
+      return _parseId3v2(bytes, await file.length());
     } catch (_) {
       return null;
     }
   }
+
+  /// How many bytes from the start of the file hold the tag and the first
+  /// audio frame's headers, as far as [bytes] tells.
+  static int _bytesNeeded(Uint8List bytes) {
+    if (bytes.length < 10 || String.fromCharCodes(bytes, 0, 3) != 'ID3') {
+      return 0;
+    }
+    final tagEnd = 10 + _readSyncsafe4(bytes, 6);
+    if (tagEnd >= bytes.length) return tagEnd + _frameHeadersLength;
+    final frame = _findFrame(bytes, tagEnd);
+    // Without a frame so far, ask for more to look through.
+    return frame == null ? bytes.length + 1 : frame + _frameHeadersLength;
+  }
+
+  /// The MPEG header, the longest side information, and a Xing header up to
+  /// its frame count.
+  static const _frameHeadersLength = 4 + 32 + 12;
 
   /// Read metadata from raw [bytes] (useful for testing).
   ///
   /// Returns `null` if [bytes] does not start with a valid ID3v2.3/2.4 header.
   static Mp3Metadata? readMetadataFromBytes(Uint8List bytes) {
     try {
-      return _parseId3v2(bytes);
+      return _parseId3v2(bytes, bytes.length);
     } catch (_) {
       return null;
     }
@@ -93,7 +112,8 @@ class Mp3Reader {
   // Core parser
   // ---------------------------------------------------------------------------
 
-  static Mp3Metadata? _parseId3v2(Uint8List bytes) {
+  /// [bytes] is the start of a file of [fileLength] bytes, or all of it.
+  static Mp3Metadata? _parseId3v2(Uint8List bytes, int fileLength) {
     // Minimum: 10-byte ID3 header.
     if (bytes.length < 10) return null;
 
@@ -211,7 +231,7 @@ class Mp3Reader {
     }
 
     // Attempt duration calculation from MPEG frames after the ID3 tag.
-    final durationMs = _parseDuration(bytes, tagEnd);
+    final durationMs = _parseDuration(bytes, tagEnd, fileLength);
 
     return Mp3Metadata(
       title: title,
@@ -322,22 +342,28 @@ class Mp3Reader {
 
   /// Attempt to compute duration (in ms) from MPEG audio frames starting at
   /// [audioOffset] in [bytes].
-  static int? _parseDuration(Uint8List bytes, int audioOffset) {
+  static int? _parseDuration(
+      Uint8List bytes, int audioOffset, int fileLength) {
     try {
-      return _parseDurationUnsafe(bytes, audioOffset);
+      return _parseDurationUnsafe(bytes, audioOffset, fileLength);
     } catch (_) {
       return null;
     }
   }
 
-  static int? _parseDurationUnsafe(Uint8List bytes, int audioOffset) {
-    // Scan for MPEG frame sync (0xFF followed by byte with top 3 bits set).
-    var pos = audioOffset;
-    while (pos + 4 <= bytes.length) {
-      if (bytes[pos] == 0xFF && (bytes[pos + 1] & 0xE0) == 0xE0) break;
-      pos++;
+  /// The first MPEG frame sync (0xFF followed by a byte with its top 3 bits
+  /// set) at or after [start], or null.
+  static int? _findFrame(Uint8List bytes, int start) {
+    for (var pos = start; pos + 4 <= bytes.length; pos++) {
+      if (bytes[pos] == 0xFF && (bytes[pos + 1] & 0xE0) == 0xE0) return pos;
     }
-    if (pos + 4 > bytes.length) return null;
+    return null;
+  }
+
+  static int? _parseDurationUnsafe(
+      Uint8List bytes, int audioOffset, int fileLength) {
+    final pos = _findFrame(bytes, audioOffset);
+    if (pos == null) return null;
 
     final header = _readUint32BE(bytes, pos);
 
@@ -396,7 +422,7 @@ class Mp3Reader {
 
     // CBR fallback: (fileSize - id3TagSize) * 8 / bitrateKbps / 1000 * 1000
     // Simplified: (audioBytes * 8) / (bitrateKbps * 1000) * 1000
-    final audioBytes = bytes.length - audioOffset;
+    final audioBytes = fileLength - audioOffset;
     if (audioBytes <= 0) return null;
     return (audioBytes * 8) ~/ (bitrateKbps * 1000) * 1000;
   }
