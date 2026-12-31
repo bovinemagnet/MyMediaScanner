@@ -36,8 +36,7 @@ class MiniPlayerBar extends ConsumerWidget {
         ref.watch(playbackPositionProvider).value ?? Duration.zero;
     final duration =
         ref.watch(playbackDurationProvider).value ?? Duration.zero;
-    final isPlaying =
-        ref.watch(playerStateProvider).value?.playing ?? false;
+    final isPlaying = ref.watch(isPlayingProvider);
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;

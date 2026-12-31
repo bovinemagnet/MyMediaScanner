@@ -83,6 +83,7 @@ void main() {
 
   setUp(() {
     mockService = MockAudioPlayerService();
+    when(() => mockService.hasFinished).thenReturn(false);
     // Provide an in-memory SharedPreferences store so ReplayGain providers
     // don't touch the file system during tests.
     SharedPreferences.setMockInitialValues({});
@@ -353,6 +354,54 @@ void main() {
 
       verify(() => mockService.resume()).called(1);
       verifyNever(() => mockService.pause());
+    });
+
+    group('after the album has finished', () {
+      setUp(() {
+        when(() => mockService.hasFinished).thenReturn(true);
+        when(() => mockService.isPlaying).thenReturn(false);
+        when(() => mockService.currentTracks).thenReturn(testTracks);
+        when(() => mockService.resume()).thenAnswer((_) async {});
+      });
+
+      test('play starts it again', () async {
+        final container = makeContainer();
+
+        await container.read(playbackActionProvider.notifier).togglePlayPause();
+
+        verify(() => mockService.resume()).called(1);
+      });
+
+      test('play reports a first file that is now missing', () async {
+        final container = makeContainer(canReadFile: (_) async => false);
+
+        await container.read(playbackActionProvider.notifier).togglePlayPause();
+
+        verifyNever(() => mockService.resume());
+        expect(container.read(missingTrackProvider)?.track, testTracks.first);
+      });
+    });
+
+    test('isPlayingProvider_onceFinished_isFalse', () async {
+      final states = StreamController<PlayerState>();
+      addTearDown(states.close);
+      when(() => mockService.playerStateStream)
+          .thenAnswer((_) => states.stream);
+      final container = makeContainer();
+      final seen = <bool>[];
+      container.listen(isPlayingProvider, (_, playing) => seen.add(playing),
+          fireImmediately: true);
+
+      states.add(PlayerState(true, ProcessingState.ready));
+      await pumpEventQueue();
+      states.add(PlayerState(true, ProcessingState.completed));
+      await pumpEventQueue();
+      states.add(PlayerState(true, ProcessingState.loading));
+      await pumpEventQueue();
+      states.add(PlayerState(false, ProcessingState.ready));
+      await pumpEventQueue();
+
+      expect(seen, [false, true, false, true, false]);
     });
 
     test('stop_clearsNowPlayingAndCallsService', () async {

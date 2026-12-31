@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
@@ -59,7 +60,7 @@ void main() {
     Duration position = Duration.zero,
     Duration? duration,
     int? currentIndex,
-    bool playing = false,
+    PlayerState? playerState,
   }) {
     return ProviderScope(
       overrides: [
@@ -75,7 +76,9 @@ void main() {
           (ref) => Stream.value(currentIndex ?? 0),
         ),
         playerStateProvider.overrideWith(
-          (ref) => const Stream<Never>.empty(),
+          (ref) => playerState == null
+              ? const Stream<Never>.empty()
+              : Stream.value(playerState),
         ),
       ],
       child: MaterialApp(
@@ -114,6 +117,23 @@ void main() {
       expect(find.text('First Song'), findsOneWidget);
       expect(find.text('Test Artist'), findsOneWidget);
     });
+
+    for (final (state, tooltip) in [
+      (ProcessingState.ready, 'Pause'),
+      (ProcessingState.completed, 'Play'),
+    ]) {
+      testWidgets('shows $tooltip when the player is ${state.name}',
+          (tester) async {
+        await tester.pumpWidget(buildTestWidget(
+          nowPlayingState:
+              NowPlayingState(album: testAlbum, tracks: testTracks),
+          playerState: PlayerState(true, state),
+        ));
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip(tooltip), findsOneWidget);
+      });
+    }
 
     testWidgets('shows fallback title when track title is null',
         (tester) async {

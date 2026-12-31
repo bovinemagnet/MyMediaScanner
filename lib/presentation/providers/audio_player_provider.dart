@@ -119,6 +119,16 @@ final playerStateProvider = StreamProvider<PlayerState>((ref) {
   return ref.watch(audioPlayerServiceProvider).playerStateStream;
 });
 
+/// Whether something is being played. The player still calls itself playing
+/// once the last track has ended, so look here rather than at
+/// [PlayerState.playing].
+final isPlayingProvider = Provider<bool>((ref) {
+  final state = ref.watch(playerStateProvider).value;
+  return state != null &&
+      state.playing &&
+      state.processingState != ProcessingState.completed;
+});
+
 /// Stream of the current track index within the playlist.
 final currentTrackIndexProvider = StreamProvider<int?>((ref) {
   return ref.watch(audioPlayerServiceProvider).currentIndexStream;
@@ -308,8 +318,12 @@ class PlaybackActionNotifier extends Notifier<void> {
     await _service.pause();
   }
 
-  /// Resumes playback.
+  /// Resumes playback, or starts again if the last track has ended.
   Future<void> resume() async {
+    if (_service.hasFinished) {
+      final first = _service.currentTracks.firstOrNull;
+      if (first != null && !await _canPlay(first)) return;
+    }
     await _service.resume();
   }
 
@@ -318,7 +332,7 @@ class PlaybackActionNotifier extends Notifier<void> {
     if (_service.isPlaying) {
       await _service.pause();
     } else {
-      await _service.resume();
+      await resume();
     }
   }
 
