@@ -20,6 +20,7 @@
 * Setting Up
 ** xref:api-keys.adoc[API Keys]
 ** xref:sync.adoc[Syncing Between Devices]
+** xref:backup.adoc[Backup and Restore]
 ** xref:appearance.adoc[Appearance and Text Size]
 * xref:troubleshooting.adoc[Troubleshooting]
 * xref:privacy-policy.adoc[Privacy Policy]

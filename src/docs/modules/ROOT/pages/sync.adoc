@@ -4,6 +4,7 @@ include::_attributes.adoc[]
 
 MyMediaScanner works completely offline.
 Sync is an entirely optional extra for people who use the app on more than one device and want their collection to stay in step across them.
+It is not a backup, because deletions and mistakes sync too, so see xref:backup.adoc[Backup and Restore] to keep a safe copy.
 
 There is no service run by the app's author sitting in the middle.
 Your device connects straight to a PostgreSQL server that you run yourself — on a home server, a NAS, or anywhere else you control.

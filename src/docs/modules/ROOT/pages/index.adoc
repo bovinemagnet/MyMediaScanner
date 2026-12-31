@@ -71,6 +71,9 @@ Supply your own keys for the metadata services that need one.
 xref:sync.adoc[Sync]::
 Replicate your collection to a PostgreSQL server that you run yourself.
 
+xref:backup.adoc[Backup and Restore]::
+Save your collection to a file, and put it back if something goes wrong.
+
 xref:appearance.adoc[Appearance]::
 Choose a colour palette, light or dark mode, and a text size.
 

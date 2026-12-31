@@ -1,0 +1,85 @@
+= Backup and Restore
+include::_attributes.adoc[]
+:description: Saving your whole collection to a single file, putting it back, and what a backup leaves out.
+
+A backup is a copy of your collection in a single file.
+Go to *Settings → Maintenance → Backup & restore* to make one or to restore one.
+
+Backups are only made when you ask for one; nothing is automatic.
+Each backup is a new file with a name like `+mymediascanner_backup_1798691931421.db+`, where the number records when it was made.
+Old backups are never deleted, and they are small: a few megabytes even for thousands of items.
+
+== Making a backup
+
+Tap or click *Create backup*.
+
+* *On a computer*, choose a folder.
+The screen then shows "Backup saved at …" with the full path to the file.
+* *On a phone or tablet*, the system's save screen opens.
+Choose where to put the file and save it, and the app says "Backup saved."
+
+Keep a copy somewhere other than the device itself, such as a cloud folder, another computer or a USB drive.
+
+== What is in a backup
+
+A backup holds your whole collection: items (including those in Trash), ratings, notes, purchase details, tags, shelves, locations, series, your wishlist, borrowers and loans, batch scanning sessions, playlists, and the list of ripped albums with their analysis results.
+
+It does *not* hold:
+
+* your API keys
+* the sync server's details and password
+* your TMDB sign-in
+* appearance and other preferences
+* saved searches
+* your music files, or which folder your rip library is in
+* cover pictures
+
+If you restore onto a new device, enter your settings again.
+Item covers are downloaded again, and artwork for ripped albums comes back the next time you use *Scan Library*.
+
+IMPORTANT: A backup file is not encrypted.
+It contains borrowers' names, email addresses and phone numbers, and what you paid for things, so keep it somewhere private.
+
+== Restoring a backup
+
+WARNING: Restoring replaces your whole collection.
+It does not merge the backup with what you have now.
+
+. Tap or click *Restore from backup file*.
+. Confirm with *Restore*.
+. Choose the backup file.
+The app checks it, then says "Backup checked and ready. Restart the app to finish restoring — your current data is replaced at the next start."
+. Quit the app completely and open it again.
+On a phone or tablet, swipe it away from your recent apps.
+
+Nothing changes until the app restarts.
+Anything you add between choosing the file and restarting will not be in the restored collection.
+
+The app refuses damaged files, files that are not MyMediaScanner backups, and backups made by a newer version of the app; your collection is left as it was.
+Backups from older versions work, and are updated when opened.
+Backups also work across all platforms, so you can use one to move to a new device.
+
+== Undoing a restore
+
+The app keeps the collection that a restore replaced, in a file called `+mymediascanner.db.sqlite.pre-restore+`.
+Only the most recent one is kept.
+
+On a computer, choose that file with *Restore from backup file*, then restart the app.
+You will find it here:
+
+* *Mac:* `+~/Library/Containers/com.paulsnow.mymediascanner/Data/Documents+` (in the file dialog, press *Shift+Cmd+G* and paste this path)
+* *Windows and Linux:* your Documents folder
+
+On a phone or tablet this file cannot be reached, so make a fresh backup before you restore.
+
+== If you also use sync
+
+After a restore, the next xref:sync.adoc[sync] downloads everything from your server again, and newer changes there win.
+Restoring therefore does not undo changes that have already been synced.
+
+Sync is not a replacement for backups, because deletions and mistakes are synced too.
+
+== Backups and exports are different
+
+The CSV and JSON exports in xref:insights.adoc[Insights], and the static HTML export, are for reading or sharing.
+They cannot be restored.

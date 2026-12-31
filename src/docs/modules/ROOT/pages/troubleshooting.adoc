@@ -59,7 +59,7 @@ See xref:rip-library.adoc#if-the-folder-cant-be-opened[If the folder can't be op
 Beyond that:
 
 * Confirm the folder actually contains FLAC or MP3 files in a reasonable folder structure — the scanner reads tags from the files themselves, so unusual folder naming is fine as long as the tags are present.
-* A first scan of a very large library (tens of thousands of tracks) can take several minutes — let it finish rather than assuming it has stalled.
+* Scanning a very large library (tens of thousands of tracks) can take several minutes — let it finish rather than assuming it has stalled.
 
 See xref:rip-library.adoc[Rip Library] for the full setup walk-through.
 
@@ -101,5 +101,5 @@ If sync is enabled, a deletion is itself synced to your other devices, so restor
 
 == The app feels slow with a very large collection or rip library
 
-Large rip libraries (tens of thousands of tracks) take longest on the *first* scan, since every file needs reading; later scans only revisit files that changed.
+Every scan of a rip library checks every file, but reads only its tags, length and artwork, not the audio itself, so a large library (tens of thousands of tracks) can take a while to scan.
 Audio quality analysis (AccurateRip and defect detection) is deliberately run on demand rather than automatically, precisely because it is the most compute-intensive part of the app — analyse one album at a time if analysing your whole library at once feels sluggish.
