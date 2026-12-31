@@ -1,13 +1,13 @@
 import 'dart:convert';
-import 'dart:io' show Directory, File;
 
+import 'package:mymediascanner/core/utils/csv_escape.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/repositories/i_media_item_repository.dart';
 
 /// Supported export formats.
 enum ExportFormat { csv, json }
 
-/// Exports the full collection as CSV or JSON to a file.
+/// Exports the full collection as CSV or JSON.
 ///
 /// Author: Paul Snow
 /// @since 0.0.0
@@ -28,27 +28,10 @@ class ExportCollectionUseCase {
     };
   }
 
-  /// Generates content and writes it to a file in [outputDirectory].
-  /// Returns the full path of the written file.
-  Future<String> execute({
-    required ExportFormat format,
-    required String outputDirectory,
-  }) async {
-    final content = await generateContent(format);
-    final extension = format == ExportFormat.csv ? 'csv' : 'json';
+  /// A name for a file exported now in the given [format].
+  String fileName(ExportFormat format) {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final fileName = 'my_media_collection_$timestamp.$extension';
-    final filePath = '$outputDirectory/$fileName';
-
-    final dir = Directory(outputDirectory);
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-
-    final file = File(filePath);
-    await file.writeAsString(content);
-
-    return filePath;
+    return 'my_media_collection_$timestamp.${format.name}';
   }
 
   String _toCsv(List<MediaItem> items) {
@@ -59,22 +42,22 @@ class ExportCollectionUseCase {
 
     final rows = items.map((item) {
       return [
-        _escapeCsv(item.barcode),
-        _escapeCsv(item.barcodeType),
-        _escapeCsv(item.mediaType.name),
-        _escapeCsv(item.title),
-        _escapeCsv(item.subtitle ?? ''),
+        escapeCsv(item.barcode),
+        escapeCsv(item.barcodeType),
+        escapeCsv(item.mediaType.name),
+        escapeCsv(item.title),
+        escapeCsv(item.subtitle ?? ''),
         item.year?.toString() ?? '',
-        _escapeCsv(item.publisher ?? ''),
-        _escapeCsv(item.format ?? ''),
-        _escapeCsv(item.genres.join(';')),
+        escapeCsv(item.publisher ?? ''),
+        escapeCsv(item.format ?? ''),
+        escapeCsv(item.genres.join(';')),
         item.userRating?.toString() ?? '',
-        _escapeCsv(item.userReview ?? ''),
+        escapeCsv(item.userReview ?? ''),
         item.dateAdded.toString(),
         item.dateScanned.toString(),
-        _escapeCsv(item.condition?.name ?? ''),
+        escapeCsv(item.condition?.name ?? ''),
         item.pricePaid?.toString() ?? '',
-        _escapeCsv(item.retailer ?? ''),
+        escapeCsv(item.retailer ?? ''),
         item.acquiredAt?.toString() ?? '',
       ].join(',');
     });
@@ -111,25 +94,5 @@ class ExportCollectionUseCase {
     }).toList();
 
     return const JsonEncoder.withIndent('  ').convert(list);
-  }
-
-  String _escapeCsv(String value) {
-    var escaped = value;
-    // Prefix formula-leading cells with a single quote so spreadsheet
-    // applications treat them as text rather than executing them.
-    if (escaped.startsWith('=') ||
-        escaped.startsWith('+') ||
-        escaped.startsWith('-') ||
-        escaped.startsWith('@') ||
-        escaped.startsWith('\t') ||
-        escaped.startsWith('\r')) {
-      escaped = "'$escaped";
-    }
-    if (escaped.contains(',') ||
-        escaped.contains('"') ||
-        escaped.contains('\n')) {
-      return '"${escaped.replaceAll('"', '""')}"';
-    }
-    return escaped;
   }
 }

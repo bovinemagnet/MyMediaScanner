@@ -85,6 +85,21 @@ void main() {
   });
 
   group('generateCsv', () {
+    test('neutralises cells starting with formula characters', () {
+      final csv = useCase.generateCsv([
+        item(
+            id: '1',
+            title: '=HYPERLINK("http://evil.example")',
+            retailer: '+SUM(A1:A9)',
+            pricePaid: 10.0),
+      ]);
+
+      expect(
+          csv.split('\n')[1],
+          '"\'=HYPERLINK(""http://evil.example"")",film,,,'
+          "'+SUM(A1:A9),,10.0");
+    });
+
     test('emits header and one row per priced owned item', () {
       final csv = useCase.generateCsv([
         item(

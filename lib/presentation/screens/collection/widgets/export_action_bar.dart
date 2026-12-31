@@ -20,6 +20,7 @@ class ExportActionBar extends ConsumerWidget {
     final isExporting = exportState.status == ExportStatus.exporting;
 
     return Container(
+      key: const Key('collection-export-actions'),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
@@ -43,7 +44,7 @@ class ExportActionBar extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: isExporting
                       ? null
-                      : () => _export(context, ref, ExportFormat.csv),
+                      : () => exportCollection(context, ref, ExportFormat.csv),
                   icon: const Icon(Icons.table_chart, size: 18),
                   label: const Text('Export CSV'),
                 ),
@@ -53,7 +54,7 @@ class ExportActionBar extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: isExporting
                       ? null
-                      : () => _export(context, ref, ExportFormat.json),
+                      : () => exportCollection(context, ref, ExportFormat.json),
                   icon: const Icon(Icons.data_object, size: 18),
                   label: const Text('Export JSON'),
                 ),
@@ -64,31 +65,33 @@ class ExportActionBar extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _export(
-    BuildContext context,
-    WidgetRef ref,
-    ExportFormat format,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final filePath =
-        await ref.read(insightsExportProvider.notifier).export(format);
+/// Exports the collection in the given [format] and tells the user the
+/// outcome, unless they cancelled it.
+Future<void> exportCollection(
+  BuildContext context,
+  WidgetRef ref,
+  ExportFormat format,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final result = await ref.read(insightsExportProvider.notifier).export(format);
 
-    if (filePath != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Collection exported to $filePath'),
-          duration: const Duration(seconds: 5),
-        ),
-      );
-    } else {
-      final error = ref.read(insightsExportProvider).error ?? 'Unknown error';
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Export failed: $error'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  if (result.status == ExportStatus.success) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(result.filePath == null
+            ? 'Collection exported'
+            : 'Collection exported to ${result.filePath}'),
+        duration: const Duration(seconds: 5),
+      ),
+    );
+  } else if (result.status == ExportStatus.error) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Export failed: ${result.error}'),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
 }

@@ -35,6 +35,7 @@ A time period selector at the top of the screen lets you restrict the growth cha
 
 Once you have recorded a price on at least one owned item, three extra cards appear: your top value items, a value breakdown by media type, and a value-over-time timeline.
 Alongside them, a *Valuation report* lets you export an insurance-style report — one row per priced item plus totals by media type — as a CSV file or a formatted HTML page.
+The report is saved in the same way as the collection exports; see <<Exporting your collection>>.
 A *Refresh all current values* action is also offered there, which re-checks the current market value of eligible music items in your collection.
 
 == Lending and rip library snapshots
@@ -58,7 +59,8 @@ Either card is hidden until you have data for it to show.
 
 Both buttons live in the *Export* section of the Insights screen.
 Deleted (trashed) items are never included in either export.
-Once the export finishes, the app shows you the exact path of the file it wrote.
+On a computer, the file is written to the app's documents folder, and the app shows you its exact path.
+On a phone or tablet, the system's save screen opens so you can choose where the file goes; if you cancel, nothing is saved.
 
 == Static website export
 

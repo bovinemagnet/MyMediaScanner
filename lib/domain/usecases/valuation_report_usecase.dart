@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:mymediascanner/core/utils/csv_escape.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
@@ -34,11 +35,11 @@ class ValuationReportUseCase {
         'title,mediaType,year,condition,retailer,acquiredAt,pricePaid';
     final rows = _eligible(items).map((item) {
       return [
-        _escapeCsv(item.title),
-        _escapeCsv(item.mediaType.name),
+        escapeCsv(item.title),
+        escapeCsv(item.mediaType.name),
         item.year?.toString() ?? '',
-        _escapeCsv(item.condition?.name ?? ''),
-        _escapeCsv(item.retailer ?? ''),
+        escapeCsv(item.condition?.name ?? ''),
+        escapeCsv(item.retailer ?? ''),
         item.acquiredAt?.toString() ?? '',
         item.pricePaid!.toString(),
       ].join(',');
@@ -127,13 +128,6 @@ class ValuationReportUseCase {
           i.ownershipStatus == OwnershipStatus.owned &&
           i.pricePaid != null)
       .toList();
-
-  String _escapeCsv(String value) {
-    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
-      return '"${value.replaceAll('"', '""')}"';
-    }
-    return value;
-  }
 
   String _escapeHtml(String value) {
     return value
