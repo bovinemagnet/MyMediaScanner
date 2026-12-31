@@ -260,6 +260,23 @@ FILE "audio/Album.flac" WAVE
       expect(tracks.map((t) => t.durationMs), [4000, 6000]);
     });
 
+    // A sheet can name any path, even one on another computer, and a scan
+    // must not open it.
+    test('a file outside the library is not read', () async {
+      await writeFlac('${tempDir.path}/outside.flac');
+
+      final tracks = await scan('''
+FILE "../../outside.flac" WAVE
+  TRACK 01 AUDIO
+    INDEX 01 00:00:00
+FILE "${tempDir.path}/outside.flac" WAVE
+  TRACK 02 AUDIO
+    INDEX 01 00:00:00
+''');
+
+      expect(tracks.map((t) => t.durationMs), [null, null]);
+    });
+
     test('the length stays unknown when the file cannot tell', () async {
       await writeFlac('${albumDir.path}/short.flac');
 
