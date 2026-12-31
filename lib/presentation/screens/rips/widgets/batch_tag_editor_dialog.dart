@@ -7,15 +7,15 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
+import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/batch_metadata_edit_provider.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/batch_tag_preview_dialog.dart';
 
 /// Opens the batch tag editor for the given selected album IDs.
 ///
-/// Fetches track counts from the provider cache and presents editable tag
-/// fields for GENRE, DATE, ALBUMARTIST, and COMMENT. Only non-empty fields
-/// are applied to the affected tracks.
+/// Presents editable tag fields for GENRE, DATE, ALBUMARTIST, and COMMENT.
+/// Only non-empty fields are applied to the affected tracks.
 class BatchTagEditorDialog extends ConsumerStatefulWidget {
   const BatchTagEditorDialog({
     super.key,
@@ -37,6 +37,9 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
   final _albumArtistController = TextEditingController();
   final _commentController = TextEditingController();
 
+  /// Whether the tags of the selected albums are being read or written.
+  bool _busy = false;
+
   @override
   void dispose() {
     _genreController.dispose();
@@ -52,6 +55,25 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
 
   int get _totalTrackCount =>
       _selectedAlbums.fold(0, (sum, a) => sum + a.trackCount);
+
+  /// Every track of the selected albums, including those of albums that
+  /// haven't been on screen.
+  Future<List<RipTrack>> _loadTracks() async {
+    final byAlbum = await Future.wait([
+      for (final album in _selectedAlbums)
+        ref.read(ripTracksProvider(album.id).future),
+    ]);
+    return byAlbum.expand((tracks) => tracks).toList();
+  }
+
+  Future<void> _whileBusy(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   /// Builds a Map of tagKey → newValue for only the fields that were filled.
   Map<String, String> _buildTagChanges() {
@@ -83,24 +105,21 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
     final originalValues = <String, Map<String, String>>{};
     final readFailures = <String>[];
 
-    for (final album in _selectedAlbums) {
-      final tracks = ref.read(ripTracksProvider(album.id)).value ?? [];
-      for (final track in tracks) {
-        try {
-          // Read current tag values for undo. A bad FLAC, missing
-          // file, or vendor-tag parse error here used to bubble out and
-          // abort the entire batch with no per-track feedback. Now we
-          // collect the failure and continue with the rest.
-          final currentTags = await ref
-              .read(trackRawTagsProvider(track.filePath).future);
-          pendingChanges[track.id] = Map<String, String>.from(tagChanges);
-          originalValues[track.id] = {
-            for (final key in tagChanges.keys)
-              if (currentTags.containsKey(key)) key: currentTags[key]!,
-          };
-        } on Object catch (e) {
-          readFailures.add('${track.filePath}: $e');
-        }
+    for (final track in await _loadTracks()) {
+      try {
+        // Read current tag values for undo, from the file as it is now. A
+        // bad FLAC, missing file, or vendor-tag parse error here used to
+        // bubble out and abort the entire batch with no per-track feedback.
+        // Now we collect the failure and continue with the rest.
+        final currentTags = await ref
+            .refresh(trackRawTagsProvider(track.filePath).future);
+        pendingChanges[track.id] = Map<String, String>.from(tagChanges);
+        originalValues[track.id] = {
+          for (final key in tagChanges.keys)
+            if (currentTags.containsKey(key)) key: currentTags[key]!,
+        };
+      } on Object catch (e) {
+        readFailures.add('${track.filePath}: $e');
       }
     }
 
@@ -146,20 +165,17 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
     final originalValues = <String, Map<String, String>>{};
     final readFailures = <String>[];
 
-    for (final album in _selectedAlbums) {
-      final tracks = ref.read(ripTracksProvider(album.id)).value ?? [];
-      for (final track in tracks) {
-        try {
-          final currentTags = await ref
-              .read(trackRawTagsProvider(track.filePath).future);
-          pendingChanges[track.id] = Map<String, String>.from(tagChanges);
-          originalValues[track.id] = {
-            for (final key in tagChanges.keys)
-              if (currentTags.containsKey(key)) key: currentTags[key]!,
-          };
-        } on Object catch (e) {
-          readFailures.add('${track.filePath}: $e');
-        }
+    for (final track in await _loadTracks()) {
+      try {
+        final currentTags = await ref
+            .refresh(trackRawTagsProvider(track.filePath).future);
+        pendingChanges[track.id] = Map<String, String>.from(tagChanges);
+        originalValues[track.id] = {
+          for (final key in tagChanges.keys)
+            if (currentTags.containsKey(key)) key: currentTags[key]!,
+        };
+      } on Object catch (e) {
+        readFailures.add('${track.filePath}: $e');
       }
     }
 
@@ -184,33 +200,7 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
         );
 
     if (!mounted) return;
-    Navigator.of(context).pop();
-
-    await ref.read(batchMetadataEditProvider.notifier).applyChanges();
-
-    if (!mounted) return;
-    final state = ref.read(batchMetadataEditProvider);
-    if (state.status == BatchEditStatus.applied) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              'Tags updated on ${state.affectedTrackCount} tracks across '
-              '${state.affectedAlbumCount} albums.'),
-          duration: const Duration(seconds: 30),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () =>
-                ref.read(batchMetadataEditProvider.notifier).undoChanges(),
-          ),
-        ),
-      );
-    } else if (state.status == BatchEditStatus.error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(state.error ?? 'An error occurred.'),
-            backgroundColor: Theme.of(context).colorScheme.error),
-      );
-    }
+    await closeAndApplyBatchTags(context);
   }
 
   @override
@@ -267,11 +257,11 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
           child: const Text('Cancel'),
         ),
         TextButton(
-          onPressed: _openPreview,
+          onPressed: _busy ? null : () => _whileBusy(_openPreview),
           child: const Text('Preview Changes'),
         ),
         FilledButton(
-          onPressed: _applyDirectly,
+          onPressed: _busy ? null : () => _whileBusy(_applyDirectly),
           child: const Text('Apply'),
         ),
       ],

@@ -190,5 +190,29 @@ void main() {
       verify(() => mockWriter.setTags('/music/a.flac', {'GENRE': 'Pop'}))
           .called(1);
     });
+
+    test('undoChanges removes a tag the file did not have before', () async {
+      when(() => mockWriter.removeTag(any(), any())).thenAnswer((_) async {});
+      final container = makeOverriddenContainer();
+      final notifier = container.read(batchMetadataEditProvider.notifier);
+
+      notifier.prepareBatchEdit(
+        pendingChanges: {
+          'track-1': {'GENRE': 'Rock', 'COMMENT': 'New'},
+        },
+        originalValues: {
+          'track-1': {'GENRE': 'Pop'},
+        },
+        affectedTrackCount: 1,
+        affectedAlbumCount: 1,
+      );
+
+      await notifier.undoChanges();
+
+      verify(() => mockWriter.setTags('/music/a.flac', {'GENRE': 'Pop'}))
+          .called(1);
+      verify(() => mockWriter.removeTag('/music/a.flac', 'COMMENT')).called(1);
+      verifyNoMoreInteractions(mockWriter);
+    });
   });
 }

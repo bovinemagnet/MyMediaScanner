@@ -8,6 +8,51 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/presentation/providers/batch_metadata_edit_provider.dart';
 
+/// Closes the dialog that [context] belongs to, writes the prepared tag
+/// changes, and says how that went, with a way to undo them.
+///
+/// The dialog is gone before the files are written, so nothing after that
+/// may use its context or ref.
+Future<void> closeAndApplyBatchTags(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final messenger = ScaffoldMessenger.of(context);
+  final errorColour = Theme.of(context).colorScheme.error;
+  final notifier = container.read(batchMetadataEditProvider.notifier);
+  Navigator.of(context).pop();
+
+  void showFailure() {
+    final state = container.read(batchMetadataEditProvider);
+    if (state.status != BatchEditStatus.error) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(state.error ?? 'An error occurred.'),
+        backgroundColor: errorColour,
+      ),
+    );
+  }
+
+  await notifier.applyChanges();
+  showFailure();
+  final state = container.read(batchMetadataEditProvider);
+  if (state.status != BatchEditStatus.applied) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        'Tags updated on ${state.affectedTrackCount} tracks '
+        'across ${state.affectedAlbumCount} albums.',
+      ),
+      duration: const Duration(seconds: 30),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () async {
+          await notifier.undoChanges();
+          showFailure();
+        },
+      ),
+    ),
+  );
+}
+
 /// Shows a summary of which tags will change (old → new) across the selected
 /// tracks and albums.  Offers "Back" and "Confirm & Apply" buttons.
 class BatchTagPreviewDialog extends ConsumerWidget {
@@ -94,40 +139,7 @@ class BatchTagPreviewDialog extends ConsumerWidget {
         FilledButton(
           onPressed: state.pendingChanges.isEmpty
               ? null
-              : () async {
-                  Navigator.of(context).pop();
-                  await ref
-                      .read(batchMetadataEditProvider.notifier)
-                      .applyChanges();
-
-                  if (!context.mounted) return;
-                  final updatedState = ref.read(batchMetadataEditProvider);
-                  if (updatedState.status == BatchEditStatus.applied) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Tags updated on ${updatedState.affectedTrackCount} tracks '
-                          'across ${updatedState.affectedAlbumCount} albums.',
-                        ),
-                        duration: const Duration(seconds: 30),
-                        action: SnackBarAction(
-                          label: 'Undo',
-                          onPressed: () => ref
-                              .read(batchMetadataEditProvider.notifier)
-                              .undoChanges(),
-                        ),
-                      ),
-                    );
-                  } else if (updatedState.status == BatchEditStatus.error) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content:
-                            Text(updatedState.error ?? 'An error occurred.'),
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                    );
-                  }
-                },
+              : () => closeAndApplyBatchTags(context),
           child: const Text('Confirm & Apply'),
         ),
       ],

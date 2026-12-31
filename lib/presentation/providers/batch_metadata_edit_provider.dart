@@ -156,6 +156,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         }
       }
 
+      // Also after a failure, as the other files were written.
+      ref.invalidate(trackRawTagsProvider);
+
       if (errors.isNotEmpty) {
         markError(
             'Failed to update ${errors.length} track(s):\n${errors.join('\n')}');
@@ -217,11 +220,27 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
                     .read(metaflacWriterProvider)
                     .setTags(track.filePath, otherTags);
               }
+
+              // Tags the file didn't have before.
+              final added = state.pendingChanges[trackId]?.keys
+                      .where((key) => !origTags.containsKey(key))
+                      .toList() ??
+                  const [];
+              if (track.filePath.toLowerCase().endsWith('.flac')) {
+                for (final key in added) {
+                  await ref
+                      .read(metaflacWriterProvider)
+                      .removeTag(track.filePath, key);
+                }
+              }
           }
         } catch (e) {
           errors.add('$trackId: $e');
         }
       }
+
+      // Also after a failure, as the other files were written.
+      ref.invalidate(trackRawTagsProvider);
 
       if (errors.isNotEmpty) {
         markError(
