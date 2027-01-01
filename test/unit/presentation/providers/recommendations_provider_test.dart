@@ -59,8 +59,20 @@ void main() {
           r.item.id: [for (final reason in r.reasons) reason.label],
       };
 
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 100));
+  const loved = {
+    'loved': ['Tagged noir', 'You rated this 5.0'],
+  };
+
+  /// Waits until the recommendations and their reasons are [expected], however
+  /// long a busy machine takes over the queries behind them.
+  Future<void> expectReasons(Map<String, List<String>> expected) async {
+    final patience = Stopwatch()..start();
+    while (!equals(expected).matches(reasons(), {}) &&
+        patience.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(reasons(), expected);
+  }
 
   test('suggests an item that shares a tag with a loved one', () async {
     final tags = container.read(tagRepositoryProvider);
@@ -68,9 +80,8 @@ void main() {
     await tags.assignToMediaItem('t1', 'unseen');
 
     container.listen(topRecommendationsProvider, (_, _) {});
-    await settle();
 
-    expect(reasons()['unseen'], ['Tagged noir']);
+    await expectReasons({...loved, 'unseen': ['Tagged noir']});
   });
 
   test('follows tags being assigned and removed while shown', () async {
@@ -81,17 +92,14 @@ void main() {
       topRecommendationsProvider,
       (_, next) => states.add(next.isLoading),
     );
-    await settle();
-    expect(reasons().keys, ['loved']);
+    await expectReasons(loved);
     states.clear();
 
     await tags.assignToMediaItem('t1', 'unseen');
-    await settle();
-    expect(reasons()['unseen'], ['Tagged noir']);
+    await expectReasons({...loved, 'unseen': ['Tagged noir']});
 
     await tags.removeFromMediaItem('t1', 'unseen');
-    await settle();
-    expect(reasons().keys, ['loved']);
+    await expectReasons(loved);
 
     // The section hides itself while loading, so a tag change must not
     // send it back there.
