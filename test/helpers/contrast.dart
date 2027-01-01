@@ -16,11 +16,23 @@ double contrast(Color a, Color b) {
   return la > lb ? la / lb : lb / la;
 }
 
-/// The contrast of [text] with the opaque [Material] it is painted on.
+/// The contrast of [text] with what is painted behind it, going back through
+/// translucent fills to the first opaque one.
 double paintedContrast(WidgetTester tester, Finder text) {
+  final fills = <Color>[];
+  tester.element(text).visitAncestorElements((element) {
+    final fill = switch (element.widget) {
+      Material(:final color) => color,
+      ColoredBox(:final color) => color,
+      DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+      _ => null,
+    };
+    if (fill != null) fills.add(fill);
+    return fill == null || fill.a < 1;
+  });
+  final behind = fills.reversed
+      .reduce((below, above) => Color.alphaBlend(above, below));
   final colour =
       tester.renderObject<RenderParagraph>(text).text.style!.color!;
-  final material = tester.widget<Material>(
-      find.ancestor(of: text, matching: find.byType(Material)).first);
-  return contrast(colour, material.color!);
+  return contrast(Color.alphaBlend(colour, behind), behind);
 }

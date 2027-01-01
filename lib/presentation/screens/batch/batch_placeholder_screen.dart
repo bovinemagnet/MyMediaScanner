@@ -1263,8 +1263,8 @@ class _StatusBadge extends StatelessWidget {
       ),
       BatchItemStatus.notFound => (
         'Not Found',
-        colors.outline.withValues(alpha: 0.15),
-        colors.outline,
+        colors.onSurfaceVariant.withValues(alpha: 0.15),
+        colors.onSurfaceVariant,
       ),
       BatchItemStatus.duplicate => (
         duplicateSource == DuplicateSource.batch ? 'Batch Dup' : 'Duplicate',

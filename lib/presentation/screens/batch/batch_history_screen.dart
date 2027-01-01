@@ -294,7 +294,7 @@ class _SessionCardState extends State<_SessionCard> {
     return switch (status) {
       BatchItemStatus.confirmed => context.mediaColors.book,
       BatchItemStatus.conflict => colors.error,
-      BatchItemStatus.notFound => colors.outline,
+      BatchItemStatus.notFound => colors.onSurfaceVariant,
       BatchItemStatus.duplicate => colors.tertiary,
       BatchItemStatus.saved => colors.primary,
     };

@@ -47,7 +47,7 @@ class QualityIcon extends StatelessWidget {
   Color _colour(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final mediaColors = context.mediaColors;
-    if (track.qualityCheckedAt == null) return colors.outline;
+    if (track.qualityCheckedAt == null) return colors.onSurfaceVariant;
     final hasDefects = track.totalDefects > 0;
     if (track.accurateRipStatus == 'verified' && hasDefects) {
       return mediaColors.tv; // amber-like warning
@@ -55,7 +55,7 @@ class QualityIcon extends StatelessWidget {
     if (track.accurateRipStatus == 'verified') return mediaColors.book;
     if (track.accurateRipStatus == 'mismatch') return colors.error;
     if (hasDefects) return mediaColors.tv;
-    return colors.outline;
+    return colors.onSurfaceVariant;
   }
 
   String _tooltipText() {

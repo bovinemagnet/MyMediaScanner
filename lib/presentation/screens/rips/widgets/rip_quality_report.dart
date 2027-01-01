@@ -168,7 +168,7 @@ class RipSourceSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 9),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: colors.outline),
+          Icon(icon, size: 16, color: colors.onSurfaceVariant),
           const SizedBox(width: 10),
           Text(
             label,

@@ -86,7 +86,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
           'needs no key. Open Library and TheAudioDB also need no keys. '
           'Discogs stays available as a fallback if you add a token below.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
         const SizedBox(height: 16),
@@ -101,7 +101,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
           'Find it on themoviedb.org → Settings → API → '
           '"API Read Access Token (v4 auth)".',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
         const SizedBox(height: 8),
@@ -128,7 +128,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
           'a Client ID and Client Secret — both are required for online '
           'game lookup.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
         const SizedBox(height: 8),
@@ -169,7 +169,7 @@ class _ApiKeyFormState extends ConsumerState<ApiKeyForm> {
         Text(
           'These add extra artwork, scores, and TV metadata.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
         const SizedBox(height: 8),

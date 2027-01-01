@@ -642,7 +642,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
   Widget _sectionLabel(BuildContext context, String text) => Text(
         text,
         style: AppTypography.monoLabel(
-          color: Theme.of(context).colorScheme.outline,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 9.5,
           letterSpacing: 1.5,
         ),
@@ -909,7 +909,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                     style: AppTypography.monoLabel(
                                       color: isThisTrackPlaying
                                           ? theme.colorScheme.primary
-                                          : theme.colorScheme.outline,
+                                          : theme.colorScheme.onSurfaceVariant,
                                       fontSize: 10,
                                       letterSpacing: 0.2,
                                     ),
@@ -943,7 +943,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                     Text(
                                       'AR ${track.accurateRipConfidence}',
                                       style: AppTypography.monoLabel(
-                                        color: theme.colorScheme.outline,
+                                        color: theme.colorScheme.onSurfaceVariant,
                                         fontSize: 9,
                                         letterSpacing: 0.2,
                                         fontWeight: FontWeight.w600,
