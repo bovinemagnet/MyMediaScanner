@@ -205,7 +205,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             if (duplicateCount > 0)
               _StatusChip(
                 label: '$duplicateCount duplicates',
-                color: colors.outline,
+                color: colors.onSurfaceVariant,
               ),
             const Spacer(),
             TextButton(
@@ -335,9 +335,9 @@ class _ImportRowTile extends StatelessWidget {
     final statusColor = switch (row.status) {
       ImportRowStatus.enriched => colors.primary,
       ImportRowStatus.notFound => colors.tertiary,
-      ImportRowStatus.duplicate => colors.outline,
+      ImportRowStatus.duplicate => colors.onSurfaceVariant,
       ImportRowStatus.error => colors.error,
-      ImportRowStatus.pending => colors.outline,
+      ImportRowStatus.pending => colors.onSurfaceVariant,
     };
 
     return ListTile(

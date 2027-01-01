@@ -64,7 +64,7 @@ class LocationSection extends ConsumerWidget {
                       )),
                   if (i < path.length - 1)
                     Icon(Icons.chevron_right,
-                        size: 16, color: colors.outline),
+                        size: 16, color: colors.onSurfaceVariant),
                 ],
               ],
             );

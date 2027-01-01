@@ -152,7 +152,7 @@ class RipAlbumCard extends ConsumerWidget {
                       Text(
                         'ACCURATERIP',
                         style: AppTypography.monoLabel(
-                          color: colors.outline,
+                          color: colors.onSurfaceVariant,
                           fontSize: 8.5,
                           letterSpacing: 1.0,
                           fontWeight: FontWeight.w600,

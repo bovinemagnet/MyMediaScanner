@@ -355,7 +355,7 @@ class _LoanCard extends StatelessWidget {
           children: [
             Icon(
               isActive ? Icons.book_outlined : Icons.check_circle_outline,
-              color: isActive ? colors.tertiary : colors.outline,
+              color: isActive ? colors.tertiary : colors.onSurfaceVariant,
               size: 20,
             ),
             const SizedBox(width: 8),

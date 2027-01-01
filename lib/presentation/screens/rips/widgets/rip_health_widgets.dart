@@ -16,7 +16,7 @@ Color ripHealthColour(BuildContext context, RipAlbumHealth health) {
     RipAlbumHealth.verified => mediaColors.book,
     RipAlbumHealth.attention => mediaColors.tv,
     RipAlbumHealth.mismatch => colors.error,
-    RipAlbumHealth.notAnalysed => colors.outline,
+    RipAlbumHealth.notAnalysed => colors.onSurfaceVariant,
   };
 }
 
@@ -126,7 +126,7 @@ Color coverageStatusColour(BuildContext context, CoverageStatus status) {
   final mediaColors = context.mediaColors;
   final colors = Theme.of(context).colorScheme;
   return switch (status) {
-    CoverageStatus.notRipped => colors.outline,
+    CoverageStatus.notRipped => colors.onSurfaceVariant,
     CoverageStatus.partiallyRipped => mediaColors.tv,
     CoverageStatus.fullyRipped => mediaColors.book,
     CoverageStatus.qualityIssues => mediaColors.tv,

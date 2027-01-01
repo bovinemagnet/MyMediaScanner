@@ -631,7 +631,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
             Text(
               'Scan a barcode with your external scanner, or type it below',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),

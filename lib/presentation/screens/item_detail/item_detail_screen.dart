@@ -625,7 +625,7 @@ class _RipStatusSection extends ConsumerWidget {
                     children: [
                       Icon(
                         Icons.album,
-                        color: Theme.of(context).colorScheme.outline,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       const Expanded(child: Text('Not ripped')),
@@ -700,7 +700,7 @@ class _RipStatusSection extends ConsumerWidget {
                                     ?.copyWith(
                                       color: Theme.of(
                                         context,
-                                      ).colorScheme.outline,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
