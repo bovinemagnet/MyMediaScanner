@@ -188,37 +188,53 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _StatusChip(
-              label: '$acceptedCount accepted',
-              color: colors.primary,
-            ),
-            if (notFoundCount > 0)
-              _StatusChip(
-                label: '$notFoundCount not found',
-                color: colors.tertiary,
+        SizedBox(
+          width: double.infinity,
+          // The counts at the left and the actions at the right, or below
+          // where there is no room.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  _StatusChip(
+                    label: '$acceptedCount accepted',
+                    color: colors.primary,
+                  ),
+                  if (notFoundCount > 0)
+                    _StatusChip(
+                      label: '$notFoundCount not found',
+                      color: colors.tertiary,
+                    ),
+                  if (duplicateCount > 0)
+                    _StatusChip(
+                      label: '$duplicateCount duplicates',
+                      color: colors.onSurfaceVariant,
+                    ),
+                ],
               ),
-            if (duplicateCount > 0)
-              _StatusChip(
-                label: '$duplicateCount duplicates',
-                color: colors.onSurfaceVariant,
+              Wrap(
+                spacing: 12,
+                children: [
+                  TextButton(
+                    onPressed: () => notifier.setAcceptedWhere(
+                        (r) => r.enriched != null, true),
+                    child: const Text('Accept all enriched'),
+                  ),
+                  TextButton(
+                    onPressed: () => notifier.setAcceptedWhere(
+                        (r) => r.enriched == null, false),
+                    child: const Text('Reject not-found'),
+                  ),
+                ],
               ),
-            const Spacer(),
-            TextButton(
-              onPressed: () =>
-                  notifier.setAcceptedWhere((r) => r.enriched != null, true),
-              child: const Text('Accept all enriched'),
-            ),
-            TextButton(
-              onPressed: () =>
-                  notifier.setAcceptedWhere((r) => r.enriched == null, false),
-              child: const Text('Reject not-found'),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Expanded(
