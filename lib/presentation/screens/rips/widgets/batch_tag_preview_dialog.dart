@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/presentation/providers/batch_metadata_edit_provider.dart';
+import 'package:mymediascanner/presentation/widgets/failure_snack_bar.dart';
 
 String _count(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';
 
@@ -33,7 +34,7 @@ String? _skippedNote(BatchMetadataEditState edit, {required bool applied}) {
 Future<void> closeAndApplyBatchTags(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  final errorColour = Theme.of(context).colorScheme.error;
+  final colours = Theme.of(context).colorScheme;
   final notifier = container.read(batchMetadataEditProvider.notifier);
   Navigator.of(context).pop();
 
@@ -41,10 +42,7 @@ Future<void> closeAndApplyBatchTags(BuildContext context) async {
     final state = container.read(batchMetadataEditProvider);
     if (state.status != BatchEditStatus.error) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(state.error ?? 'An error occurred.'),
-        backgroundColor: errorColour,
-      ),
+      failureSnackBar(colours, state.error ?? 'An error occurred.'),
     );
   }
 

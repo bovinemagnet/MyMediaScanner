@@ -6,6 +6,7 @@ import 'package:mymediascanner/presentation/providers/connection_health_provider
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/sync_provider.dart';
 import 'package:mymediascanner/presentation/screens/settings/widgets/sync_conflict_dialog.dart';
+import 'package:mymediascanner/presentation/widgets/failure_snack_bar.dart';
 
 class SyncStatusTile extends ConsumerWidget {
   const SyncStatusTile({super.key});
@@ -151,9 +152,9 @@ class SyncStatusTile extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     if (summary.hasError) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Sync failed: ${summary.error}'),
-          backgroundColor: Colors.red,
+        failureSnackBar(
+          Theme.of(context).colorScheme,
+          'Sync failed: ${summary.error}',
         ),
       );
     } else if (summary.conflicts > 0) {
