@@ -57,6 +57,25 @@ final _themes = <String, ThemeData>{
 
 void main() {
   for (final MapEntry(key: name, value: theme) in _themes.entries) {
+    test('$name: secondary text on every surface', () {
+      final colors = theme.colorScheme;
+      for (final surface in [
+        colors.surface,
+        colors.surfaceContainerLowest,
+        colors.surfaceContainerLow,
+        colors.surfaceContainer,
+        colors.surfaceContainerHigh,
+        // Text fields are filled with this one.
+        colors.surfaceContainerHighest,
+      ]) {
+        expect(
+          contrast(colors.onSurfaceVariant, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '$surface',
+        );
+      }
+    });
+
     testWidgets(name, (tester) async {
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -89,11 +108,9 @@ void main() {
         '— / 1',
         'Music scans use MusicBrainz',
       ]) {
-        // Not 4.5, as the secondary text colour itself falls a little short
-        // of that in some themes, more so on a tinted label.
         expect(
           paintedContrast(tester, find.textContaining(text)),
-          greaterThanOrEqualTo(3),
+          greaterThanOrEqualTo(4.5),
           reason: text,
         );
       }

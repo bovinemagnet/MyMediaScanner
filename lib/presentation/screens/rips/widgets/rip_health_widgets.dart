@@ -1,5 +1,7 @@
 // Author: Paul Snow
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
@@ -18,6 +20,31 @@ Color ripHealthColour(BuildContext context, RipAlbumHealth health) {
     RipAlbumHealth.mismatch => colors.error,
     RipAlbumHealth.notAnalysed => colors.onSurfaceVariant,
   };
+}
+
+/// [status] made dark or light enough to read as small text, keeping its hue.
+///
+/// The status colours suit dots and bars, but most are too faint for text in
+/// at least one theme. Measured on a pill tinted with [status] over
+/// `surfaceContainerHigh`, the hardest background these labels are shown on.
+Color statusTextColour(BuildContext context, Color status) {
+  final colors = Theme.of(context).colorScheme;
+  final background = Color.alphaBlend(
+    status.withValues(alpha: 0.14),
+    colors.surfaceContainerHigh,
+  ).computeLuminance();
+  final step = colors.brightness == Brightness.dark ? 0.02 : -0.02;
+
+  var text = HSLColor.fromColor(status);
+  while (text.lightness > 0 && text.lightness < 1) {
+    final luminance = text.toColor().computeLuminance();
+    final contrast = (math.max(luminance, background) + 0.05) /
+        (math.min(luminance, background) + 0.05);
+    // The WCAG minimum for small text.
+    if (contrast >= 4.5) break;
+    text = text.withLightness((text.lightness + step).clamp(0.0, 1.0));
+  }
+  return text.toColor();
 }
 
 String ripHealthLabel(RipAlbumHealth health) => switch (health) {
@@ -45,6 +72,7 @@ class RipStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colour = ripHealthColour(context, health);
+    final textColour = statusTextColour(context, colour);
     final label = detail == null
         ? ripHealthLabel(health)
         : '${ripHealthLabel(health)} · $detail';
@@ -57,12 +85,12 @@ class RipStatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ripHealthIcon(health), size: 12, color: colour),
+          Icon(ripHealthIcon(health), size: 12, color: textColour),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
               label,
-              style: AppTypography.monoLabel(color: colour),
+              style: AppTypography.monoLabel(color: textColour),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -103,7 +131,7 @@ class RipHealthStatCards extends ConsumerWidget {
           label: 'ATTENTION',
           value: '${stats.counts[RipAlbumHealth.attention] ?? 0}',
           dotColour: mediaColors.tv,
-          valueColour: mediaColors.tv,
+          valueColour: statusTextColour(context, mediaColors.tv),
         ),
         const SizedBox(width: 10),
         _StatCard(
@@ -169,7 +197,7 @@ class RipCoverageStatCards extends ConsumerWidget {
           value: '${stats.countOf(CoverageStatus.qualityIssues)}',
           dotColour: mediaColors.tv,
           valueColour: stats.countOf(CoverageStatus.qualityIssues) > 0
-              ? mediaColors.tv
+              ? statusTextColour(context, mediaColors.tv)
               : null,
         ),
       ],

@@ -163,7 +163,7 @@ class RipAlbumCard extends ConsumerWidget {
                             ? '— / ${tracks.length}'
                             : '$arVerified / ${tracks.length}',
                         style: AppTypography.monoLabel(
-                          color: healthColour,
+                          color: statusTextColour(context, healthColour),
                           fontSize: 8.5,
                           letterSpacing: 0.5,
                           fontWeight: FontWeight.w600,
@@ -301,7 +301,9 @@ class _MiniChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final fg = colour ?? colors.onSurfaceVariant;
+    final fg = colour != null
+        ? statusTextColour(context, colour!)
+        : colors.onSurfaceVariant;
     final bg = colour != null
         ? colour!.withValues(alpha: 0.12)
         : colors.surfaceContainerHighest;
