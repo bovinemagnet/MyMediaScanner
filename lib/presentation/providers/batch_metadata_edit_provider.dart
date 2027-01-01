@@ -32,6 +32,10 @@ sealed class BatchMetadataEditState with _$BatchMetadataEditState {
     /// Map of trackId → (tagKey → oldValue) for undo support.
     @Default({}) Map<String, Map<String, String>> originalValues,
 
+    /// Map of albumId → the artist the library had before the changes, for
+    /// the albums whose artist they changed.
+    @Default({}) Map<String, String?> originalArtists,
+
     /// Number of individual tracks affected.
     @Default(0) int affectedTrackCount,
 
@@ -118,10 +122,12 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
       }
 
       final errors = <String>[];
+      final artists = _AlbumArtists();
 
       for (final entry in state.pendingChanges.entries) {
         final trackId = entry.key;
         final tags = entry.value;
+        final artist = tags['ALBUMARTIST'];
 
         try {
           final track = trackLookup[trackId];
@@ -135,6 +141,7 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
                 '$trackId: track no longer exists in the rip library');
             continue;
           }
+          if (artist != null) artists.add(track, artist);
           // Apply TITLE separately if present, others via setTags.
           final titleValue = tags['TITLE'];
           final otherTags = Map<String, String>.from(tags)
@@ -150,14 +157,18 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
             await ref
                 .read(metaflacWriterProvider)
                 .setTags(track.filePath, otherTags);
+            artists.written(track);
           }
         } catch (e) {
+          artists.failed(trackLookup[trackId]);
           errors.add('$trackId: $e');
         }
       }
 
       // Also after a failure, as the other files were written.
       ref.invalidate(trackRawTagsProvider);
+      final originalArtists = await _updateArtists(artists.changed);
+      state = state.copyWith(originalArtists: originalArtists);
 
       if (errors.isNotEmpty) {
         markError(
@@ -180,6 +191,8 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
 
     try {
       final errors = <String>[];
+      final artists = _AlbumArtists();
+      final originalArtists = state.originalArtists;
       final useCase = EditRipMetadataUseCase(
         repository: ref.read(ripLibraryRepositoryProvider),
         writer: ref.read(metaflacWriterProvider),
@@ -205,6 +218,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         try {
           final track = trackLookup[trackId];
           if (track != null) {
+              if (originalArtists.containsKey(track.ripAlbumId)) {
+                artists.add(track, originalArtists[track.ripAlbumId]);
+              }
               final titleValue = origTags['TITLE'];
               final otherTags = Map<String, String>.from(origTags)
                 ..remove('TITLE');
@@ -219,6 +235,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
                 await ref
                     .read(metaflacWriterProvider)
                     .setTags(track.filePath, otherTags);
+                if (otherTags.containsKey('ALBUMARTIST')) {
+                  artists.written(track);
+                }
               }
 
               // Tags the file didn't have before.
@@ -231,16 +250,19 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
                   await ref
                       .read(metaflacWriterProvider)
                       .removeTag(track.filePath, key);
+                  if (key == 'ALBUMARTIST') artists.written(track);
                 }
               }
           }
         } catch (e) {
+          artists.failed(trackLookup[trackId]);
           errors.add('$trackId: $e');
         }
       }
 
       // Also after a failure, as the other files were written.
       ref.invalidate(trackRawTagsProvider);
+      await _updateArtists(artists.changed);
 
       if (errors.isNotEmpty) {
         markError(
@@ -256,10 +278,55 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
     }
   }
 
+  /// Gives albums in the library the [artists] now in their files, and
+  /// returns the ones they had.
+  Future<Map<String, String?>> _updateArtists(
+      Map<String, String?> artists) async {
+    final before = <String, String?>{};
+    if (artists.isEmpty) return before;
+    final repo = ref.read(ripLibraryRepositoryProvider);
+    await repo.runInTransaction(() async {
+      // Read again, as writing the files can take a while: updateAlbum writes
+      // the whole album back, so an old copy would undo a link made since.
+      for (final album in await repo.getAllNonDeleted()) {
+        if (!artists.containsKey(album.id)) continue;
+        before[album.id] = album.artist;
+        await repo.updateAlbum(album.copyWith(
+          artist: artists[album.id],
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ));
+      }
+    });
+    return before;
+  }
+
   /// Resets state back to idle, discarding any pending or applied changes.
   void reset() {
     state = const BatchMetadataEditState();
   }
+}
+
+/// Keeps track of which albums get a new artist while their files are written.
+class _AlbumArtists {
+  final _artists = <String, String?>{};
+  final _written = <String>{};
+  final _failed = <String>{};
+
+  void add(RipTrack track, String? artist) =>
+      _artists[track.ripAlbumId] = artist;
+
+  void written(RipTrack track) => _written.add(track.ripAlbumId);
+
+  void failed(RipTrack? track) {
+    if (track != null) _failed.add(track.ripAlbumId);
+  }
+
+  /// Without the albums none of whose files could be written. Albums with no
+  /// files to write, as tags aren't written to MP3s, are included.
+  Map<String, String?> get changed => {
+        for (final MapEntry(key: id, value: artist) in _artists.entries)
+          if (_written.contains(id) || !_failed.contains(id)) id: artist,
+      };
 }
 
 /// Provider for the batch metadata edit state and notifier.
