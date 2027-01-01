@@ -213,6 +213,7 @@ class _CoveragePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColour = statusTextColour(context, colour);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
@@ -222,11 +223,11 @@ class _CoveragePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(coverageStatusIcon(status), size: 12, color: colour),
+          Icon(coverageStatusIcon(status), size: 12, color: textColour),
           const SizedBox(width: 5),
           Text(
             coverageStatusLabel(status).toUpperCase(),
-            style: AppTypography.monoLabel(color: colour),
+            style: AppTypography.monoLabel(color: textColour),
           ),
         ],
       ),

@@ -214,7 +214,7 @@ abstract final class AppColors {
   static const kineticDarkOnTertiaryContainer = Color(0xFFD9C0FF);
 
   static const kineticDarkOnSurface = Color(0xFFF3F6F4);
-  static const kineticDarkOnSurfaceVariant = Color(0xFF8B938F);
+  static const kineticDarkOnSurfaceVariant = Color(0xFF979E9A);
 
   static const kineticDarkOutline = Color(0xFF565D59);
   static const kineticDarkOutlineVariant = Color(0xFF2D3430);
@@ -298,7 +298,7 @@ abstract final class AppColors {
   static const vaultDarkOnTertiaryContainer = Color(0xFFDFC5FF);
 
   static const vaultDarkOnSurface = Color(0xFFF2EBE0);
-  static const vaultDarkOnSurfaceVariant = Color(0xFF9A9088);
+  static const vaultDarkOnSurfaceVariant = Color(0xFFA19890);
 
   static const vaultDarkOutline = Color(0xFF6E655D);
   static const vaultDarkOutlineVariant = Color(0xFF3D3530);
@@ -340,7 +340,7 @@ abstract final class AppColors {
   static const vaultLightOnTertiaryContainer = Color(0xFF240747);
 
   static const vaultLightOnSurface = Color(0xFF1F1B16);
-  static const vaultLightOnSurfaceVariant = Color(0xFF6E6456);
+  static const vaultLightOnSurfaceVariant = Color(0xFF61594C);
 
   static const vaultLightOutline = Color(0xFFA89C88);
   static const vaultLightOutlineVariant = Color(0xFFCCC0A9);
@@ -382,7 +382,7 @@ abstract final class AppColors {
   static const indexDarkOnTertiaryContainer = Color(0xFFD9C0FF);
 
   static const indexDarkOnSurface = Color(0xFFE6EAF0);
-  static const indexDarkOnSurfaceVariant = Color(0xFF8A93A0);
+  static const indexDarkOnSurfaceVariant = Color(0xFFA7AEB7);
 
   static const indexDarkOutline = Color(0xFF576070);
   static const indexDarkOutlineVariant = Color(0xFF2A3344);
@@ -424,7 +424,7 @@ abstract final class AppColors {
   static const indexLightOnTertiaryContainer = Color(0xFF270055);
 
   static const indexLightOnSurface = Color(0xFF161A20);
-  static const indexLightOnSurfaceVariant = Color(0xFF5B6470);
+  static const indexLightOnSurfaceVariant = Color(0xFF58606C);
 
   static const indexLightOutline = Color(0xFF9AA3B0);
   static const indexLightOutlineVariant = Color(0xFFBCC4CF);
