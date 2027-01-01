@@ -731,9 +731,12 @@ abstract final class AppTheme {
         ),
       ),
 
-      // SnackBar
+      // SnackBar — container-high, not inverted, so the action needs its own
+      // colours too: Material's are for an inverted background.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colorScheme.surfaceContainerHigh,
+        actionBackgroundColor: colorScheme.secondaryContainer,
+        actionTextColor: colorScheme.onSecondaryContainer,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colorScheme.onSurface,
         ),
