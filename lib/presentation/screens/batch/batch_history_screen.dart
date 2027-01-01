@@ -6,6 +6,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/presentation/providers/batch_editor_provider.dart';
 import 'package:mymediascanner/presentation/providers/batch_history_provider.dart';
@@ -147,6 +148,7 @@ class _SessionCardState extends State<_SessionCard> {
     final isCompleted = session.status == 'completed';
     final statusColor =
         isCompleted ? context.mediaColors.book : colors.error;
+    final statusTextColor = statusTextColour(context, statusColor);
     final statusLabel = isCompleted ? 'COMPLETED' : 'DISCARDED';
 
     final dateStr = _formatDateTime(session.createdAt);
@@ -178,7 +180,7 @@ class _SessionCardState extends State<_SessionCard> {
                     ),
                     child: Icon(
                       isCompleted ? Icons.check_circle : Icons.cancel,
-                      color: statusColor,
+                      color: statusTextColor,
                       size: 20,
                     ),
                   ),
@@ -216,7 +218,7 @@ class _SessionCardState extends State<_SessionCard> {
                     child: Text(
                       statusLabel,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: statusColor,
+                        color: statusTextColor,
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -252,15 +254,20 @@ class _SessionCardState extends State<_SessionCard> {
                           horizontal: 16, vertical: 8),
                       child: Row(
                         children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
+                          // Saved shares its green with confirmed, so it has
+                          // a mark of its own.
+                          SizedBox(
+                            width: 12,
+                            child: Icon(
+                              item.status == BatchItemStatus.saved
+                                  ? Icons.check
+                                  : Icons.circle,
+                              size:
+                                  item.status == BatchItemStatus.saved ? 12 : 8,
                               color: _statusColor(context, item.status, colors),
-                              shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               item.title,
@@ -291,13 +298,15 @@ class _SessionCardState extends State<_SessionCard> {
 
   Color _statusColor(
       BuildContext context, BatchItemStatus status, ColorScheme colors) {
-    return switch (status) {
-      BatchItemStatus.confirmed => context.mediaColors.book,
+    final colour = switch (status) {
+      BatchItemStatus.confirmed ||
+      BatchItemStatus.saved =>
+        context.mediaColors.book,
       BatchItemStatus.conflict => colors.error,
       BatchItemStatus.notFound => colors.onSurfaceVariant,
       BatchItemStatus.duplicate => colors.tertiary,
-      BatchItemStatus.saved => colors.primary,
     };
+    return statusTextColour(context, colour);
   }
 
   String _formatDateTime(DateTime dt) {

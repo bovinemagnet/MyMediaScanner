@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
@@ -583,7 +584,7 @@ class _StatsRow extends StatelessWidget {
               label: 'Total Scans',
               value: '${state.totalCount}',
               icon: Icons.data_usage,
-              iconColor: colors.primary,
+              iconColor: accentTextColour(context),
               theme: theme,
               colors: colors,
             ),
@@ -676,7 +677,11 @@ class _MiniStatCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              Icon(icon, size: 18, color: iconColor),
+              Icon(
+                icon,
+                size: 18,
+                color: statusTextColour(context, iconColor),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -684,7 +689,8 @@ class _MiniStatCard extends StatelessWidget {
             value,
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: highlight ? colors.error : null,
+              color:
+                  highlight ? statusTextColour(context, colors.error) : null,
             ),
           ),
         ],
@@ -815,7 +821,7 @@ class _BatchTable extends StatelessWidget {
                 Expanded(flex: 3, child: _headerLabel('Item Metadata')),
                 Expanded(flex: 2, child: _headerLabel('Identifiers')),
                 Expanded(child: _headerLabel('Status')),
-                const SizedBox(width: 100, child: _HeaderLabel('Actions')),
+                const SizedBox(width: 120, child: _HeaderLabel('Actions')),
               ],
             ),
           ),
@@ -949,7 +955,7 @@ class _BatchTableRow extends StatelessWidget {
                             child: Text(
                               'CONFLICT',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.error,
+                                color: statusTextColour(context, colors.error),
                                 fontSize: 8,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1006,7 +1012,7 @@ class _BatchTableRow extends StatelessWidget {
             ),
             // Actions
             SizedBox(
-              width: 100,
+              width: 120,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -1014,18 +1020,21 @@ class _BatchTableRow extends StatelessWidget {
                     _ActionButton(
                       label: 'Resolve',
                       color: colors.primary,
+                      textColor: accentTextColour(context),
                       onTap: onResolve,
                     )
                   else if (item.status == BatchItemStatus.confirmed)
                     _ActionButton(
                       label: 'Save',
                       color: colors.primary,
+                      textColor: accentTextColour(context),
                       onTap: onSave,
                     )
                   else if (item.status == BatchItemStatus.duplicate)
                     _ActionButton(
                       label: 'Keep',
                       color: colors.tertiary,
+                      textColor: statusTextColour(context, colors.tertiary),
                       onTap: onForceKeep,
                     ),
                   if (!isSaved) ...[
@@ -1133,13 +1142,15 @@ class _BatchList extends StatelessWidget {
                 ),
                 if (item.status == BatchItemStatus.conflict)
                   IconButton(
-                    icon: Icon(Icons.edit, color: colors.primary, size: 20),
+                    icon: Icon(Icons.edit,
+                        color: accentTextColour(context), size: 20),
                     tooltip: 'Resolve',
                     onPressed: () => onResolve(item),
                   )
                 else if (item.status == BatchItemStatus.confirmed)
                   IconButton(
-                    icon: Icon(Icons.check, color: colors.primary, size: 20),
+                    icon: Icon(Icons.check,
+                        color: accentTextColour(context), size: 20),
                     tooltip: 'Save',
                     onPressed: () => onSave(item.id),
                   )
@@ -1147,7 +1158,7 @@ class _BatchList extends StatelessWidget {
                   IconButton(
                     icon: Icon(
                       Icons.check_circle_outline,
-                      color: colors.tertiary,
+                      color: statusTextColour(context, colors.tertiary),
                       size: 20,
                     ),
                     tooltip: 'Keep Anyway',
@@ -1215,7 +1226,8 @@ class _CoverThumbnail extends StatelessWidget {
                 color: colors.onSurfaceVariant,
               ),
             )
-          else
+          // The conflict mark takes its place.
+          else if (!hasConflict)
             Icon(
               Icons.image_not_supported,
               size: 20,
@@ -1225,7 +1237,20 @@ class _CoverThumbnail extends StatelessWidget {
             Container(
               color: Colors.black.withValues(alpha: 0.4),
               child: Center(
-                child: Icon(Icons.priority_high, size: 16, color: colors.error),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.error,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Icon(
+                      Icons.priority_high,
+                      size: 16,
+                      color: textColourOn(colors.error),
+                    ),
+                  ),
+                ),
               ),
             ),
         ],
@@ -1249,39 +1274,34 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bookColour = context.mediaColors.book;
-    final (label, bgColor, fgColor) = switch (status) {
+    final (label, colour) = switch (status) {
       BatchItemStatus.confirmed => (
         'Confirmed',
-        bookColour.withValues(alpha: 0.15),
-        bookColour,
+        context.mediaColors.book,
       ),
       BatchItemStatus.conflict => (
         'Review',
-        colors.error.withValues(alpha: 0.15),
         colors.error,
       ),
       BatchItemStatus.notFound => (
         'Not Found',
-        colors.onSurfaceVariant.withValues(alpha: 0.15),
         colors.onSurfaceVariant,
       ),
       BatchItemStatus.duplicate => (
         duplicateSource == DuplicateSource.batch ? 'Batch Dup' : 'Duplicate',
-        colors.tertiary.withValues(alpha: 0.15),
         colors.tertiary,
       ),
       BatchItemStatus.saved => (
         'Saved',
-        colors.primary.withValues(alpha: 0.15),
-        colors.primary,
+        context.mediaColors.book,
       ),
     };
+    final textColour = statusTextColour(context, colour);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: colour.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -1290,13 +1310,16 @@ class _StatusBadge extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: fgColor, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: textColour,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 6),
           Text(
             label.toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: fgColor,
+              color: textColour,
               fontSize: 9,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -1312,11 +1335,13 @@ class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.label,
     required this.color,
+    required this.textColor,
     required this.onTap,
   });
 
   final String label;
   final Color color;
+  final Color textColor;
   final VoidCallback onTap;
 
   @override
@@ -1332,7 +1357,7 @@ class _ActionButton extends StatelessWidget {
           child: Text(
             label.toUpperCase(),
             style: TextStyle(
-              color: color,
+              color: textColor,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,

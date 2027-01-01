@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:mymediascanner/app/theme/app_layout_extension.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
@@ -656,13 +657,13 @@ class _RipStatusSection extends ConsumerWidget {
               statusText =
                   'Partially ripped ($ripTrackCount/$expectedTracks tracks)';
             } else if (isFullyRipped) {
-              statusColour = Colors.green;
+              statusColour = context.mediaColors.book;
               statusIcon = Icons.check_circle;
               statusText = expectedTracks != null
                   ? 'Ripped ($ripTrackCount/$expectedTracks tracks)'
                   : 'Ripped ($ripTrackCount tracks)';
             } else {
-              statusColour = Colors.grey;
+              statusColour = Theme.of(context).colorScheme.onSurfaceVariant;
               statusIcon = Icons.album;
               statusText = 'Ripped ($ripTrackCount tracks)';
             }
@@ -676,7 +677,10 @@ class _RipStatusSection extends ConsumerWidget {
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        Icon(statusIcon, color: statusColour),
+                        Icon(
+                          statusIcon,
+                          color: statusTextColour(context, statusColour),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -871,7 +875,7 @@ class _TrackQualityRow extends StatelessWidget {
     switch (status) {
       case 'verified':
         icon = Icons.check_circle;
-        colour = Colors.green;
+        colour = context.mediaColors.book;
         final source = track.ripLogSource != null
             ? 'Verified via ${track.ripLogSource} log'
             : 'AccurateRip verified';
@@ -881,7 +885,7 @@ class _TrackQualityRow extends StatelessWidget {
         label = '$source$confidence';
       case 'mismatch':
         icon = Icons.cancel;
-        colour = Colors.red;
+        colour = Theme.of(context).colorScheme.error;
         label = 'AccurateRip CRC mismatch';
       case 'not_found':
         if (track.totalDefects > 0) {
@@ -890,17 +894,17 @@ class _TrackQualityRow extends StatelessWidget {
           label = _defectSummary(track);
         } else {
           icon = Icons.check_circle_outline;
-          colour = Colors.green;
+          colour = context.mediaColors.book;
           label = 'No issues detected';
         }
       default:
         icon = Icons.remove;
-        colour = Colors.grey;
+        colour = Theme.of(context).colorScheme.onSurfaceVariant;
         label = 'Not yet analysed';
     }
 
     return ExpansionTile(
-      leading: Icon(icon, color: colour, size: 20),
+      leading: Icon(icon, color: statusTextColour(context, colour), size: 20),
       title: Text(
         '${track.trackNumber}. ${track.title ?? "Track ${track.trackNumber}"}',
         style: Theme.of(context).textTheme.bodyMedium,

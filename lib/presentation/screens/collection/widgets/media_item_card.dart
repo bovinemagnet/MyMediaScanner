@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_layout_extension.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/tmdb_media_type.dart';
 import 'package:mymediascanner/presentation/widgets/desktop_context_menu.dart';
@@ -31,6 +32,7 @@ class MediaItemCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final mediaColors = context.mediaColors;
+    final typeColour = mediaColors.solidFor(item.mediaType);
     final useProceduralCovers = context.layoutFlags.proceduralCovers;
 
     Widget placeholder() => useProceduralCovers
@@ -97,13 +99,13 @@ class MediaItemCard extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: mediaColors.solidFor(item.mediaType),
+                                color: typeColour,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 item.mediaType.label,
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: Colors.white,
+                                  color: textColourOn(typeColour),
                                   fontSize: 10,
                                   letterSpacing: 0.5,
                                 ),
@@ -156,7 +158,7 @@ class MediaItemCard extends ConsumerWidget {
                     child: Text(
                       'Lent',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onTertiary,
+                        color: textColourOn(colors.tertiary),
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -173,9 +175,9 @@ class MediaItemCard extends ConsumerWidget {
                       color: mediaColors.book.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.album,
-                      color: Colors.white,
+                      color: textColourOn(mediaColors.book),
                       size: 14,
                     ),
                   ),

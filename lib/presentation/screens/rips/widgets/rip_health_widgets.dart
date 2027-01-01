@@ -1,11 +1,10 @@
 // Author: Paul Snow
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/rip_album_health.dart';
 import 'package:mymediascanner/domain/entities/rip_coverage.dart';
 import 'package:mymediascanner/presentation/providers/rip_coverage_provider.dart';
@@ -20,31 +19,6 @@ Color ripHealthColour(BuildContext context, RipAlbumHealth health) {
     RipAlbumHealth.mismatch => colors.error,
     RipAlbumHealth.notAnalysed => colors.onSurfaceVariant,
   };
-}
-
-/// [status] made dark or light enough to read as small text, keeping its hue.
-///
-/// The status colours suit dots and bars, but most are too faint for text in
-/// at least one theme. Measured on a pill tinted with [status] over
-/// `surfaceContainerHigh`, the hardest background these labels are shown on.
-Color statusTextColour(BuildContext context, Color status) {
-  final colors = Theme.of(context).colorScheme;
-  final background = Color.alphaBlend(
-    status.withValues(alpha: 0.14),
-    colors.surfaceContainerHigh,
-  ).computeLuminance();
-  final step = colors.brightness == Brightness.dark ? 0.02 : -0.02;
-
-  var text = HSLColor.fromColor(status);
-  while (text.lightness > 0 && text.lightness < 1) {
-    final luminance = text.toColor().computeLuminance();
-    final contrast = (math.max(luminance, background) + 0.05) /
-        (math.min(luminance, background) + 0.05);
-    // The WCAG minimum for small text.
-    if (contrast >= 4.5) break;
-    text = text.withLightness((text.lightness + step).clamp(0.0, 1.0));
-  }
-  return text.toColor();
 }
 
 String ripHealthLabel(RipAlbumHealth health) => switch (health) {

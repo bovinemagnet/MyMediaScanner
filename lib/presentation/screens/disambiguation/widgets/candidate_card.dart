@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
 
 class CandidateCard extends StatelessWidget {
@@ -149,7 +150,7 @@ class CandidateCard extends StatelessWidget {
                             child: Text(
                               candidate.sourceApi,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.primary,
+                                color: accentTextColour(context),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

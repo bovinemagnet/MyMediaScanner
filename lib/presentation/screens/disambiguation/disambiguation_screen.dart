@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/presentation/providers/disambiguation_provider.dart';
 import 'package:mymediascanner/presentation/providers/scanner_provider.dart';
 import 'package:mymediascanner/presentation/screens/disambiguation/widgets/candidate_card.dart';
@@ -49,13 +50,17 @@ class DisambiguationScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.error_outline, color: colors.error, size: 18),
+                      Icon(
+                        Icons.error_outline,
+                        color: statusTextColour(context, colors.error),
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           disambigState.error!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.error,
+                            color: statusTextColour(context, colors.error),
                           ),
                         ),
                       ),

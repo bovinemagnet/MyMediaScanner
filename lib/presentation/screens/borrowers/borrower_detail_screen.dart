@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/borrower.dart';
 import 'package:mymediascanner/domain/entities/loan.dart';
 import 'package:mymediascanner/domain/usecases/manage_borrowers_usecase.dart';
@@ -304,7 +305,8 @@ class _StatChip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final bgColor =
         isError ? colors.error.withValues(alpha: 0.15) : colors.surfaceContainerHigh;
-    final textColor = isError ? colors.error : colors.onSurface;
+    final textColor =
+        isError ? statusTextColour(context, colors.error) : colors.onSurface;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -320,7 +322,9 @@ class _StatChip extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: textColor)),
           Text(label,
-              style: TextStyle(fontSize: 11, color: textColor.withValues(alpha: 0.7))),
+              style: TextStyle(
+                  fontSize: 11,
+                  color: isError ? textColor : colors.onSurfaceVariant)),
         ],
       ),
     );

@@ -6,6 +6,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 
 /// Donut-style pie chart showing media type distribution.
@@ -136,13 +137,14 @@ class MediaTypePieChart extends StatelessWidget {
 
     return sorted.map((entry) {
       final percentage = totalItems > 0 ? entry.value / totalItems * 100 : 0.0;
+      final colour = mediaColors.solidFor(entry.key);
       return PieChartSectionData(
-        color: mediaColors.solidFor(entry.key),
+        color: colour,
         value: entry.value.toDouble(),
         title: percentage >= 5 ? '${percentage.toStringAsFixed(0)}%' : '',
         radius: 35,
         titleStyle: theme.textTheme.labelSmall?.copyWith(
-          color: Colors.white,
+          color: textColourOn(colour),
           fontWeight: FontWeight.w700,
           fontSize: 11,
         ),

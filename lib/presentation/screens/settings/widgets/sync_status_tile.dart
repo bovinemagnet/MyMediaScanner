@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/data/remote/sync/postgres_sync_client.dart';
 import 'package:mymediascanner/domain/repositories/i_sync_repository.dart';
 import 'package:mymediascanner/presentation/providers/connection_health_provider.dart';
@@ -32,7 +34,10 @@ class SyncStatusTile extends ConsumerWidget {
         title: Text('Checking sync status...'),
       ),
       error: (e, _) => ListTile(
-        leading: const Icon(Icons.error, color: Colors.red),
+        leading: Icon(
+          Icons.error,
+          color: statusTextColour(context, Theme.of(context).colorScheme.error),
+        ),
         title: const Text('Sync error'),
         subtitle: Text(e.toString()),
       ),
@@ -46,9 +51,9 @@ class SyncStatusTile extends ConsumerWidget {
         return Column(
           children: [
             ListTile(
-              leading: _buildLeadingIcon(status, health),
+              leading: _buildLeadingIcon(context, status, health),
               title: _buildTitle(status, progress),
-              subtitle: _buildSubtitle(status),
+              subtitle: _buildSubtitle(context, status),
               trailing: _buildTrailingAction(context, ref, status),
             ),
             if (status.isSyncing && progress.total > 0)
@@ -75,17 +80,22 @@ class SyncStatusTile extends ConsumerWidget {
     );
   }
 
-  Widget _buildLeadingIcon(SyncStatus status, ConnectionHealth health) {
-    final healthColour = _healthColour(health);
+  Widget _buildLeadingIcon(
+    BuildContext context,
+    SyncStatus status,
+    ConnectionHealth health,
+  ) {
+    final colors = Theme.of(context).colorScheme;
     final icon = status.isSyncing
         ? Icons.sync
         : (status.error != null ? Icons.error : Icons.cloud_done);
-    final iconColour = status.error != null ? Colors.red : Colors.green;
+    final iconColour =
+        status.error != null ? colors.error : context.mediaColors.book;
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(icon, color: iconColour),
+        Icon(icon, color: statusTextColour(context, iconColour)),
         Positioned(
           right: -4,
           bottom: -4,
@@ -93,7 +103,7 @@ class SyncStatusTile extends ConsumerWidget {
             width: 10,
             height: 10,
             decoration: BoxDecoration(
-              color: healthColour,
+              color: statusTextColour(context, _healthColour(context, health)),
               shape: BoxShape.circle,
               border: Border.all(
                 color: Colors.white,
@@ -116,11 +126,13 @@ class SyncStatusTile extends ConsumerWidget {
     return Text('${status.pendingCount} pending changes');
   }
 
-  Widget _buildSubtitle(SyncStatus status) {
+  Widget _buildSubtitle(BuildContext context, SyncStatus status) {
     if (status.error != null) {
       return Text(
         status.error!,
-        style: const TextStyle(color: Colors.red),
+        style: TextStyle(
+          color: statusTextColour(context, Theme.of(context).colorScheme.error),
+        ),
       );
     }
     if (status.lastSyncedAt != null) {
@@ -182,12 +194,14 @@ class SyncStatusTile extends ConsumerWidget {
     return '$phase ${progress.current}/${progress.total} $entity...';
   }
 
-  Color _healthColour(ConnectionHealth health) {
+  Color _healthColour(BuildContext context, ConnectionHealth health) {
+    final colors = Theme.of(context).colorScheme;
+    final mediaColors = context.mediaColors;
     return switch (health) {
-      ConnectionHealth.connected => Colors.green,
+      ConnectionHealth.connected => mediaColors.book,
       ConnectionHealth.timeout => Colors.amber,
-      ConnectionHealth.disconnected => Colors.red,
-      ConnectionHealth.unconfigured => Colors.grey,
+      ConnectionHealth.disconnected => colors.error,
+      ConnectionHealth.unconfigured => colors.onSurfaceVariant,
     };
   }
 

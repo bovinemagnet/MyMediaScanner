@@ -30,67 +30,37 @@ void main() {
       expect(find.byType(Tooltip), findsNothing);
     });
 
-    testWidgets('shows green dot when connected and idle', (tester) async {
-      final statusController = StreamController<SyncStatus>.broadcast();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            syncRepositoryProvider.overrideWithValue(_FakeRepo()),
-            syncStatusProvider.overrideWith(
-              (ref) => statusController.stream,
-            ),
-            connectionHealthProvider.overrideWith(
-              () => _FakeHealthNotifier(),
-            ),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: SyncBadge()),
+    // A mark of its own for each state, so that none is told by colour alone.
+    for (final (name, status, health, icon) in [
+      ('synced', const SyncStatus(pendingCount: 0),
+          ConnectionHealth.connected, Icons.check_circle),
+      ('pending', const SyncStatus(pendingCount: 3),
+          ConnectionHealth.connected, Icons.schedule),
+      ('in conflict', const SyncStatus(pendingCount: 3, conflictCount: 1),
+          ConnectionHealth.connected, Icons.sync_problem),
+      ('failed', const SyncStatus(pendingCount: 0, error: 'Refused'),
+          ConnectionHealth.connected, Icons.error),
+      ('offline', const SyncStatus(pendingCount: 0),
+          ConnectionHealth.disconnected, Icons.cloud_off),
+    ]) {
+      testWidgets('shows its own icon when $name', (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              syncRepositoryProvider.overrideWithValue(_FakeRepo()),
+              syncStatusProvider.overrideWith((ref) => Stream.value(status)),
+              connectionHealthProvider
+                  .overrideWith(() => _FakeHealthNotifier(health)),
+            ],
+            child: const MaterialApp(home: Scaffold(body: SyncBadge())),
           ),
-        ),
-      );
+        );
+        await tester.pumpAndSettle();
 
-      statusController.add(const SyncStatus(
-        pendingCount: 0,
-        isSyncing: false,
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(Tooltip), findsOneWidget);
-
-      await statusController.close();
-    });
-
-    testWidgets('shows amber dot when pending changes', (tester) async {
-      final statusController = StreamController<SyncStatus>.broadcast();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            syncRepositoryProvider.overrideWithValue(_FakeRepo()),
-            syncStatusProvider.overrideWith(
-              (ref) => statusController.stream,
-            ),
-            connectionHealthProvider.overrideWith(
-              () => _FakeHealthNotifier(),
-            ),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: SyncBadge()),
-          ),
-        ),
-      );
-
-      statusController.add(const SyncStatus(
-        pendingCount: 3,
-        isSyncing: false,
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(Tooltip), findsOneWidget);
-
-      await statusController.close();
-    });
+        expect(find.byIcon(icon), findsOneWidget);
+        expect(find.byType(Tooltip), findsOneWidget);
+      });
+    }
 
     testWidgets('shows sync icon when syncing', (tester) async {
       final statusController = StreamController<SyncStatus>.broadcast();
@@ -122,44 +92,16 @@ void main() {
 
       await statusController.close();
     });
-
-    testWidgets('shows red dot on error', (tester) async {
-      final statusController = StreamController<SyncStatus>.broadcast();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            syncRepositoryProvider.overrideWithValue(_FakeRepo()),
-            syncStatusProvider.overrideWith(
-              (ref) => statusController.stream,
-            ),
-            connectionHealthProvider.overrideWith(
-              () => _FakeHealthNotifier(),
-            ),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: SyncBadge()),
-          ),
-        ),
-      );
-
-      statusController.add(const SyncStatus(
-        pendingCount: 0,
-        isSyncing: false,
-        error: 'Connection failed',
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(Tooltip), findsOneWidget);
-
-      await statusController.close();
-    });
   });
 }
 
 class _FakeHealthNotifier extends ConnectionHealthNotifier {
+  _FakeHealthNotifier([this.health = ConnectionHealth.connected]);
+
+  final ConnectionHealth health;
+
   @override
-  ConnectionHealth build() => ConnectionHealth.connected;
+  ConnectionHealth build() => health;
 }
 
 class _FakeRepo implements ISyncRepository {

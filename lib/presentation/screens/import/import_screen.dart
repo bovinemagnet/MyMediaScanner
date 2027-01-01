@@ -10,6 +10,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/import_row.dart';
 import 'package:mymediascanner/domain/entities/import_source.dart';
@@ -204,17 +206,17 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 children: [
                   _StatusChip(
                     label: '$acceptedCount accepted',
-                    color: colors.primary,
+                    color: context.mediaColors.book,
                   ),
                   if (notFoundCount > 0)
                     _StatusChip(
                       label: '$notFoundCount not found',
-                      color: colors.tertiary,
+                      color: colors.onSurfaceVariant,
                     ),
                   if (duplicateCount > 0)
                     _StatusChip(
                       label: '$duplicateCount duplicates',
-                      color: colors.onSurfaceVariant,
+                      color: colors.tertiary,
                     ),
                 ],
               ),
@@ -349,9 +351,9 @@ class _ImportRowTile extends StatelessWidget {
       ImportRowStatus.error => 'Error',
     };
     final statusColor = switch (row.status) {
-      ImportRowStatus.enriched => colors.primary,
-      ImportRowStatus.notFound => colors.tertiary,
-      ImportRowStatus.duplicate => colors.onSurfaceVariant,
+      ImportRowStatus.enriched => context.mediaColors.book,
+      ImportRowStatus.notFound => colors.onSurfaceVariant,
+      ImportRowStatus.duplicate => colors.tertiary,
       ImportRowStatus.error => colors.error,
       ImportRowStatus.pending => colors.onSurfaceVariant,
     };
@@ -367,12 +369,17 @@ class _ImportRowTile extends StatelessWidget {
         children: [
           if (row.rawAuthor != null) Text(row.rawAuthor!),
           if (row.errorMessage != null)
-            Text(row.errorMessage!, style: TextStyle(color: colors.error)),
+            Text(
+              row.errorMessage!,
+              style: TextStyle(color: statusTextColour(context, colors.error)),
+            ),
         ],
       ),
       trailing: Text(
         statusLabel,
-        style: theme.textTheme.bodySmall?.copyWith(color: statusColor),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: statusTextColour(context, statusColor),
+        ),
       ),
     );
   }
@@ -394,7 +401,9 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: statusTextColour(context, color),
+            ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 
 /// A small chip showing "OVERDUE" with the number of days overdue.
 /// Uses the error colour from the current theme.
@@ -23,7 +24,7 @@ class OverdueBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: colors.error,
+          color: statusTextColour(context, colors.error),
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.5,

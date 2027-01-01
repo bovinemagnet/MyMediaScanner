@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/presentation/providers/batch_analysis_provider.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 
@@ -159,9 +161,11 @@ class _AlbumStatusRow extends ConsumerWidget {
               strokeWidth: 2, color: colours.primary),
         );
       case AlbumAnalysisStatus.done:
-        icon = const Icon(Icons.check_circle, size: 14, color: Colors.green);
+        icon = Icon(Icons.check_circle, size: 14,
+            color: statusTextColour(context, context.mediaColors.book));
       case AlbumAnalysisStatus.error:
-        icon = Icon(Icons.error_outline, size: 14, color: colours.error);
+        icon = Icon(Icons.error_outline, size: 14,
+            color: statusTextColour(context, colours.error));
     }
 
     return Padding(

@@ -9,30 +9,56 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// WCAG contrast ratio between two opaque colours, from 1 to 21. Text needs
-/// at least 4.5.
+/// at least 4.5; icons and other marks need 3.
 double contrast(Color a, Color b) {
   final la = a.computeLuminance() + 0.05;
   final lb = b.computeLuminance() + 0.05;
   return la > lb ? la / lb : lb / la;
 }
 
-/// The contrast of [text] with what is painted behind it, going back through
-/// translucent fills to the first opaque one.
-double paintedContrast(WidgetTester tester, Finder text) {
-  final fills = <Color>[];
-  tester.element(text).visitAncestorElements((element) {
-    final fill = switch (element.widget) {
-      Material(:final color) => color,
-      ColoredBox(:final color) => color,
-      DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+Color? _decorationFill(Decoration? decoration) => switch (decoration) {
+      BoxDecoration(:final color) => color,
+      ShapeDecoration(:final color) => color,
       _ => null,
     };
+
+Color? _fillOf(Widget widget) => switch (widget) {
+      Material(:final color) => color,
+      ColoredBox(:final color) => color,
+      DecoratedBox(:final decoration) => _decorationFill(decoration),
+      // What a Chip paints its background with.
+      Ink(:final decoration) => _decorationFill(decoration),
+      _ => null,
+    };
+
+/// What is painted behind [element], going back through translucent fills to
+/// the first opaque one.
+Color _behind(Element element) {
+  final fills = <Color>[];
+  element.visitAncestorElements((ancestor) {
+    final fill = _fillOf(ancestor.widget);
     if (fill != null) fills.add(fill);
     return fill == null || fill.a < 1;
   });
-  final behind = fills.reversed
-      .reduce((below, above) => Color.alphaBlend(above, below));
+  return fills.reversed.reduce((below, above) => Color.alphaBlend(above, below));
+}
+
+/// The contrast of [text], or of the glyph of an [Icon], with what is painted
+/// behind it.
+double paintedContrast(WidgetTester tester, Finder text) {
+  final paragraph = text.evaluate().single.widget is Icon
+      ? find.descendant(of: text, matching: find.byType(RichText))
+      : text;
+  final behind = _behind(tester.element(paragraph));
   final colour =
-      tester.renderObject<RenderParagraph>(text).text.style!.color!;
+      tester.renderObject<RenderParagraph>(paragraph).text.style!.color!;
   return contrast(Color.alphaBlend(colour, behind), behind);
+}
+
+/// The contrast of a filled shape, such as a status dot, with what is painted
+/// behind it.
+double fillContrast(WidgetTester tester, Finder shape) {
+  final element = tester.element(shape);
+  final behind = _behind(element);
+  return contrast(Color.alphaBlend(_fillOf(element.widget)!, behind), behind);
 }

@@ -6,6 +6,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/usecases/value_delta.dart';
@@ -218,6 +220,10 @@ class _ValueDeltaBadge extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isGain = delta.delta! >= 0;
+    final colour = statusTextColour(
+      context,
+      isGain ? context.mediaColors.book : colors.error,
+    );
     final currencyFmt = NumberFormat.simpleCurrency();
     final percentLabel =
         '${delta.deltaPercent! >= 0 ? '+' : ''}${delta.deltaPercent!.toStringAsFixed(1)}%';
@@ -231,14 +237,14 @@ class _ValueDeltaBadge extends StatelessWidget {
           Icon(
             isGain ? Icons.trending_up : Icons.trending_down,
             size: 16,
-            color: isGain ? Colors.green : colors.error,
+            color: colour,
           ),
           const SizedBox(width: 6),
           Text(
             '$absoluteLabel ($percentLabel) vs price paid',
             key: const Key('value-delta-badge'),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: isGain ? Colors.green : colors.error,
+              color: colour,
               fontWeight: FontWeight.w600,
             ),
           ),
