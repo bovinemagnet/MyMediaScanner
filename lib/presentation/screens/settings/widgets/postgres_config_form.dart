@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/data/remote/sync/postgres_sync_client.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -252,9 +254,12 @@ class _PostgresConfigFormState extends ConsumerState<PostgresConfigForm> {
               Text(
                 _testResult!,
                 style: TextStyle(
-                  color: _testResult!.contains('successful')
-                      ? Colors.green
-                      : Theme.of(context).colorScheme.error,
+                  color: statusTextColour(
+                    context,
+                    _testResult!.contains('successful')
+                        ? context.mediaColors.book
+                        : Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ),
             ],

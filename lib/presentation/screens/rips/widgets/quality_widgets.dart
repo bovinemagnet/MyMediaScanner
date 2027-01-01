@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_access_notice.dart';
@@ -26,7 +27,7 @@ class QualityIcon extends StatelessWidget {
       message: _tooltipText(),
       child: Icon(
         _icon(),
-        color: _colour(context),
+        color: statusTextColour(context, _colour(context)),
         size: 20,
       ),
     );

@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
@@ -204,7 +205,7 @@ class _SuggestionTile extends StatelessWidget {
                   child: Text(
                     reason.label,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.primary,
+                      color: accentTextColour(context),
                     ),
                   ),
                 ),

@@ -10,6 +10,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
 import 'package:mymediascanner/presentation/providers/playback_speed_provider.dart';
 
@@ -128,7 +129,9 @@ class _PresetButton extends StatelessWidget {
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: selected ? colors.primary : colors.onSurfaceVariant,
+                color: selected
+                    ? accentTextColour(context)
+                    : colors.onSurfaceVariant,
                 fontWeight:
                     selected ? FontWeight.bold : FontWeight.normal,
               ),

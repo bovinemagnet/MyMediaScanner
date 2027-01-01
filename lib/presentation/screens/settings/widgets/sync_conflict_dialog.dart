@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/sync_conflict.dart';
 import 'package:mymediascanner/presentation/providers/sync_provider.dart';
 
@@ -83,7 +84,8 @@ class _SyncConflictDialogState extends ConsumerState<SyncConflictDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.warning_amber, color: colors.error),
+          Icon(Icons.warning_amber,
+              color: statusTextColour(context, colors.error)),
           const SizedBox(width: 8),
           const Expanded(
             child: Text('Sync Conflicts Detected'),
@@ -244,7 +246,7 @@ class _ValueCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? colour
+                ? statusTextColour(context, colour)
                 : theme.colorScheme.outlineVariant.withValues(alpha: 0.15),
             width: isSelected ? 2 : 1,
           ),
@@ -255,12 +257,13 @@ class _ValueCard extends StatelessWidget {
             Row(
               children: [
                 if (isSelected)
-                  Icon(Icons.check_circle, size: 14, color: colour),
+                  Icon(Icons.check_circle, size: 14,
+                      color: statusTextColour(context, colour)),
                 if (isSelected) const SizedBox(width: 4),
                 Text(
                   label,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: colour,
+                    color: statusTextColour(context, colour),
                   ),
                 ),
               ],

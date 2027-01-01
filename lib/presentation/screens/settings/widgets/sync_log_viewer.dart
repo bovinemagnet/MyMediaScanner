@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/repositories/i_sync_repository.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -259,7 +261,7 @@ class _SyncLogEntryTileState extends State<_SyncLogEntryTile> {
                   child: Text(
                     entry.errorMessage!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
+                      color: statusTextColour(context, colors.error),
                     ),
                   ),
                 ),
@@ -305,24 +307,12 @@ class _StatusChip extends StatelessWidget {
       );
     }
 
-    if (synced) {
-      return Chip(
-        label: const Text('Synced'),
-        backgroundColor: Colors.green.withValues(alpha: 0.15),
-        labelStyle: const TextStyle(
-          color: Colors.green,
-          fontSize: 11,
-        ),
-        padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
-      );
-    }
-
+    final colour = synced ? context.mediaColors.book : Colors.amber;
     return Chip(
-      label: const Text('Pending'),
-      backgroundColor: Colors.amber.withValues(alpha: 0.15),
-      labelStyle: const TextStyle(
-        color: Colors.amber,
+      label: Text(synced ? 'Synced' : 'Pending'),
+      backgroundColor: colour.withValues(alpha: 0.15),
+      labelStyle: TextStyle(
+        color: statusTextColour(context, colour),
         fontSize: 11,
       ),
       padding: EdgeInsets.zero,

@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
 import 'package:mymediascanner/presentation/providers/playback_speed_provider.dart';
@@ -334,7 +335,9 @@ class _SpeedButton extends ConsumerWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: isModified ? colors.primary : colors.onSurfaceVariant,
+                  color: isModified
+                      ? accentTextColour(context)
+                      : colors.onSurfaceVariant,
                   fontWeight:
                       isModified ? FontWeight.bold : FontWeight.normal,
                 ),

@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/metadata_candidate.dart';
 import 'package:mymediascanner/domain/entities/metadata_result.dart';
@@ -567,7 +568,7 @@ class _EditableMetadataFormState extends State<EditableMetadataForm> {
               child: Text(
                 'Source: ${_formatSourceLabel(_sourceApis)}',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: colors.primary,
+                  color: accentTextColour(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),

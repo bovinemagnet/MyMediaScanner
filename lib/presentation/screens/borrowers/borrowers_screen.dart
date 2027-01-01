@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/borrower.dart';
 import 'package:mymediascanner/domain/usecases/manage_borrowers_usecase.dart';
 import 'package:mymediascanner/presentation/providers/loan_provider.dart';
@@ -303,7 +304,7 @@ class _BorrowerTile extends StatelessWidget {
                 child: Text(
                   '$activeLoanCount active',
                   style: TextStyle(
-                      color: colors.tertiary,
+                      color: statusTextColour(context, colors.tertiary),
                       fontSize: 11,
                       fontWeight: FontWeight.w600),
                 ),

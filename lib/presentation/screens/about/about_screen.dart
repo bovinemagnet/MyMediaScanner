@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -58,7 +59,7 @@ class AboutScreen extends StatelessWidget {
                       child: Text(
                         'v$versionDisplay',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
+                          color: accentTextColour(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
