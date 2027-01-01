@@ -66,6 +66,7 @@ const _albums = [
 void main() {
   late _FakeFiles files;
   late Map<String, RipAlbum> library;
+  late Map<String, List<String>> paths;
 
   setUpAll(() {
     registerFallbackValue(_albums.first);
@@ -74,9 +75,15 @@ void main() {
 
   setUp(() {
     library = {for (final album in _albums) album.id: album};
+    paths = {
+      'a': ['/a/1.flac'],
+      'b': ['/b/1.flac'],
+    };
     files = _FakeFiles({
       '/a/1.flac': {'GENRE': 'Pop'},
       '/b/1.flac': {},
+      '/a/1.mp3': {'ALBUMARTIST': 'Old'},
+      '/b/1.mp3': {},
     });
   });
 
@@ -93,14 +100,15 @@ void main() {
     when(() => repo.getTracksForAlbum(any())).thenAnswer((i) async {
       final id = i.positionalArguments.first as String;
       return [
-        RipTrack(
-          id: '$id-1',
-          ripAlbumId: id,
-          trackNumber: 1,
-          filePath: '/$id/1.flac',
-          fileSizeBytes: 0,
-          updatedAt: 0,
-        ),
+        for (final path in paths[id]!)
+          RipTrack(
+            id: path,
+            ripAlbumId: id,
+            trackNumber: 1,
+            filePath: path,
+            fileSizeBytes: 0,
+            updatedAt: 0,
+          ),
       ];
     });
     await tester.pumpWidget(ProviderScope(
@@ -353,6 +361,108 @@ void main() {
     await tap(tester, 'Undo');
 
     expect(find.textContaining('Undo failed for 2 track(s)'), findsOneWidget);
+  });
+
+  const waiting = 'Waiting for the changes before these to be written…';
+
+  testWidgets('says that it waits for the edit before', (tester) async {
+    await pumpApp(tester);
+    files.writeTime = const Duration(seconds: 2);
+    await enterGenre(tester, 'Jazz');
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    expect(find.text(waiting), findsNothing);
+    await tester.pumpAndSettle();
+    await enterGenre(tester, 'Blues');
+    expect(find.text(waiting), findsNothing);
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    expect(find.text(waiting), findsOneWidget);
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text(waiting), findsNothing);
+  });
+
+  group('MP3 files', () {
+    const artist = 'Album Artist';
+    const note = 'tags are only written to FLAC files.';
+
+    testWidgets('are not counted as updated', (tester) async {
+      paths = {
+        'a': ['/a/1.flac', '/a/1.mp3'],
+        'b': ['/b/1.mp3'],
+      };
+      await pumpApp(tester);
+      await enterGenre(tester, 'Jazz');
+      await tap(tester, 'Apply');
+
+      expect(
+        find.text('Tags updated on 1 track across 1 album. '
+            '2 MP3 files were left as they were: $note'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('are not counted in the preview', (tester) async {
+      paths['b'] = ['/b/1.mp3'];
+      await pumpApp(tester);
+      await enterGenre(tester, 'Jazz');
+      await tap(tester, 'Preview Changes');
+
+      expect(find.text('Preview — 1 Album (1 track)'), findsOneWidget);
+      expect(find.text('The following tags will be written to 1 track:'),
+          findsOneWidget);
+      expect(find.text('1 MP3 file will be left as it is: $note'),
+          findsOneWidget);
+    });
+
+    for (final button in ['Apply', 'Preview Changes']) {
+      testWidgets('alone leave nothing to do for $button', (tester) async {
+        paths = {
+          'a': ['/a/1.mp3'],
+          'b': ['/b/1.mp3'],
+        };
+        await pumpApp(tester);
+        await enterGenre(tester, 'Jazz');
+        await tap(tester, button);
+
+        expect(find.text('Nothing to change: $note'), findsOneWidget);
+        expect(find.text('Undo'), findsNothing);
+        // Still open, with what was typed.
+        expect(find.text('Jazz'), findsOneWidget);
+      });
+    }
+
+    testWidgets('alone get a new album artist in the library only',
+        (tester) async {
+      paths = {
+        'a': ['/a/1.mp3'],
+        'b': ['/b/1.mp3'],
+      };
+      await pumpApp(tester);
+      await enterGenre(tester, 'Jazz');
+      await tester.enterText(find.widgetWithText(TextField, artist), 'Nina');
+      await tap(tester, 'Preview Changes');
+      expect(
+          find.text('The album artist will be changed in the library only:'),
+          findsOneWidget);
+      expect(find.text('Old'), findsOneWidget);
+      expect(find.text('GENRE'), findsNothing);
+      await tap(tester, 'Confirm & Apply');
+
+      expect(
+        find.text('Album artist changed in the library only. '
+            '2 MP3 files were left as they were: $note'),
+        findsOneWidget,
+      );
+      expect(library.values.map((a) => a.artist), ['Nina', 'Nina']);
+      expect(files.writes, 0);
+
+      await tap(tester, 'Undo');
+      expect(library.values.map((a) => a.artist), [null, null]);
+    });
   });
 
   testWidgets('applies once when tapped twice', (tester) async {
