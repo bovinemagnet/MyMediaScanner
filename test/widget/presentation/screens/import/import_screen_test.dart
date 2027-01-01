@@ -22,13 +22,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/app_theme.dart';
 import 'package:mymediascanner/domain/entities/import_row.dart';
 import 'package:mymediascanner/domain/entities/import_source.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
+import 'package:mymediascanner/domain/entities/metadata_result.dart';
 import 'package:mymediascanner/presentation/providers/import_provider.dart';
 import 'package:mymediascanner/presentation/screens/import/import_screen.dart';
 
 import '../../../../_fakes/fake_file_picker.dart';
+import '../../../../helpers/app_fonts.dart';
 
 // ---------------------------------------------------------------------------
 // Stub notifier — lets tests pre-seed [ImportState] without the real use case.
@@ -91,7 +94,10 @@ Widget _wrap(_StubImportNotifier notifier, {GoRouter? router}) {
     overrides: [
       importNotifierProvider.overrideWith(() => notifier),
     ],
-    child: MaterialApp.router(routerConfig: router ?? _router()),
+    child: MaterialApp.router(
+      theme: AppTheme.light(),
+      routerConfig: router ?? _router(),
+    ),
   );
 }
 
@@ -104,6 +110,8 @@ _StubImportNotifier _notifier(ImportState state) =>
 // ---------------------------------------------------------------------------
 
 void main() {
+  setUpAll(loadAppFonts);
+
   group('ImportScreen — idle state', () {
     testWidgets(
         'renders the format selector showing all four import sources',
@@ -138,6 +146,72 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Choose file…'), findsOneWidget);
+    });
+  });
+
+  group('ImportScreen — review', () {
+    const reviewState = ImportState(
+      phase: ImportPhase.ready,
+      rows: [
+        ImportRow(
+          sourceRowId: '1',
+          source: ImportSource.goodreads,
+          mediaType: MediaType.book,
+          rawTitle: 'The Hobbit',
+          status: ImportRowStatus.enriched,
+          enriched: MetadataResult(
+            barcode: '9780261102217',
+            barcodeType: 'isbn13',
+            title: 'The Hobbit',
+          ),
+        ),
+        ImportRow(
+          sourceRowId: '2',
+          source: ImportSource.goodreads,
+          mediaType: MediaType.book,
+          rawTitle: 'Lost book',
+          status: ImportRowStatus.notFound,
+        ),
+      ],
+    );
+
+    for (final (name, size) in [
+      ('a phone', const Size(360, 740)),
+      ('a desktop window', const Size(1280, 800)),
+    ]) {
+      // A layout mistake here only logs an error in a debug build, but leaves
+      // a grey box instead of the list and the Save button in a release one.
+      testWidgets('lists the rows and offers to save them on $name',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_wrap(_notifier(reviewState)));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('The Hobbit'), findsOneWidget);
+        expect(find.text('Lost book'), findsOneWidget);
+        expect(find.text('Save 1 item'), findsOneWidget);
+      });
+    }
+
+    testWidgets('puts the bulk actions at the right of a wide window',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_wrap(_notifier(reviewState)));
+      await tester.pumpAndSettle();
+      tester.takeException();
+
+      final counts = tester.getRect(find.text('1 not found'));
+      final action = tester.getRect(
+          find.widgetWithText(TextButton, 'Reject not-found'));
+      expect(action.center.dy, moreOrLessEquals(counts.center.dy, epsilon: 2));
+      expect(action.right, greaterThan(1200));
     });
   });
 
