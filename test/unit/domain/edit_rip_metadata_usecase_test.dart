@@ -150,6 +150,89 @@ void main() {
       verifyNever(() => mockWriter.setTags(any(), any()));
       verifyNever(() => mockRepo.updateAlbum(any()));
     });
+
+    test('leaves the database alone when no file could be written', () async {
+      when(() => mockWriter.setTags(any(), any()))
+          .thenThrow(const MetaflacWriteException('Write failed'));
+
+      await expectLater(
+        useCase.editAlbumMetadata(
+          album: testAlbum,
+          tracks: testTracks,
+          artist: 'New Artist',
+        ),
+        throwsA(isA<MetaflacWriteException>()),
+      );
+
+      verifyNever(() => mockRepo.updateAlbum(any()));
+    });
+
+    test('leaves the database alone when no tag could be removed', () async {
+      when(() => mockWriter.removeTag(any(), any()))
+          .thenThrow(const MetaflacWriteException('Write failed'));
+
+      await expectLater(
+        useCase.editAlbumMetadata(
+          album: testAlbum,
+          tracks: testTracks,
+          artist: '',
+        ),
+        throwsA(isA<MetaflacWriteException>()),
+      );
+
+      verifyNever(() => mockRepo.updateAlbum(any()));
+    });
+
+    test('updates the database when only some files could be written',
+        () async {
+      when(() => mockWriter.setTags('/music/track01.flac', any()))
+          .thenThrow(const MetaflacWriteException('Write failed'));
+
+      await expectLater(
+        useCase.editAlbumMetadata(
+          album: testAlbum,
+          tracks: testTracks,
+          artist: 'New Artist',
+        ),
+        throwsA(isA<MetaflacWriteException>()),
+      );
+
+      final updated = verify(() => mockRepo.updateAlbum(captureAny()))
+          .captured
+          .single as RipAlbum;
+      expect(updated.artist, 'New Artist');
+    });
+
+    test('updates the database when files were written only in part', () async {
+      when(() => mockWriter.removeTag(any(), any()))
+          .thenThrow(const MetaflacWriteException('Write failed'));
+
+      await expectLater(
+        useCase.editAlbumMetadata(
+          album: testAlbum,
+          tracks: testTracks,
+          artist: 'New Artist',
+          albumTitle: '',
+        ),
+        throwsA(isA<MetaflacWriteException>()),
+      );
+
+      verify(() => mockRepo.updateAlbum(any())).called(1);
+    });
+
+    test('updates the database for an album without FLAC files', () async {
+      await useCase.editAlbumMetadata(
+        album: testAlbum,
+        tracks: [
+          for (final t in testTracks)
+            t.copyWith(filePath: t.filePath.replaceAll('.flac', '.mp3')),
+        ],
+        artist: 'New Artist',
+      );
+
+      verifyNever(() => mockWriter.setTags(any(), any()));
+      verify(() => mockRepo.updateAlbum(any())).called(1);
+    });
   });
 
   group('editTrackTitle', () {
