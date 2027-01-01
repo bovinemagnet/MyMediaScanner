@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mymediascanner/app/theme/app_theme.dart';
 import 'package:mymediascanner/core/utils/metaflac_writer.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
@@ -16,6 +17,8 @@ import 'package:mymediascanner/domain/repositories/i_rip_library_repository.dart
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/batch_tag_editor_dialog.dart';
+
+import '../../helpers/contrast.dart';
 
 class _MockRepository extends Mock implements IRipLibraryRepository {}
 
@@ -119,6 +122,7 @@ void main() {
             .overrideWith((ref, path) async => files.tags[path]!),
       ],
       child: MaterialApp(
+        theme: AppTheme.dark(),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -350,7 +354,9 @@ void main() {
     await enterGenre(tester, 'Jazz');
     await tap(tester, 'Apply');
 
-    expect(find.textContaining('Failed to update 2 track(s)'), findsOneWidget);
+    final message = find.textContaining('Failed to update 2 track(s)');
+    expect(message, findsOneWidget);
+    expect(paintedContrast(tester, message), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('says when the changes could not be undone', (tester) async {

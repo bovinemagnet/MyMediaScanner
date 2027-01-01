@@ -17,6 +17,7 @@ import 'package:mymediascanner/presentation/screens/rips/widgets/playback_widget
 import 'package:mymediascanner/presentation/screens/rips/widgets/quality_widgets.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_cover_thumb.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
+import 'package:mymediascanner/presentation/widgets/failure_snack_bar.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 
 /// Dialog showing detailed information about a rip album.
@@ -80,7 +81,7 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
     // still has to be saved.
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
-    final errorColour = Theme.of(context).colorScheme.error;
+    final colours = Theme.of(context).colorScheme;
     final notifier = ref.read(ripMetadataEditNotifierProvider.notifier);
     final writer = ref.read(metaflacWriterProvider);
 
@@ -169,11 +170,9 @@ class _RipAlbumDetailDialogState extends ConsumerState<RipAlbumDetailDialog> {
     if (errors.isNotEmpty) {
       final more = errors.length - 1;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(more == 0
-              ? errors.first
-              : '${errors.first}\n(and $more more)'),
-          backgroundColor: errorColour,
+        failureSnackBar(
+          colours,
+          more == 0 ? errors.first : '${errors.first}\n(and $more more)',
         ),
       );
     }

@@ -32,6 +32,7 @@ import 'package:mymediascanner/presentation/screens/rips/widgets/rip_quality_rep
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_table_view.dart';
 import 'package:mymediascanner/presentation/widgets/empty_state.dart';
 import 'package:mymediascanner/presentation/widgets/error_state.dart';
+import 'package:mymediascanner/presentation/widgets/failure_snack_bar.dart';
 import 'package:mymediascanner/presentation/widgets/loading_indicator.dart';
 import 'package:mymediascanner/presentation/widgets/master_detail_layout.dart';
 
@@ -509,7 +510,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
     // the rest still has to be saved.
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
-    final errorColour = Theme.of(context).colorScheme.error;
+    final colours = Theme.of(context).colorScheme;
     final notifier = ref.read(ripMetadataEditNotifierProvider.notifier);
     final writer = ref.read(metaflacWriterProvider);
 
@@ -596,11 +597,9 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
     if (errors.isNotEmpty) {
       final more = errors.length - 1;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(more == 0
-              ? errors.first
-              : '${errors.first}\n(and $more more)'),
-          backgroundColor: errorColour,
+        failureSnackBar(
+          colours,
+          more == 0 ? errors.first : '${errors.first}\n(and $more more)',
         ),
       );
     }

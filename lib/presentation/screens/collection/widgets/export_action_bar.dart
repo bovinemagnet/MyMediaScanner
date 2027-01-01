@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/domain/usecases/export_collection_usecase.dart';
 import 'package:mymediascanner/presentation/providers/insights_export_provider.dart';
+import 'package:mymediascanner/presentation/widgets/failure_snack_bar.dart';
 
 /// Row of export buttons for CSV and JSON formats.
 class ExportActionBar extends ConsumerWidget {
@@ -75,6 +76,7 @@ Future<void> exportCollection(
   ExportFormat format,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final colours = Theme.of(context).colorScheme;
   final result = await ref.read(insightsExportProvider.notifier).export(format);
 
   if (result.status == ExportStatus.success) {
@@ -88,10 +90,7 @@ Future<void> exportCollection(
     );
   } else if (result.status == ExportStatus.error) {
     messenger.showSnackBar(
-      SnackBar(
-        content: Text('Export failed: ${result.error}'),
-        backgroundColor: Colors.red,
-      ),
+      failureSnackBar(colours, 'Export failed: ${result.error}'),
     );
   }
 }

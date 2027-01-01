@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mymediascanner/app/theme/app_theme.dart';
 import 'package:mymediascanner/core/utils/metaflac_writer.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/presentation/providers/audio_player_provider.dart';
@@ -20,6 +21,8 @@ import 'package:mymediascanner/presentation/providers/database_provider.dart';
 import 'package:mymediascanner/presentation/providers/rip_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/rip_library_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/contrast.dart';
 
 class _MockWriter extends Mock implements MetaflacWriter {}
 
@@ -68,7 +71,10 @@ void main() {
         currentTrackIndexProvider.overrideWith((ref) => const Stream.empty()),
         albumCoverArtProvider.overrideWith((ref, id) async => null),
       ],
-      child: const MaterialApp(home: Scaffold(body: RipLibraryView())),
+      child: MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(body: RipLibraryView()),
+      ),
     ));
     await tester.pumpAndSettle();
   }
@@ -117,6 +123,7 @@ void main() {
         await save(tester);
 
         expect(message, findsOneWidget);
+        expect(paintedContrast(tester, message), greaterThanOrEqualTo(4.5));
         expect(saveButton, findsOneWidget);
         verify(() => writer.setTags('/a/1.flac', {'TITLE': 'New one'}))
             .called(1);
