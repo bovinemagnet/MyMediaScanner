@@ -181,7 +181,8 @@ void main() {
         affectedAlbumCount: 1,
       );
 
-      await notifier.undoChanges();
+      await notifier
+          .undoChanges(container.read(batchMetadataEditProvider));
 
       final state = container.read(batchMetadataEditProvider);
       expect(state.error, isNull);
@@ -207,7 +208,8 @@ void main() {
         affectedAlbumCount: 1,
       );
 
-      await notifier.undoChanges();
+      await notifier
+          .undoChanges(container.read(batchMetadataEditProvider));
 
       verify(() => mockWriter.setTags('/music/a.flac', {'GENRE': 'Pop'}))
           .called(1);

@@ -59,6 +59,9 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
   /// Every track of the selected albums, including those of albums that
   /// haven't been on screen.
   Future<List<RipTrack>> _loadTracks() async {
+    // Another edit may still be writing to the same files.
+    await ref.read(batchMetadataEditProvider.notifier).written;
+    if (!mounted) return const [];
     final byAlbum = await Future.wait([
       for (final album in _selectedAlbums)
         ref.read(ripTracksProvider(album.id).future),

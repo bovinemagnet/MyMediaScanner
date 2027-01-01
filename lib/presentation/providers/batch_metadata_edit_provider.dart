@@ -49,10 +49,18 @@ sealed class BatchMetadataEditState with _$BatchMetadataEditState {
 
 /// Notifier managing the batch metadata edit lifecycle.
 class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
+  Future<void> _writing = Future.value();
+
   @override
   BatchMetadataEditState build() => const BatchMetadataEditState();
 
+  /// Completes once no changes are being applied or undone.
+  Future<void> get written => _writing;
+
   /// Prepares a batch edit with the given pending changes and original values.
+  ///
+  /// Wait for [written] first, before reading the original values: this
+  /// replaces the changes being applied.
   ///
   /// Transitions to [BatchEditStatus.previewing] so the UI can show a preview
   /// before committing.
@@ -96,8 +104,12 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
   /// Uses [EditRipMetadataUseCase] (via [MetaflacWriter]) to write tags.
   /// Transitions to [BatchEditStatus.applied] on success, or
   /// [BatchEditStatus.error] if any writes fail.
-  Future<void> applyChanges() async {
-    if (state.status == BatchEditStatus.applying) return;
+  Future<void> applyChanges() {
+    if (state.status == BatchEditStatus.applying) return _writing;
+    return _writing = _applyChanges();
+  }
+
+  Future<void> _applyChanges() async {
     markApplying();
 
     try {
@@ -184,15 +196,23 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
     }
   }
 
-  /// Undoes the applied changes by re-writing the original values.
-  Future<void> undoChanges() async {
-    if (state.originalValues.isEmpty) return;
+  /// Undoes [edit], as it was once applied, by re-writing its original values.
+  ///
+  /// Not simply the current state, as another edit may have been prepared
+  /// since.
+  Future<void> undoChanges(BatchMetadataEditState edit) {
+    if (state.status == BatchEditStatus.applying) return _writing;
+    return _writing = _undoChanges(edit);
+  }
+
+  Future<void> _undoChanges(BatchMetadataEditState edit) async {
+    if (edit.originalValues.isEmpty) return;
     markApplying();
 
     try {
       final errors = <String>[];
       final artists = _AlbumArtists();
-      final originalArtists = state.originalArtists;
+      final originalArtists = edit.originalArtists;
       final useCase = EditRipMetadataUseCase(
         repository: ref.read(ripLibraryRepositoryProvider),
         writer: ref.read(metaflacWriterProvider),
@@ -211,7 +231,7 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         }
       }
 
-      for (final entry in state.originalValues.entries) {
+      for (final entry in edit.originalValues.entries) {
         final trackId = entry.key;
         final origTags = entry.value;
 
@@ -241,7 +261,7 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
               }
 
               // Tags the file didn't have before.
-              final added = state.pendingChanges[trackId]?.keys
+              final added = edit.pendingChanges[trackId]?.keys
                       .where((key) => !origTags.containsKey(key))
                       .toList() ??
                   const [];
