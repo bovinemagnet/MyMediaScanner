@@ -35,22 +35,48 @@ Future<void> closeAndApplyBatchTags(BuildContext context) async {
   showFailure();
   final state = container.read(batchMetadataEditProvider);
   if (state.status != BatchEditStatus.applied) return;
-  messenger.showSnackBar(
+
+  // The message goes as soon as another edit is applied, as undoing this one
+  // after that could undo part of the other. Only a message on screen can be
+  // closed, so one still waiting its turn is closed when it appears.
+  late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> message;
+  var visible = false;
+  var superseded = false;
+  void closeIfSuperseded() {
+    if (visible && superseded) message.close();
+  }
+
+  final nextEdit = container.listen(batchMetadataEditProvider, (_, next) {
+    if (next.status != BatchEditStatus.applying) return;
+    superseded = true;
+    closeIfSuperseded();
+  });
+  message = messenger.showSnackBar(
     SnackBar(
       content: Text(
         'Tags updated on ${state.affectedTrackCount} tracks '
         'across ${state.affectedAlbumCount} albums.',
       ),
       duration: const Duration(seconds: 30),
+      // By default a message with an action stays until it is used, and every
+      // later message waits behind it.
+      persist: false,
+      onVisible: () {
+        visible = true;
+        closeIfSuperseded();
+      },
       action: SnackBarAction(
         label: 'Undo',
         onPressed: () async {
-          await notifier.undoChanges();
+          nextEdit.close();
+          await notifier.undoChanges(state);
           showFailure();
         },
       ),
     ),
   );
+  await message.closed;
+  nextEdit.close();
 }
 
 /// Shows a summary of which tags will change (old → new) across the selected

@@ -26,10 +26,11 @@ class _FakeFiles implements MetaflacWriter {
   final Map<String, Map<String, String>> tags;
   bool broken = false;
   int writes = 0;
+  Duration writeTime = const Duration(milliseconds: 300);
 
   @override
   Future<void> setTags(String filePath, Map<String, String> changes) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(writeTime);
     if (broken) throw const MetaflacWriteException('disk full');
     writes++;
     tags[filePath] = {...tags[filePath]!, ...changes};
@@ -37,7 +38,7 @@ class _FakeFiles implements MetaflacWriter {
 
   @override
   Future<void> removeTag(String filePath, String tagKey) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(writeTime);
     if (broken) throw const MetaflacWriteException('disk full');
     tags[filePath] = {...tags[filePath]!}..remove(tagKey);
   }
@@ -204,6 +205,103 @@ void main() {
 
     expect(files.tags['/a/1.flac'], {'GENRE': 'Jazz'});
     expect(files.tags['/b/1.flac'], {'GENRE': 'Jazz'});
+  });
+
+  testWidgets('undoes the edit it was shown for, not one only previewed',
+      (tester) async {
+    await pumpApp(tester);
+    await enterGenre(tester, 'Jazz');
+    await tap(tester, 'Apply');
+    await enterGenre(tester, 'Blues');
+    await tap(tester, 'Preview Changes');
+    await tap(tester, 'Back');
+    await tap(tester, 'Undo');
+
+    expect(files.tags['/a/1.flac'], {'GENRE': 'Pop'});
+    expect(files.tags['/b/1.flac'], isEmpty);
+  });
+
+  testWidgets('offers to undo only the last edit', (tester) async {
+    await pumpApp(tester);
+    await enterGenre(tester, 'Jazz');
+    await tap(tester, 'Apply');
+    await enterGenre(tester, 'Blues');
+    await tap(tester, 'Apply');
+    await tap(tester, 'Undo');
+
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('offers it even if the message before was waiting its turn',
+      (tester) async {
+    await pumpApp(tester);
+    ScaffoldMessenger.of(tester.element(find.text('Open'))).showSnackBar(
+        const SnackBar(
+            content: Text('Other'), duration: Duration(seconds: 6)));
+    await enterGenre(tester, 'Jazz');
+    await tap(tester, 'Apply');
+    await enterGenre(tester, 'Blues');
+    await tap(tester, 'Apply');
+    expect(find.text('Other'), findsOneWidget);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tap(tester, 'Undo');
+
+    expect(files.tags['/a/1.flac'], {'GENRE': 'Jazz'});
+    expect(find.text('Undo'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('can be undone for 30 seconds', (tester) async {
+    await pumpApp(tester);
+    await enterGenre(tester, 'Jazz');
+    await tap(tester, 'Apply');
+    await tester.pump(const Duration(seconds: 27));
+    expect(find.text(updated), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text(updated), findsNothing);
+  });
+
+  testWidgets('waits for the edit before to be written', (tester) async {
+    await pumpApp(tester);
+    files.writeTime = const Duration(seconds: 2);
+    await enterGenre(tester, 'Jazz');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await enterGenre(tester, 'Blues');
+    await tester.tap(find.text('Apply'));
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(files.tags['/a/1.flac'], {'GENRE': 'Blues'});
+    expect(files.tags['/b/1.flac'], {'GENRE': 'Blues'});
+    files.writeTime = Duration.zero;
+    await tap(tester, 'Undo');
+
+    expect(files.tags['/a/1.flac'], {'GENRE': 'Jazz'});
+    expect(files.tags['/b/1.flac'], {'GENRE': 'Jazz'});
+  });
+
+  testWidgets('can be cancelled while it waits', (tester) async {
+    await pumpApp(tester);
+    files.writeTime = const Duration(seconds: 2);
+    await enterGenre(tester, 'Jazz');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await enterGenre(tester, 'Blues');
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(tester.takeException(), isNull);
+    expect(files.tags['/b/1.flac'], {'GENRE': 'Jazz'});
+    expect(find.text(updated), findsOneWidget);
   });
 
   testWidgets('goes back to the tags in the file, not those read earlier',

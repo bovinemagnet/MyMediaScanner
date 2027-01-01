@@ -88,7 +88,8 @@ void main() {
   }
 
   Future<void> undo() =>
-      container.read(batchMetadataEditProvider.notifier).undoChanges();
+      container.read(batchMetadataEditProvider.notifier)
+          .undoChanges(container.read(batchMetadataEditProvider));
 
   void failOn(String path) {
     when(() => writer.setTags(path, any())).thenThrow(Exception('disk full'));
