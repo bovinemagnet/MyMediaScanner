@@ -25,8 +25,9 @@ class EditRipMetadataUseCase {
   /// Edit album-level metadata (artist, album title).
   ///
   /// Updates ALBUMARTIST and ALBUM Vorbis Comment tags on every FLAC track
-  /// file in the album, then updates the database record. Collects errors
-  /// from individual file writes and throws a summary if any failed.
+  /// file in the album, then updates the database record, unless none of the
+  /// files could be written. Collects errors from individual file writes and
+  /// throws a summary if any failed.
   Future<void> editAlbumMetadata({
     required RipAlbum album,
     required List<RipTrack> tracks,
@@ -58,27 +59,33 @@ class EditRipMetadataUseCase {
         tracks.where((t) => t.filePath.toLowerCase().endsWith('.flac'));
 
     final errors = <String>[];
+    var anyWritten = false;
     for (final track in flacTracks) {
       try {
         if (tags.isNotEmpty) {
           await _writer.setTags(track.filePath, tags);
+          anyWritten = true;
         }
         for (final key in removals) {
           await _writer.removeTag(track.filePath, key);
+          anyWritten = true;
         }
       } catch (e) {
         errors.add('${track.filePath}: $e');
       }
     }
 
-    // Update DB even if some files failed (partial success).
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await _repository.updateAlbum(album.copyWith(
-      artist: artist?.isEmpty == true ? null : artist ?? album.artist,
-      albumTitle:
-          albumTitle?.isEmpty == true ? null : albumTitle ?? album.albumTitle,
-      updatedAt: now,
-    ));
+    // Update DB even if some files failed (partial success), but not if all
+    // did: it would then show details that none of the files have.
+    if (errors.isEmpty || anyWritten) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await _repository.updateAlbum(album.copyWith(
+        artist: artist?.isEmpty == true ? null : artist ?? album.artist,
+        albumTitle:
+            albumTitle?.isEmpty == true ? null : albumTitle ?? album.albumTitle,
+        updatedAt: now,
+      ));
+    }
 
     if (errors.isNotEmpty) {
       throw MetaflacWriteException(

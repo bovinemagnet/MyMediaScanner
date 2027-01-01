@@ -165,6 +165,29 @@ void main() {
         expect(a.artist, 'Artist a');
       }, variant: desktop);
 
+      testWidgets('keeps the old details when no file could be written',
+          (tester) async {
+        await pumpView(tester, size);
+        await open(tester, 'a');
+        await edit(tester);
+        failOn('ALBUMARTIST');
+        await tester.enterText(field.at(0), 'New artist');
+        await save(tester);
+        expect(message, findsOneWidget);
+
+        final a = await (db.select(db.ripAlbumsTable)
+              ..where((t) => t.id.equals('a')))
+            .getSingle();
+        expect(a.artist, 'Artist a');
+        await tester.tap(find.text('Discard'));
+        await tester.pumpAndSettle();
+        // The side panel and the cards show it in capitals.
+        expect(find.textContaining(RegExp('new artist', caseSensitive: false)),
+            findsNothing);
+        expect(find.textContaining(RegExp('artist a', caseSensitive: false)),
+            findsWidgets);
+      }, variant: desktop);
+
       testWidgets('does not report an earlier failure again', (tester) async {
         await pumpView(tester, size);
         await open(tester, 'a');
