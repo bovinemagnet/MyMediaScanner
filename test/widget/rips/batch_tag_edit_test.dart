@@ -64,8 +64,15 @@ const _albums = [
 
 void main() {
   late _FakeFiles files;
+  late Map<String, RipAlbum> library;
+
+  setUpAll(() {
+    registerFallbackValue(_albums.first);
+    registerFallbackValue(() async {});
+  });
 
   setUp(() {
+    library = {for (final album in _albums) album.id: album};
     files = _FakeFiles({
       '/a/1.flac': {'GENRE': 'Pop'},
       '/b/1.flac': {},
@@ -74,7 +81,14 @@ void main() {
 
   Future<void> pumpApp(WidgetTester tester) async {
     final repo = _MockRepository();
-    when(repo.getAllNonDeleted).thenAnswer((_) async => _albums);
+    when(repo.getAllNonDeleted)
+        .thenAnswer((_) async => library.values.toList());
+    when(() => repo.runInTransaction(any())).thenAnswer((i) =>
+        (i.positionalArguments.first as Future<void> Function())());
+    when(() => repo.updateAlbum(any())).thenAnswer((i) async {
+      final album = i.positionalArguments.first as RipAlbum;
+      library[album.id] = album;
+    });
     when(() => repo.getTracksForAlbum(any())).thenAnswer((i) async {
       final id = i.positionalArguments.first as String;
       return [
@@ -144,6 +158,24 @@ void main() {
     expect(files.tags['/a/1.flac'], {'GENRE': 'Pop'});
     expect(files.tags['/b/1.flac'], isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('changes the album artist in the library too, and back',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Album Artist'), 'Nina');
+    await tap(tester, 'Apply');
+
+    expect(files.tags['/b/1.flac'], {'ALBUMARTIST': 'Nina'});
+    expect(library.values.map((a) => a.artist), ['Nina', 'Nina']);
+
+    await tap(tester, 'Undo');
+
+    expect(files.tags['/b/1.flac'], isEmpty);
+    expect(library.values.map((a) => a.artist), [null, null]);
   });
 
   testWidgets('applies from the preview, and can be undone', (tester) async {
