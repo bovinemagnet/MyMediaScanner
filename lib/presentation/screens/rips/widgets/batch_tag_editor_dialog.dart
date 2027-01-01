@@ -40,6 +40,9 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
   /// Whether the tags of the selected albums are being read or written.
   bool _busy = false;
 
+  /// Whether that has to wait for an earlier edit.
+  bool _waiting = false;
+
   @override
   void dispose() {
     _genreController.dispose();
@@ -60,8 +63,13 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
   /// haven't been on screen.
   Future<List<RipTrack>> _loadTracks() async {
     // Another edit may still be writing to the same files.
-    await ref.read(batchMetadataEditProvider.notifier).written;
-    if (!mounted) return const [];
+    if (ref.read(batchMetadataEditProvider).status ==
+        BatchEditStatus.applying) {
+      setState(() => _waiting = true);
+      await ref.read(batchMetadataEditProvider.notifier).written;
+      if (!mounted) return const [];
+      setState(() => _waiting = false);
+    }
     final byAlbum = await Future.wait([
       for (final album in _selectedAlbums)
         ref.read(ripTracksProvider(album.id).future),
@@ -93,20 +101,22 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
     return tags;
   }
 
-  Future<void> _openPreview() async {
+  /// Prepares the changes typed in, for every selected track. Returns false,
+  /// having said why, if there is nothing to change.
+  Future<bool> _prepare({required String verb}) async {
     final tagChanges = _buildTagChanges();
     if (tagChanges.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Enter at least one tag value to preview.')),
+        SnackBar(content: Text('Enter at least one tag value to $verb.')),
       );
-      return;
+      return false;
     }
 
     // Collect all track IDs and build pending changes map.
     final pendingChanges = <String, Map<String, String>>{};
     final originalValues = <String, Map<String, String>>{};
     final readFailures = <String>[];
+    final writtenAlbums = <String>[];
 
     for (final track in await _loadTracks()) {
       try {
@@ -116,73 +126,27 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
         // Now we collect the failure and continue with the rest.
         final currentTags = await ref
             .refresh(trackRawTagsProvider(track.filePath).future);
-        pendingChanges[track.id] = Map<String, String>.from(tagChanges);
+        final isFlac = track.filePath.toLowerCase().endsWith('.flac');
+        // Tags aren't written to MP3s, but their album gets its new artist in
+        // the library.
+        final changes = {
+          for (final MapEntry(:key, :value) in tagChanges.entries)
+            if (isFlac || key == 'ALBUMARTIST') key: value,
+        };
+        pendingChanges[track.id] = changes;
         originalValues[track.id] = {
-          for (final key in tagChanges.keys)
+          for (final key in changes.keys)
             if (currentTags.containsKey(key)) key: currentTags[key]!,
         };
+        if (isFlac) writtenAlbums.add(track.ripAlbumId);
       } on Object catch (e) {
         readFailures.add('${track.filePath}: $e');
       }
     }
 
-    if (!mounted) return;
-    if (readFailures.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-          readFailures.length == 1
-              ? 'Could not read tags from 1 track — preview will skip it.'
-              : 'Could not read tags from ${readFailures.length} tracks — '
-                  'preview will skip them.',
-        ),
-        duration: const Duration(seconds: 4),
-      ));
-    }
-
-    ref.read(batchMetadataEditProvider.notifier).prepareBatchEdit(
-          pendingChanges: pendingChanges,
-          originalValues: originalValues,
-          affectedTrackCount: pendingChanges.length,
-          affectedAlbumCount: _selectedAlbums.length,
-        );
-
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    await showDialog<void>(
-      context: context,
-      builder: (_) => const BatchTagPreviewDialog(),
-    );
-  }
-
-  Future<void> _applyDirectly() async {
-    final tagChanges = _buildTagChanges();
-    if (tagChanges.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Enter at least one tag value to apply.')),
-      );
-      return;
-    }
-
-    final pendingChanges = <String, Map<String, String>>{};
-    final originalValues = <String, Map<String, String>>{};
-    final readFailures = <String>[];
-
-    for (final track in await _loadTracks()) {
-      try {
-        final currentTags = await ref
-            .refresh(trackRawTagsProvider(track.filePath).future);
-        pendingChanges[track.id] = Map<String, String>.from(tagChanges);
-        originalValues[track.id] = {
-          for (final key in tagChanges.keys)
-            if (currentTags.containsKey(key)) key: currentTags[key]!,
-        };
-      } on Object catch (e) {
-        readFailures.add('${track.filePath}: $e');
-      }
-    }
-
-    if (!mounted) return;
+    if (!mounted) return false;
+    final nothingToChange =
+        pendingChanges.values.every((changes) => changes.isEmpty);
     if (readFailures.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
@@ -193,16 +157,34 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
         ),
         duration: const Duration(seconds: 4),
       ));
+    } else if (nothingToChange) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+            'Nothing to change: tags are only written to FLAC files.'),
+      ));
     }
+    if (nothingToChange) return false;
 
     ref.read(batchMetadataEditProvider.notifier).prepareBatchEdit(
           pendingChanges: pendingChanges,
           originalValues: originalValues,
-          affectedTrackCount: pendingChanges.length,
-          affectedAlbumCount: _selectedAlbums.length,
+          affectedTrackCount: writtenAlbums.length,
+          affectedAlbumCount: writtenAlbums.toSet().length,
         );
+    return true;
+  }
 
-    if (!mounted) return;
+  Future<void> _openPreview() async {
+    if (!await _prepare(verb: 'preview') || !mounted) return;
+    Navigator.of(context).pop();
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const BatchTagPreviewDialog(),
+    );
+  }
+
+  Future<void> _applyDirectly() async {
+    if (!await _prepare(verb: 'apply') || !mounted) return;
     await closeAndApplyBatchTags(context);
   }
 
@@ -222,7 +204,9 @@ class _BatchTagEditorDialogState extends ConsumerState<BatchTagEditorDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Leave blank to keep existing values.',
+              _waiting
+                  ? 'Waiting for the changes before these to be written…'
+                  : 'Leave blank to keep existing values.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

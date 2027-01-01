@@ -18,6 +18,7 @@ import 'package:mymediascanner/presentation/providers/rip_view_mode_provider.dar
 import 'package:mymediascanner/presentation/providers/queue_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/batch_analysis_panel.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/batch_tag_editor_dialog.dart';
+import 'package:mymediascanner/presentation/screens/rips/widgets/batch_tag_progress.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/playback_widgets.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/quality_widgets.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/queue_panel.dart';
@@ -222,6 +223,7 @@ class _RipLibraryViewState extends ConsumerState<RipLibraryView> {
             onCancel: () =>
                 ref.read(albumSelectionProvider.notifier).clear(),
           ),
+        const BatchTagProgress(),
         // Batch analysis progress panel
         const BatchAnalysisPanel(),
         Expanded(

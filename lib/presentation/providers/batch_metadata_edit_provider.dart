@@ -26,6 +26,11 @@ sealed class BatchMetadataEditState with _$BatchMetadataEditState {
     /// Current lifecycle status.
     @Default(BatchEditStatus.idle) BatchEditStatus status,
 
+    /// How many of the tracks whose files are to be written have been dealt
+    /// with, while status is [BatchEditStatus.applying]. Null until the
+    /// tracks have been looked up.
+    ({int done, int total})? progress,
+
     /// Map of trackId → (tagKey → newValue) for changes to be applied.
     @Default({}) Map<String, Map<String, String>> pendingChanges,
 
@@ -36,10 +41,11 @@ sealed class BatchMetadataEditState with _$BatchMetadataEditState {
     /// the albums whose artist they changed.
     @Default({}) Map<String, String?> originalArtists,
 
-    /// Number of individual tracks affected.
+    /// Number of tracks whose files are changed. Tags aren't written to MP3s,
+    /// so those among [pendingChanges] are not counted.
     @Default(0) int affectedTrackCount,
 
-    /// Number of albums affected.
+    /// Number of albums those tracks belong to.
     @Default(0) int affectedAlbumCount,
 
     /// Error message if status is [BatchEditStatus.error].
@@ -86,7 +92,11 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
 
   /// Marks the operation as in progress.
   void markApplying() {
-    state = state.copyWith(status: BatchEditStatus.applying, error: null);
+    state = state.copyWith(
+      status: BatchEditStatus.applying,
+      progress: null,
+      error: null,
+    );
   }
 
   /// Marks the operation as successfully applied.
@@ -135,6 +145,8 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
 
       final errors = <String>[];
       final artists = _AlbumArtists();
+      final files = _FileProgress(state.pendingChanges.keys, trackLookup);
+      state = state.copyWith(progress: files.progress);
 
       for (final entry in state.pendingChanges.entries) {
         final trackId = entry.key;
@@ -174,6 +186,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         } catch (e) {
           artists.failed(trackLookup[trackId]);
           errors.add('$trackId: $e');
+        } finally {
+          files.finished(trackId);
+          state = state.copyWith(progress: files.progress);
         }
       }
 
@@ -231,6 +246,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         }
       }
 
+      final files = _FileProgress(edit.originalValues.keys, trackLookup);
+      state = state.copyWith(progress: files.progress);
+
       for (final entry in edit.originalValues.entries) {
         final trackId = entry.key;
         final origTags = entry.value;
@@ -277,6 +295,9 @@ class BatchMetadataEditNotifier extends Notifier<BatchMetadataEditState> {
         } catch (e) {
           artists.failed(trackLookup[trackId]);
           errors.add('$trackId: $e');
+        } finally {
+          files.finished(trackId);
+          state = state.copyWith(progress: files.progress);
         }
       }
 
@@ -347,6 +368,26 @@ class _AlbumArtists {
         for (final MapEntry(key: id, value: artist) in _artists.entries)
           if (_written.contains(id) || !_failed.contains(id)) id: artist,
       };
+}
+
+/// Counts the tracks whose files are written, which MP3s are not.
+class _FileProgress {
+  _FileProgress(Iterable<String> trackIds, Map<String, RipTrack> tracks)
+      : _left = {
+          for (final id in trackIds)
+            if (tracks[id]?.filePath.toLowerCase().endsWith('.flac') ?? false)
+              id,
+        } {
+    _total = _left.length;
+  }
+
+  final Set<String> _left;
+  late final int _total;
+
+  void finished(String trackId) => _left.remove(trackId);
+
+  ({int done, int total}) get progress =>
+      (done: _total - _left.length, total: _total);
 }
 
 /// Provider for the batch metadata edit state and notifier.

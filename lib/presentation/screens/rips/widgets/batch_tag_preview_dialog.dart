@@ -8,6 +8,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/presentation/providers/batch_metadata_edit_provider.dart';
 
+String _count(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';
+
+/// Says which of the files in [edit] are left alone, or null if none are.
+String? _skippedNote(BatchMetadataEditState edit, {required bool applied}) {
+  final skipped = edit.pendingChanges.length - edit.affectedTrackCount;
+  if (skipped == 0) return null;
+  final one = skipped == 1;
+  final left = switch ((applied, one)) {
+    (true, true) => 'was left as it was',
+    (true, false) => 'were left as they were',
+    (false, true) => 'will be left as it is',
+    (false, false) => 'will be left as they are',
+  };
+  return '${_count(skipped, 'MP3 file')} $left: '
+      'tags are only written to FLAC files.';
+}
+
 /// Closes the dialog that [context] belongs to, writes the prepared tag
 /// changes, and says how that went, with a way to undo them.
 ///
@@ -54,8 +71,14 @@ Future<void> closeAndApplyBatchTags(BuildContext context) async {
   message = messenger.showSnackBar(
     SnackBar(
       content: Text(
-        'Tags updated on ${state.affectedTrackCount} tracks '
-        'across ${state.affectedAlbumCount} albums.',
+        [
+          if (state.affectedTrackCount == 0)
+            'Album artist changed in the library only.'
+          else
+            'Tags updated on ${_count(state.affectedTrackCount, 'track')} '
+                'across ${_count(state.affectedAlbumCount, 'album')}.',
+          ?_skippedNote(state, applied: true),
+        ].join(' '),
       ),
       duration: const Duration(seconds: 30),
       // By default a message with an action stays until it is used, and every
@@ -88,6 +111,8 @@ class BatchTagPreviewDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(batchMetadataEditProvider);
     final theme = Theme.of(context);
+    final tracks = _count(state.affectedTrackCount, 'track');
+    final skippedNote = _skippedNote(state, applied: false);
 
     // Collect unique tag keys being changed.
     final changedTagKeys = <String>{};
@@ -115,10 +140,10 @@ class BatchTagPreviewDialog extends ConsumerWidget {
 
     return AlertDialog(
       title: Text(
-        'Preview — ${state.affectedAlbumCount} '
-        'Album${state.affectedAlbumCount == 1 ? '' : 's'} '
-        '(${state.affectedTrackCount} '
-        'track${state.affectedTrackCount == 1 ? '' : 's'})',
+        state.affectedTrackCount == 0
+            ? 'Preview'
+            : 'Preview — ${_count(state.affectedAlbumCount, 'Album')} '
+                '($tracks)',
       ),
       content: SizedBox(
         width: 480,
@@ -129,9 +154,10 @@ class BatchTagPreviewDialog extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'The following tags will be written to all '
-                    '${state.affectedTrackCount} selected '
-                    'track${state.affectedTrackCount == 1 ? '' : 's'}:',
+                    state.affectedTrackCount == 0
+                        ? 'The album artist will be changed in the library '
+                            'only:'
+                        : 'The following tags will be written to $tracks:',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -147,6 +173,10 @@ class BatchTagPreviewDialog extends ConsumerWidget {
                       ),
                     );
                   }),
+                  if (skippedNote != null) ...[
+                    Text(skippedNote, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 8),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     'An undo option will be available for 30 seconds after applying.',
