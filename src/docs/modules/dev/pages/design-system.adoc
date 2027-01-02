@@ -130,6 +130,11 @@ final ext = Theme.of(context).extension<AppDesignExtension>()!;
 // Use ext.ctaGradient, ext.glassOpacity, etc.
 ----
 
+The `accentText` token is the theme's accent for text and icons: the primary colour where that is readable, otherwise a darker or lighter version of it, reaching a WCAG contrast of 4.5:1 on every surface of its theme.
+Use `accentTextColour(context)` for accent text and icons; `colorScheme.primary` is for fills, borders, progress bars and charts only.
+Likewise, `statusTextColour(context, colour)` adjusts a status or media type colour used as text or an icon, and `textColourOn(fill)` picks black or white text for a solid coloured label.
+A new theme must supply `accentText`: `test/widget/readable_colours_test.dart` checks it for every theme listed in `test/helpers/app_themes.dart`, and `test/widget/accent_text_contrast_test.dart` runs the app and fails if a screen uses the primary for text or icons that are too faint.
+
 == Theme Source Files
 
 Theme logic is split across four files, all located in `lib/app/theme/`:

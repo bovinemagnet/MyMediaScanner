@@ -6,6 +6,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/core/utils/system_save_dialog.dart';
 import 'package:mymediascanner/data/services/backup_service.dart';
@@ -68,7 +69,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 child: Text(
                   _statusMessage!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.primary,
+                    color: accentTextColour(context),
                   ),
                 ),
               ),

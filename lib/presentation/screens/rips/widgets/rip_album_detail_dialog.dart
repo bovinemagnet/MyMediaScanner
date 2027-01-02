@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
@@ -681,7 +682,7 @@ class _TrackTileState extends ConsumerState<_TrackTile> {
           ListTile(
             dense: true,
             leading: isThisTrackPlaying
-                ? Icon(Icons.volume_up, color: colors.primary, size: 20)
+                ? Icon(Icons.volume_up, color: accentTextColour(context), size: 20)
                 : QualityIcon(track: track),
             title: Text(
               track.title ?? 'Track ${track.trackNumber}',
@@ -689,7 +690,7 @@ class _TrackTileState extends ConsumerState<_TrackTile> {
                 fontWeight: track.title != null ? FontWeight.w500 : null,
                 fontStyle: track.title == null ? FontStyle.italic : null,
                 color: isThisTrackPlaying
-                    ? colors.primary
+                    ? accentTextColour(context)
                     : (track.title == null ? colors.onSurfaceVariant : null),
               ),
             ),

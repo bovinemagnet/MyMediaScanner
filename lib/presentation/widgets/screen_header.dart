@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 
 /// Inline screen header used on desktop in place of [AppBar].
 ///
@@ -52,7 +53,7 @@ class ScreenHeader extends StatelessWidget {
                       Text(
                         eyebrow!,
                         style: AppTypography.monoLabel(
-                          color: colors.primary,
+                          color: accentTextColour(context),
                           letterSpacing: 2.4,
                           fontSize: 11,
                         ),

@@ -88,7 +88,7 @@ class _CurrentValueSectionState extends ConsumerState<CurrentValueSection> {
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: currentValue != null
-                        ? colors.primary
+                        ? accentTextColour(context)
                         : colors.onSurfaceVariant,
                   ),
                 ),

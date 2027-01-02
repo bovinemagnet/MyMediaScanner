@@ -7,6 +7,7 @@ import 'package:mymediascanner/app/theme/app_colors.dart';
 /// ghost-border tokens that Material's [ColorScheme] does not cover.
 class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
   const AppDesignExtension({
+    required this.accentText,
     required this.ghostBorderColor,
     required this.gradientPrimary,
     required this.glassOpacity,
@@ -16,6 +17,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
   });
 
   factory AppDesignExtension.light() => AppDesignExtension(
+        accentText: AppColors.lightAccentText,
         ghostBorderColor:
             AppColors.lightOutlineVariant.withValues(alpha: 0.15),
         gradientPrimary: const LinearGradient(
@@ -35,6 +37,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
       );
 
   factory AppDesignExtension.dark() => AppDesignExtension(
+        accentText: AppColors.darkPrimary,
         ghostBorderColor:
             AppColors.darkOutlineVariant.withValues(alpha: 0.15),
         gradientPrimary: const LinearGradient(
@@ -55,6 +58,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Warm-neutral Popcorn light tuning.
   factory AppDesignExtension.popcornLight() => AppDesignExtension(
+        accentText: AppColors.popcornAccentText,
         ghostBorderColor:
             AppColors.popcornOutlineVariant.withValues(alpha: 0.35),
         gradientPrimary: const LinearGradient(
@@ -75,6 +79,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Warm-charcoal Popcorn dark tuning.
   factory AppDesignExtension.popcornDark() => AppDesignExtension(
+        accentText: AppColors.popcornDarkPrimary,
         ghostBorderColor:
             AppColors.popcornDarkOutlineVariant.withValues(alpha: 0.45),
         gradientPrimary: const LinearGradient(
@@ -98,6 +103,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Kinetic dark: electric green on near-black.
   factory AppDesignExtension.kineticDark() => AppDesignExtension(
+        accentText: AppColors.kineticDarkPrimary,
         ghostBorderColor:
             AppColors.kineticDarkOutlineVariant.withValues(alpha: 0.20),
         gradientPrimary: const LinearGradient(
@@ -121,6 +127,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Kinetic light: mint-green on sage.
   factory AppDesignExtension.kineticLight() => AppDesignExtension(
+        accentText: AppColors.kineticLightAccentText,
         ghostBorderColor:
             AppColors.kineticLightOutlineVariant.withValues(alpha: 0.20),
         gradientPrimary: const LinearGradient(
@@ -144,6 +151,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Vault dark: warm brass on espresso.
   factory AppDesignExtension.vaultDark() => AppDesignExtension(
+        accentText: AppColors.vaultDarkPrimary,
         ghostBorderColor:
             AppColors.vaultDarkOutlineVariant.withValues(alpha: 0.25),
         gradientPrimary: const LinearGradient(
@@ -167,6 +175,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Vault light: amber-brown on parchment.
   factory AppDesignExtension.vaultLight() => AppDesignExtension(
+        accentText: AppColors.vaultLightAccentText,
         ghostBorderColor:
             AppColors.vaultLightOutlineVariant.withValues(alpha: 0.35),
         gradientPrimary: const LinearGradient(
@@ -190,6 +199,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Index dark: cobalt on deep navy.
   factory AppDesignExtension.indexDark() => AppDesignExtension(
+        accentText: AppColors.indexDarkAccentText,
         ghostBorderColor:
             AppColors.indexDarkOutlineVariant.withValues(alpha: 0.25),
         gradientPrimary: const LinearGradient(
@@ -213,6 +223,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   /// Index light: deep cobalt on cool blue-grey.
   factory AppDesignExtension.indexLight() => AppDesignExtension(
+        accentText: AppColors.indexLightPrimary,
         ghostBorderColor:
             AppColors.indexLightOutlineVariant.withValues(alpha: 0.20),
         gradientPrimary: const LinearGradient(
@@ -233,6 +244,10 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
         sidebarActiveBackground:
             AppColors.indexLightPrimary.withValues(alpha: 0.10),
       );
+
+  /// The accent for text and icons: the primary colour, darker or lighter where
+  /// that is too faint to read. Fills, borders and charts keep the primary.
+  final Color accentText;
 
   /// Ghost border — outline-variant at 15 % opacity.
   final Color ghostBorderColor;
@@ -256,6 +271,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
 
   @override
   AppDesignExtension copyWith({
+    Color? accentText,
     Color? ghostBorderColor,
     LinearGradient? gradientPrimary,
     double? glassOpacity,
@@ -264,6 +280,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
     Color? sidebarActiveBackground,
   }) {
     return AppDesignExtension(
+      accentText: accentText ?? this.accentText,
       ghostBorderColor: ghostBorderColor ?? this.ghostBorderColor,
       gradientPrimary: gradientPrimary ?? this.gradientPrimary,
       glassOpacity: glassOpacity ?? this.glassOpacity,
@@ -279,6 +296,7 @@ class AppDesignExtension extends ThemeExtension<AppDesignExtension> {
       covariant ThemeExtension<AppDesignExtension>? other, double t) {
     if (other is! AppDesignExtension) return this;
     return AppDesignExtension(
+      accentText: Color.lerp(accentText, other.accentText, t)!,
       ghostBorderColor:
           Color.lerp(ghostBorderColor, other.ghostBorderColor, t)!,
       gradientPrimary:

@@ -1,6 +1,7 @@
 import 'package:data_table_2/data_table_2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
 import 'package:mymediascanner/domain/entities/rip_track.dart';
@@ -181,7 +182,7 @@ class _RipTableViewState extends ConsumerState<RipTableView> {
               album.mediaItemId != null ? Icons.link : Icons.link_off,
               size: 16,
               color: album.mediaItemId != null
-                  ? Theme.of(context).colorScheme.primary
+                  ? accentTextColour(context)
                   : Theme.of(context).colorScheme.onSurfaceVariant,
             )),
           ],

@@ -4,6 +4,7 @@
 // Since: 0.0.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/presentation/screens/dashboard/widgets/random_pick_sheet.dart';
 
 class RandomPickTile extends StatelessWidget {
@@ -26,7 +27,7 @@ class RandomPickTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.casino_outlined, color: colors.primary),
+            Icon(Icons.casino_outlined, color: accentTextColour(context)),
             const SizedBox(height: 12),
             Text(
               'Pick something for me',
@@ -39,7 +40,7 @@ class RandomPickTile extends StatelessWidget {
             Text(
               'Surprise me',
               style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.primary,
+                color: accentTextColour(context),
               ),
             ),
           ],

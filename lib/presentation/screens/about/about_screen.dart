@@ -233,7 +233,7 @@ class _FeatureTile extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 18,
-              color: Theme.of(context).colorScheme.primary),
+              color: accentTextColour(context)),
           const SizedBox(width: 12),
           Expanded(
             child:

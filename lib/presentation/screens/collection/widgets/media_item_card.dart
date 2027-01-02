@@ -8,6 +8,7 @@ import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/entities/tmdb_media_type.dart';
 import 'package:mymediascanner/presentation/widgets/desktop_context_menu.dart';
 import 'package:mymediascanner/presentation/widgets/procedural_cover_placeholder.dart';
+import 'package:mymediascanner/presentation/widgets/rating_star.dart';
 import 'package:mymediascanner/presentation/widgets/tmdb_bridge_badge.dart';
 import 'package:mymediascanner/presentation/widgets/cover_decode_width.dart';
 
@@ -113,8 +114,7 @@ class MediaItemCard extends ConsumerWidget {
                             ),
                             if (item.userRating != null) ...[
                               const Spacer(),
-                              Icon(Icons.star,
-                                  size: 14, color: Colors.amber.shade700),
+                              const RatingStar(),
                               const SizedBox(width: 2),
                               Text(
                                 item.userRating!.toStringAsFixed(1),

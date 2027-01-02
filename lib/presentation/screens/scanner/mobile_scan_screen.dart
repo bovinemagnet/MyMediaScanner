@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/debug_log.dart';
 import 'package:mymediascanner/presentation/providers/batch_editor_provider.dart';
 import 'package:mymediascanner/presentation/providers/scanner_provider.dart';
@@ -419,7 +420,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
         foregroundColor: _externalScannerMode ? null : Colors.white,
         title: const Text('MyMediaScanner'),
         titleTextStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: _externalScannerMode ? colours.primary : Colors.white,
+          color: _externalScannerMode ? accentTextColour(context) : Colors.white,
           fontWeight: FontWeight.w800,
         ),
         actions: [
@@ -620,7 +621,7 @@ class _MobileScanScreenState extends ConsumerState<MobileScanScreen>
             Icon(
               Icons.bluetooth_searching,
               size: 64,
-              color: Theme.of(context).colorScheme.primary,
+              color: accentTextColour(context),
             ),
             const SizedBox(height: 24),
             Text(
@@ -712,7 +713,7 @@ class _PermissionDeniedView extends StatelessWidget {
               Icon(
                 Icons.camera_alt_outlined,
                 size: 64,
-                color: Theme.of(context).colorScheme.primary,
+                color: accentTextColour(context),
               ),
               const SizedBox(height: 24),
               Text(

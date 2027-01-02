@@ -33,7 +33,7 @@ Color? _fillOf(Widget widget) => switch (widget) {
 
 /// What is painted behind [element], going back through translucent fills to
 /// the first opaque one.
-Color _behind(Element element) {
+Color paintedBehind(Element element) {
   final fills = <Color>[];
   element.visitAncestorElements((ancestor) {
     final fill = _fillOf(ancestor.widget);
@@ -49,7 +49,7 @@ double paintedContrast(WidgetTester tester, Finder text) {
   final paragraph = text.evaluate().single.widget is Icon
       ? find.descendant(of: text, matching: find.byType(RichText))
       : text;
-  final behind = _behind(tester.element(paragraph));
+  final behind = paintedBehind(tester.element(paragraph));
   final colour =
       tester.renderObject<RenderParagraph>(paragraph).text.style!.color!;
   return contrast(Color.alphaBlend(colour, behind), behind);
@@ -59,6 +59,6 @@ double paintedContrast(WidgetTester tester, Finder text) {
 /// behind it.
 double fillContrast(WidgetTester tester, Finder shape) {
   final element = tester.element(shape);
-  final behind = _behind(element);
+  final behind = paintedBehind(element);
   return contrast(Color.alphaBlend(_fillOf(element.widget)!, behind), behind);
 }

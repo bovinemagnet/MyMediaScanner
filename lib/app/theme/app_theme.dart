@@ -527,6 +527,7 @@ abstract final class AppTheme {
     AppLayoutExtension layoutExtension,
   ) {
     final isDark = colorScheme.brightness == Brightness.dark;
+    final accentText = designExtension.accentText;
 
     return ThemeData(
       useMaterial3: true,
@@ -562,6 +563,7 @@ abstract final class AppTheme {
         backgroundColor: colorScheme.secondaryContainer,
         selectedColor: colorScheme.onSecondaryContainer,
         checkmarkColor: colorScheme.secondaryContainer,
+        iconTheme: IconThemeData(color: colorScheme.onSecondaryContainer),
         labelStyle: textTheme.labelMedium?.copyWith(
           color: WidgetStateColor.resolveWith(
             (states) => states.contains(WidgetState.selected)
@@ -612,6 +614,12 @@ abstract final class AppTheme {
         hintStyle: textTheme.bodyMedium?.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => states.contains(WidgetState.focused) &&
+                  !states.contains(WidgetState.error)
+              ? TextStyle(color: accentText)
+              : const TextStyle(),
+        ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
@@ -640,14 +648,14 @@ abstract final class AppTheme {
         elevation: 0,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colorScheme.primary);
+            return IconThemeData(color: accentText);
           }
           return IconThemeData(color: colorScheme.onSurfaceVariant);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return textTheme.labelSmall?.copyWith(
-              color: colorScheme.primary,
+              color: accentText,
               fontWeight: FontWeight.w600,
             );
           }
@@ -661,11 +669,11 @@ abstract final class AppTheme {
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: colorScheme.surfaceContainerLow,
         indicatorColor: colorScheme.primary.withValues(alpha: 0.15),
-        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        selectedIconTheme: IconThemeData(color: accentText),
         unselectedIconTheme:
             IconThemeData(color: colorScheme.onSurfaceVariant),
         selectedLabelTextStyle: textTheme.labelSmall?.copyWith(
-          color: colorScheme.primary,
+          color: accentText,
           fontWeight: FontWeight.w600,
         ),
         unselectedLabelTextStyle: textTheme.labelSmall?.copyWith(
@@ -713,12 +721,30 @@ abstract final class AppTheme {
         ),
       ),
 
-      // Text button — primary colour
+      // Text button — accent text
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: colorScheme.primary,
+          foregroundColor: accentText,
           textStyle: textTheme.labelLarge,
         ),
+      ),
+
+      // Elevated button — accent text
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(foregroundColor: accentText),
+      ),
+
+      // Date picker — today's date as accent text, unless it is selected
+      datePickerTheme: DatePickerThemeData(
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.onPrimary;
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return colorScheme.onSurface.withValues(alpha: 0.38);
+          }
+          return accentText;
+        }),
       ),
 
       // FAB — primary gradient effect via colours
@@ -754,9 +780,13 @@ abstract final class AppTheme {
         ),
         tileColor: Colors.transparent,
         selectedTileColor: colorScheme.primary.withValues(alpha: 0.1),
+        selectedColor: accentText,
         iconColor: colorScheme.onSurfaceVariant,
         textColor: colorScheme.onSurface,
       ),
+
+      // ExpansionTile
+      expansionTileTheme: ExpansionTileThemeData(iconColor: accentText),
 
       // PopupMenu
       popupMenuTheme: PopupMenuThemeData(
@@ -780,7 +810,7 @@ abstract final class AppTheme {
 
       // TabBar
       tabBarTheme: TabBarThemeData(
-        labelColor: colorScheme.primary,
+        labelColor: accentText,
         unselectedLabelColor: colorScheme.onSurfaceVariant,
         indicatorColor: colorScheme.primary,
         labelStyle: textTheme.labelLarge,

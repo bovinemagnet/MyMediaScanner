@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_bucket.dart';
 import 'package:mymediascanner/domain/entities/tmdb_connection_state.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -107,7 +108,7 @@ class TmdbAccountSyncSection extends ConsumerWidget {
                 return Row(children: [
                   Icon(Icons.cloud_upload,
                       size: 16,
-                      color: Theme.of(context).colorScheme.primary),
+                      color: accentTextColour(context)),
                   const SizedBox(width: 6),
                   Expanded(
                       child: Text('${pending.length} pending change'

@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/app_theme_extensions.dart';
 
 /// The WCAG minimum contrast for small text.
 const _smallText = 4.5;
@@ -25,18 +26,12 @@ Color statusTextColour(BuildContext context, Color status) {
   );
 }
 
-/// The theme's accent for small text, on a label tinted with it or beside one.
-///
-/// Darkening a light theme's accent would do for most, but turns Popcorn's
-/// coral into the red of its errors, so those use the ink meant for the accent.
+/// The theme's accent for text and icons, on any of its surfaces or on a label
+/// tinted with the accent.
 Color accentTextColour(BuildContext context) {
-  final colors = Theme.of(context).colorScheme;
-  return statusTextColour(
-    context,
-    colors.brightness == Brightness.dark
-        ? colors.primary
-        : colors.onPrimaryContainer,
-  );
+  final theme = Theme.of(context);
+  return theme.extension<AppDesignExtension>()?.accentText ??
+      theme.colorScheme.primary;
 }
 
 /// Black or white, whichever is easier to read on [fill]. For labels and charts

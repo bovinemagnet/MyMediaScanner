@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
 import 'package:mymediascanner/presentation/providers/scanner_provider.dart';
 
@@ -29,9 +30,11 @@ class MediaTypeToggles extends ConsumerWidget {
       children: _types.map((entry) {
         final (type, label, icon) = entry;
         final colour = mediaColors.solidFor(type);
+        final iconColour = statusTextColour(context, colour);
         final isOn = enabled.contains(type);
         return FilterChip(
-          avatar: Icon(icon, size: 18, color: isOn ? colour : Colors.grey),
+          avatar:
+              Icon(icon, size: 18, color: isOn ? iconColour : Colors.grey),
           label: Text(label),
           shape: const StadiumBorder(),
           selected: isOn,
@@ -40,7 +43,7 @@ class MediaTypeToggles extends ConsumerWidget {
           labelStyle: TextStyle(
             color: Theme.of(context).colorScheme.onSecondaryContainer,
           ),
-          checkmarkColor: colour,
+          checkmarkColor: iconColour,
           onSelected: (_) =>
               ref.read(scannerProvider.notifier).toggleMediaType(type),
         );

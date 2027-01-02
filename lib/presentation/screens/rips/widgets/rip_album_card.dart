@@ -136,13 +136,13 @@ class RipAlbumCard extends ConsumerWidget {
                       const Spacer(),
                       if (isNowPlaying)
                         Icon(Icons.volume_up,
-                            size: 14, color: colors.primary),
+                            size: 14, color: accentTextColour(context)),
                       if (album.mediaItemId != null)
                         Padding(
                           padding:
                               EdgeInsets.only(left: isNowPlaying ? 6 : 0),
                           child: Icon(Icons.link,
-                              size: 14, color: colors.primary),
+                              size: 14, color: accentTextColour(context)),
                         ),
                     ],
                   ),
@@ -194,6 +194,7 @@ class RipAlbumCard extends ConsumerWidget {
                           label: 'Analyse',
                           icon: Icons.analytics,
                           colour: colors.primary,
+                          textColour: accentTextColour(context),
                           onTap: () async {
                             if (!await retryRipLibraryAccess(context, ref)) {
                               return;
@@ -292,19 +293,29 @@ class RipAlbumCard extends ConsumerWidget {
 }
 
 class _MiniChip extends StatelessWidget {
-  const _MiniChip({required this.label, this.icon, this.colour, this.onTap});
+  const _MiniChip({
+    required this.label,
+    this.icon,
+    this.colour,
+    this.textColour,
+    this.onTap,
+  });
 
   final String label;
   final IconData? icon;
   final Color? colour;
+
+  /// Worked out from [colour] if not given.
+  final Color? textColour;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final fg = colour != null
-        ? statusTextColour(context, colour!)
-        : colors.onSurfaceVariant;
+    final fg = textColour ??
+        (colour != null
+            ? statusTextColour(context, colour!)
+            : colors.onSurfaceVariant);
     final bg = colour != null
         ? colour!.withValues(alpha: 0.12)
         : colors.surfaceContainerHighest;

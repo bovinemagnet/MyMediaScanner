@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:mymediascanner/app/theme/app_media_colors.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/insights_data.dart';
 import 'package:mymediascanner/domain/entities/media_type.dart';
@@ -401,18 +402,18 @@ class _LargeStatCard extends StatelessWidget {
               Text(
                 value,
                 style: theme.textTheme.displayLarge?.copyWith(
-                  color: colors.primary,
+                  color: accentTextColour(context),
                 ),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.trending_up, size: 16, color: colors.primary),
+                  Icon(Icons.trending_up, size: 16, color: accentTextColour(context)),
                   const SizedBox(width: 6),
                   Text(
                     subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.primary,
+                      color: accentTextColour(context),
                     ),
                   ),
                 ],
@@ -572,7 +573,7 @@ class _CompactStatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: colors.primary, size: 28),
+          Icon(icon, color: accentTextColour(context), size: 28),
           const SizedBox(height: 12),
           Text(
             value,
@@ -624,7 +625,7 @@ class _CollectionValueTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.attach_money, color: colors.primary, size: 28),
+          Icon(Icons.attach_money, color: accentTextColour(context), size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -839,7 +840,7 @@ class _TopValueItemsCard extends StatelessWidget {
                     formatter.format(item.pricePaid),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: colors.primary,
+                      color: accentTextColour(context),
                     ),
                   ),
                 ],
@@ -1366,7 +1367,7 @@ class _TopRatedGallery extends StatelessWidget {
               child: Text(
                 'View Full Library',
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.primary,
+                  color: accentTextColour(context),
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1519,7 +1520,7 @@ class _GalleryItemCard extends StatelessWidget {
                                 rating!.toStringAsFixed(1),
                                 style: theme.textTheme.labelSmall
                                     ?.copyWith(
-                                  color: colors.primary,
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 10,
                                 ),
