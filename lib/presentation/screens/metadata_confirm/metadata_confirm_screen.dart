@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/debug_log.dart';
 import 'package:mymediascanner/domain/entities/ownership_status.dart';
 import 'package:mymediascanner/presentation/providers/repository_providers.dart';
@@ -225,7 +226,7 @@ class _MetadataConfirmScreenState extends ConsumerState<MetadataConfirmScreen> {
                           children: [
                             Icon(
                               Icons.info_outline,
-                              color: colors.primary,
+                              color: accentTextColour(context),
                               size: 20,
                             ),
                             const SizedBox(width: 8),

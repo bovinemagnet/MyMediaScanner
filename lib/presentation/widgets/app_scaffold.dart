@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/app/theme/app_layout_extension.dart';
 import 'package:mymediascanner/app/theme/app_theme_extensions.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/tmdb_bridge_bucket.dart';
@@ -420,7 +421,7 @@ class _DesktopSidebar extends ConsumerWidget {
                 children: [
                   Icon(
                     Icons.dataset,
-                    color: colors.primary,
+                    color: accentTextColour(context),
                     size: 28,
                   ),
                   if (isExpanded) ...[
@@ -429,7 +430,7 @@ class _DesktopSidebar extends ConsumerWidget {
                       child: Text(
                         'MyMediaScanner',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: colors.primary,
+                          color: accentTextColour(context),
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,
                         ),
@@ -461,7 +462,7 @@ class _DesktopSidebar extends ConsumerWidget {
                     activeBackground:
                         design?.sidebarActiveBackground ??
                             colors.primary.withValues(alpha: 0.1),
-                    activeColor: colors.primary,
+                    activeColor: accentTextColour(context),
                     inactiveColor: colors.onSurfaceVariant,
                     onTap: () =>
                         onDestinationSelected(sidebarToShellIndex(index)),
@@ -625,7 +626,7 @@ class _FloatingPillNav extends StatelessWidget {
                 label: 'Home',
                 active: selectedIndex == 0,
                 onTap: () => onSelected(0),
-                activeColor: colors.primary,
+                activeColor: accentTextColour(context),
                 inactiveColor: colors.onSurfaceVariant,
               ),
               _PillNavFab(
@@ -640,7 +641,7 @@ class _FloatingPillNav extends StatelessWidget {
                 label: 'Library',
                 active: selectedIndex == 2,
                 onTap: () => onSelected(2),
-                activeColor: colors.primary,
+                activeColor: accentTextColour(context),
                 inactiveColor: colors.onSurfaceVariant,
               ),
               _PillNavSlot(
@@ -649,7 +650,7 @@ class _FloatingPillNav extends StatelessWidget {
                 label: 'Insights',
                 active: selectedIndex == 3,
                 onTap: () => onSelected(3),
-                activeColor: colors.primary,
+                activeColor: accentTextColour(context),
                 inactiveColor: colors.onSurfaceVariant,
               ),
             ],

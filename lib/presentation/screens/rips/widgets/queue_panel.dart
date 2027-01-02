@@ -9,6 +9,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/queue_item.dart';
 import 'package:mymediascanner/presentation/providers/playlist_provider.dart';
 import 'package:mymediascanner/presentation/providers/queue_provider.dart';
@@ -282,7 +283,7 @@ class _NowPlayingTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.bold,
-            color: colors.primary,
+            color: accentTextColour(context),
           ),
         ),
         subtitle: Text(
@@ -293,7 +294,7 @@ class _NowPlayingTile extends StatelessWidget {
             color: colors.onSurfaceVariant,
           ),
         ),
-        trailing: Icon(Icons.volume_up, size: 18, color: colors.primary),
+        trailing: Icon(Icons.volume_up, size: 18, color: accentTextColour(context)),
       ),
     );
   }

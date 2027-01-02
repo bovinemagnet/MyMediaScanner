@@ -176,7 +176,7 @@ class _ConflictRow extends StatelessWidget {
           Text(
             '${conflict.entityType} / ${conflict.fieldName}',
             style: theme.textTheme.labelMedium?.copyWith(
-              color: colors.primary,
+              color: accentTextColour(context),
               fontWeight: FontWeight.w600,
             ),
           ),

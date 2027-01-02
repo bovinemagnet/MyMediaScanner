@@ -49,7 +49,7 @@ class BatchAnalysisPanel extends ConsumerWidget {
                         ? Icons.analytics_outlined
                         : Icons.queue_music,
                 size: 18,
-                color: colours.primary,
+                color: accentTextColour(context),
               ),
               const SizedBox(width: 8),
               Expanded(

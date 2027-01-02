@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymediascanner/presentation/screens/item_detail/widgets/star_rating_widget.dart';
+import 'package:mymediascanner/presentation/widgets/rating_star.dart';
 
 void main() {
   group('StarRatingWidget', () {
@@ -10,8 +11,10 @@ void main() {
           body: StarRatingWidget(rating: 3.0, onChanged: (_) {}),
         ),
       ));
-      expect(find.byIcon(Icons.star), findsNWidgets(3));
-      expect(find.byIcon(Icons.star_border), findsNWidgets(2));
+      Finder stars({required bool filled}) => find.byWidgetPredicate(
+          (widget) => widget is RatingStar && widget.filled == filled);
+      expect(stars(filled: true), findsNWidgets(3));
+      expect(stars(filled: false), findsNWidgets(2));
     });
 
     testWidgets('tapping star calls onChanged', (tester) async {

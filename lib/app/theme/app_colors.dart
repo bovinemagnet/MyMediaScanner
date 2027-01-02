@@ -70,6 +70,7 @@ abstract final class AppColors {
   static const lightSurfaceVariant = Color(0xFFDADDDF);
 
   static const lightPrimary = Color(0xFF00647A);
+  static const lightAccentText = Color(0xFF005C70);
   static const lightPrimaryContainer = Color(0xFF00D2FD);
   static const lightPrimaryDim = Color(0xFF00576A);
   static const lightOnPrimary = Color(0xFFE1F6FF);
@@ -115,6 +116,8 @@ abstract final class AppColors {
   static const popcornSurfaceContainerHighest = Color(0xFFE8D3B4);
 
   static const popcornPrimary = Color(0xFFFF5E3A);
+  // More orange than the coral, which looks like the error red once darkened.
+  static const popcornAccentText = Color(0xFF9C3A08);
   static const popcornOnPrimary = Color(0xFFFFFFFF);
   static const popcornPrimaryContainer = Color(0xFFFFE0D4);
   static const popcornOnPrimaryContainer = Color(0xFF661E10);
@@ -241,6 +244,7 @@ abstract final class AppColors {
   static const kineticLightSurfaceContainerHighest = Color(0xFFDAE1DC);
 
   static const kineticLightPrimary = Color(0xFF00C389);
+  static const kineticLightAccentText = Color(0xFF006C4C);
   static const kineticLightOnPrimary = Color(0xFF042016);
   static const kineticLightPrimaryContainer = Color(0xFFADF5DC);
   static const kineticLightOnPrimaryContainer = Color(0xFF00351D);
@@ -325,6 +329,7 @@ abstract final class AppColors {
   static const vaultLightSurfaceContainerHighest = Color(0xFFDDD1B5);
 
   static const vaultLightPrimary = Color(0xFF9A6A37);
+  static const vaultLightAccentText = Color(0xFF74502A);
   static const vaultLightOnPrimary = Color(0xFFFFFFFF);
   static const vaultLightPrimaryContainer = Color(0xFFEDD5A8);
   static const vaultLightOnPrimaryContainer = Color(0xFF3A2009);
@@ -367,6 +372,7 @@ abstract final class AppColors {
   static const indexDarkSurfaceContainerHighest = Color(0xFF364252);
 
   static const indexDarkPrimary = Color(0xFF5B7BFF);
+  static const indexDarkAccentText = Color(0xFF93A8FF);
   static const indexDarkOnPrimary = Color(0xFF0A1230);
   static const indexDarkPrimaryContainer = Color(0xFF0D1D4D);
   static const indexDarkOnPrimaryContainer = Color(0xFFA8BBFF);

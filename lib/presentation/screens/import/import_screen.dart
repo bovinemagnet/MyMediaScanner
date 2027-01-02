@@ -283,7 +283,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 64),
+          Icon(Icons.check_circle, color: accentTextColour(context), size: 64),
           const SizedBox(height: 12),
           Text(
             'Imported ${state.savedCount} items',

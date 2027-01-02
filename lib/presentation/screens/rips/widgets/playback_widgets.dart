@@ -57,7 +57,7 @@ class PlayAlbumButton extends ConsumerWidget {
     if (isThisAlbum && isPlaying) {
       return IconButton(
         icon: Icon(Icons.pause_circle,
-            size: 28, color: Theme.of(context).colorScheme.primary),
+            size: 28, color: accentTextColour(context)),
         tooltip: 'Pause',
         onPressed: () =>
             ref.read(playbackActionProvider.notifier).pause(),
@@ -67,7 +67,7 @@ class PlayAlbumButton extends ConsumerWidget {
     if (isThisAlbum && !isPlaying) {
       return IconButton(
         icon: Icon(Icons.play_circle,
-            size: 28, color: Theme.of(context).colorScheme.primary),
+            size: 28, color: accentTextColour(context)),
         tooltip: hasFinished ? 'Play album' : 'Resume',
         onPressed: () =>
             ref.read(playbackActionProvider.notifier).resume(),
@@ -76,7 +76,7 @@ class PlayAlbumButton extends ConsumerWidget {
 
     return IconButton(
       icon: Icon(Icons.play_circle,
-          size: 28, color: Theme.of(context).colorScheme.primary),
+          size: 28, color: accentTextColour(context)),
       tooltip: 'Play album',
       onPressed: () {
         final tracks = ref.read(ripTracksProvider(album.id)).value ?? [];
@@ -144,7 +144,7 @@ class InlinePlayerControls extends ConsumerWidget {
                     trackTitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: colors.primary,
+                      color: accentTextColour(context),
                     ),
                   ),
                 ),
@@ -190,7 +190,7 @@ class InlinePlayerControls extends ConsumerWidget {
                   icon: Icon(
                     Icons.shuffle,
                     size: 20,
-                    color: shuffleEnabled ? colors.primary : null,
+                    color: shuffleEnabled ? accentTextColour(context) : null,
                   ),
                   tooltip: shuffleEnabled ? 'Shuffle on' : 'Shuffle off',
                   onPressed: () => ref
@@ -219,7 +219,7 @@ class InlinePlayerControls extends ConsumerWidget {
                   icon: Icon(
                     loopMode == LoopMode.one ? Icons.repeat_one : Icons.repeat,
                     size: 20,
-                    color: loopMode != LoopMode.off ? colors.primary : null,
+                    color: loopMode != LoopMode.off ? accentTextColour(context) : null,
                   ),
                   tooltip: _loopModeLabel(loopMode),
                   onPressed: () {
@@ -235,7 +235,7 @@ class InlinePlayerControls extends ConsumerWidget {
                     Icons.queue_music,
                     size: 20,
                     color: ref.watch(queueVisibleProvider)
-                        ? colors.primary
+                        ? accentTextColour(context)
                         : null,
                   ),
                   tooltip: ref.watch(queueVisibleProvider)

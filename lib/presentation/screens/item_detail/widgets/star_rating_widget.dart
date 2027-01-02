@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/presentation/widgets/rating_star.dart';
 
 class StarRatingWidget extends StatelessWidget {
   const StarRatingWidget({
@@ -20,9 +21,8 @@ class StarRatingWidget extends StatelessWidget {
         final starValue = index + 1.0;
         return GestureDetector(
           onTap: () => onChanged(starValue),
-          child: Icon(
-            starValue <= rating ? Icons.star : Icons.star_border,
-            color: Colors.amber.shade700,
+          child: RatingStar(
+            filled: starValue <= rating,
             size: size,
             semanticLabel: 'Rate $starValue stars',
           ),

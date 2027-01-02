@@ -82,7 +82,6 @@ class RipHealthStatCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(ripLibraryHealthStatsProvider);
-    final theme = Theme.of(context);
     final mediaColors = context.mediaColors;
 
     String formatSize(int bytes) {
@@ -116,7 +115,7 @@ class RipHealthStatCards extends ConsumerWidget {
         _StatCard(
           label: 'TOTAL SIZE',
           value: formatSize(stats.totalSizeBytes),
-          valueColour: theme.colorScheme.primary,
+          valueColour: accentTextColour(context),
         ),
       ],
     );
@@ -143,7 +142,6 @@ class RipCoverageStatCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(ripCoverageStatsProvider);
-    final theme = Theme.of(context);
     final mediaColors = context.mediaColors;
 
     return Row(
@@ -163,7 +161,7 @@ class RipCoverageStatCards extends ConsumerWidget {
         _StatCard(
           label: 'COVERAGE',
           value: '${stats.coveragePercent}%',
-          valueColour: theme.colorScheme.primary,
+          valueColour: accentTextColour(context),
         ),
         const SizedBox(width: 10),
         _StatCard(

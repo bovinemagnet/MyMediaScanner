@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/constants/app_constants.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/rip_album.dart';
@@ -900,7 +901,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                 children: [
                                   isThisTrackPlaying
                                       ? Icon(Icons.volume_up,
-                                          color: theme.colorScheme.primary,
+                                          color: accentTextColour(context),
                                           size: 16)
                                       : QualityIcon(track: track),
                                   const SizedBox(width: 10),
@@ -908,7 +909,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                     numberLabel,
                                     style: AppTypography.monoLabel(
                                       color: isThisTrackPlaying
-                                          ? theme.colorScheme.primary
+                                          ? accentTextColour(context)
                                           : theme.colorScheme.onSurfaceVariant,
                                       fontSize: 10,
                                       letterSpacing: 0.2,
@@ -928,7 +929,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                             ? FontStyle.italic
                                             : null,
                                         color: isThisTrackPlaying
-                                            ? theme.colorScheme.primary
+                                            ? accentTextColour(context)
                                             : (track.title == null
                                                 ? theme
                                                     .colorScheme.onSurfaceVariant
@@ -956,7 +957,7 @@ class _RipAlbumDetailPanelState extends ConsumerState<_RipAlbumDetailPanel> {
                                         track.durationMs),
                                     style: AppTypography.monoLabel(
                                       color: isThisTrackPlaying
-                                          ? theme.colorScheme.primary
+                                          ? accentTextColour(context)
                                           : theme
                                               .colorScheme.onSurfaceVariant,
                                       fontSize: 10,

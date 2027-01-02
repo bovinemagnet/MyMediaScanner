@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/services/camera/camera_service.dart';
 import 'package:mymediascanner/core/services/camera/camera_service_provider.dart';
 import 'package:mymediascanner/core/utils/cover_ocr_helper.dart';
@@ -459,7 +460,7 @@ class _DesktopScanScreenState extends ConsumerState<DesktopScanScreen> {
           Icon(
             Icons.qr_code_scanner,
             size: 64,
-            color: Theme.of(context).colorScheme.primary,
+            color: accentTextColour(context),
           ),
           const SizedBox(height: 24),
           Text(

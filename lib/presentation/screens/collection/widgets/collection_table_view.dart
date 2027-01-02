@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/presentation/providers/collection_provider.dart';
 import 'package:mymediascanner/presentation/providers/selected_item_provider.dart';
+import 'package:mymediascanner/presentation/widgets/rating_star.dart';
 import 'package:mymediascanner/presentation/widgets/table_keyboard_navigation.dart';
 
 /// Sortable, virtualised data table for the collection, used on desktop.
@@ -236,8 +237,7 @@ class _CollectionDataSource extends DataTableSource {
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.star,
-                        size: 14, color: Colors.amber.shade700),
+                    const RatingStar(),
                     const SizedBox(width: 2),
                     Text(item.userRating!.toStringAsFixed(1)),
                   ],

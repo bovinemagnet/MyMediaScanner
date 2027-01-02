@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mymediascanner/app/theme/app_layout_extension.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/presentation/providers/progress_provider.dart';
 import 'package:mymediascanner/presentation/providers/recommendations_provider.dart';
@@ -349,11 +350,11 @@ class _StatCard extends StatelessWidget {
             value,
             style: glow
                 ? AppTypography.displayNumeric(
-                    color: colors.primary,
+                    color: accentTextColour(context),
                     fontSize: 44,
                   )
                 : theme.textTheme.headlineMedium?.copyWith(
-                    color: colors.primary,
+                    color: accentTextColour(context),
                   ),
           ),
         ],

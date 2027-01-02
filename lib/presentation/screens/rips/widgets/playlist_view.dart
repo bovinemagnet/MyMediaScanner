@@ -10,6 +10,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymediascanner/app/theme/app_typography.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/data/local/database/app_database.dart';
 import 'package:mymediascanner/presentation/providers/playlist_provider.dart';
 import 'package:mymediascanner/presentation/screens/rips/widgets/playback_widgets.dart';
@@ -254,7 +255,7 @@ class _PlaylistCard extends ConsumerWidget {
                           Icons.playlist_play,
                           size: 56,
                           color: isSelected
-                              ? colors.primary.withValues(alpha: 0.8)
+                              ? accentTextColour(context)
                               : colors.onSurfaceVariant.withValues(alpha: 0.4),
                         ),
                       ),
@@ -272,7 +273,7 @@ class _PlaylistCard extends ConsumerWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.displayTitle(
-                      color: isSelected ? colors.primary : colors.onSurface,
+                      color: isSelected ? accentTextColour(context) : colors.onSurface,
                       fontSize: 14,
                     ),
                   ),

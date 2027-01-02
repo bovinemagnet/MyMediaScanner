@@ -280,7 +280,7 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 16, color: accentTextColour(context)),
           const SizedBox(width: 8),
           Flexible(child: Text(text)),
         ],

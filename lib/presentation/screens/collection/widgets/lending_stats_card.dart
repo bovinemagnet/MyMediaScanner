@@ -5,6 +5,7 @@
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 
 /// Card showing lending analytics: active loans, overdue count,
 /// top borrowers bar chart, and most borrowed items list.
@@ -71,7 +72,7 @@ class LendingStatsCard extends StatelessWidget {
                   icon: Icons.swap_horiz,
                   value: '$activeLoansCount',
                   label: 'Active',
-                  colour: colors.primary,
+                  colour: accentTextColour(context),
                   theme: theme,
                 ),
                 const SizedBox(width: 16),
@@ -204,7 +205,7 @@ class _StatBadge extends StatelessWidget {
             Text(
               label,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: colour.withValues(alpha: 0.7),
+                color: colour,
                 fontSize: 10,
               ),
             ),

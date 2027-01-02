@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/presentation/providers/batch_metadata_edit_provider.dart';
 
 /// Shows how far the batch tag editor is with writing files, and nothing when
@@ -35,7 +36,7 @@ class BatchTagProgress extends ConsumerWidget {
           Row(
             children: [
               Icon(Icons.edit_outlined,
-                  size: 18, color: theme.colorScheme.primary),
+                  size: 18, color: accentTextColour(context)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

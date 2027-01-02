@@ -729,20 +729,26 @@ class _FilterTabs extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _tab('All Items', _BatchFilter.all, state.totalCount),
+          _tab(context, 'All Items', _BatchFilter.all, state.totalCount),
           _tab(
+            context,
             'Needs Review',
             _BatchFilter.needsReview,
             state.needsReviewCount,
           ),
-          _tab('Confirmed', _BatchFilter.confirmed, state.confirmedCount),
-          _tab('Saved', _BatchFilter.saved, state.savedCount),
+          _tab(context, 'Confirmed', _BatchFilter.confirmed, state.confirmedCount),
+          _tab(context, 'Saved', _BatchFilter.saved, state.savedCount),
         ],
       ),
     );
   }
 
-  Widget _tab(String label, _BatchFilter filter, int count) {
+  Widget _tab(
+    BuildContext context,
+    String label,
+    _BatchFilter filter,
+    int count,
+  ) {
     final isActive = selected == filter;
     return Expanded(
       child: GestureDetector(
@@ -760,7 +766,9 @@ class _FilterTabs extends StatelessWidget {
             child: Text(
               count > 0 ? '$label ($count)' : label,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: isActive ? colors.primary : colors.onSurfaceVariant,
+                color: isActive
+                    ? accentTextColour(context)
+                    : colors.onSurfaceVariant,
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
               ),
               maxLines: 1,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mymediascanner/app/theme/readable_colours.dart';
 import 'package:mymediascanner/core/utils/platform_utils.dart';
 import 'package:mymediascanner/domain/entities/media_item.dart';
 import 'package:mymediascanner/domain/usecases/delete_media_item_usecase.dart';
@@ -247,7 +248,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                   IconButton(
                     icon: Icon(
                       Icons.favorite,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: accentTextColour(context),
                     ),
                     tooltip: 'Wishlist',
                     onPressed: () => context.go('/wishlist'),
